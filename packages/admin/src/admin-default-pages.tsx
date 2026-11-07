@@ -347,8 +347,10 @@ const DefaultEntityForm = () => {
                 initialRecord
               )
             : await session.create(entity.key, parsedValues);
+        const destinationId = result?.id ?? recordId;
         const current = store.get(session.snapshotAtom);
         if (
+          destinationId &&
           (isNavigationAlive?.() ?? isAlive()) &&
           current.entity === entity.key &&
           current.key === data?.key
@@ -357,7 +359,7 @@ const DefaultEntityForm = () => {
             entity.screens.detail
               ? {
                   entity: entity.key,
-                  recordId: result.id,
+                  recordId: destinationId,
                   view: "detail",
                 }
               : { entity: entity.key, view: "list" }

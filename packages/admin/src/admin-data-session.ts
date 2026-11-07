@@ -675,14 +675,13 @@ export const createAdminDataSession = (
       if (!update) {
         throw new Error(`Updates unavailable: ${key}`);
       }
-      return boundedMutationRecord(
-        await mutate(entity, (signal) =>
-          update(id, values, {
-            signal,
-            ...(initialRecord === undefined ? {} : { initialRecord }),
-          })
-        )
+      const result = await mutate(entity, (signal) =>
+        update(id, values, {
+          signal,
+          ...(initialRecord === undefined ? {} : { initialRecord }),
+        })
       );
+      return result === undefined ? undefined : boundedMutationRecord(result);
     },
   };
 };

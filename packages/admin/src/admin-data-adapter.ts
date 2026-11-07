@@ -89,11 +89,12 @@ export interface AdminCollectionAdapter<TRecord, TValues> {
   /** Omit for a collection with no record-detail capability. */
   get?: (id: string, request: AdminAdapterRequest) => Promise<TRecord | null>;
   create?: (values: TValues, request: AdminAdapterRequest) => Promise<TRecord>;
+  /** Return undefined only after the backend acknowledges the write; reads remain session-owned. */
   update?: (
     id: string,
     values: TValues,
     request: AdminMutationRequest
-  ) => Promise<TRecord>;
+  ) => Promise<TRecord | undefined>;
   remove?: (
     ids: readonly string[],
     request: AdminAdapterRequest
@@ -132,11 +133,12 @@ export interface AdminEntityAdapter {
     values: unknown,
     request: AdminAdapterRequest
   ) => Promise<AdminRecordEnvelope>;
+  /** A fulfilled undefined result acknowledges the update without inventing a record. */
   update?: (
     id: string,
     values: unknown,
     request: AdminMutationRequest
-  ) => Promise<AdminRecordEnvelope>;
+  ) => Promise<AdminRecordEnvelope | undefined>;
   remove?: AdminDataAdapter<unknown, unknown>["remove"];
   subscribe?: AdminEntitySubscription;
   dispose?: () => void;
@@ -269,9 +271,11 @@ export const defineAdminEntity = <TRecord, TValues>(
             values: unknown,
             request: AdminMutationRequest
           ) => {
-            const result = envelope(
-              await update(id, parseValues(values), request)
-            );
+            const record = await update(id, parseValues(values), request);
+            if (record === undefined) {
+              return;
+            }
+            const result = envelope(record);
             if (result.id !== id) {
               throw new Error(
                 `Adapter updated the wrong record for ${definition.key}/${id}`
