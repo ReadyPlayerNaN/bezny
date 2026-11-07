@@ -7,13 +7,17 @@ import type {
 import { adminSelectionAtom } from "./admin-entity-model.js";
 
 export type AdminActionTargetSource = "record" | "selection" | "explicit";
+export type AdminActionReturnFocus =
+  | HTMLElement
+  | null
+  | (() => HTMLElement | null);
 
 export interface AdminActionRequest {
   action: AdminEntityAction;
   targetSource: AdminActionTargetSource;
   scope: AdminActionScope;
   key: string;
-  returnFocus: HTMLElement | null;
+  returnFocus: AdminActionReturnFocus;
 }
 export const adminActionRequestAtom = atom<AdminActionRequest | null>(null);
 export const currentAdminActionScope = (
@@ -59,7 +63,7 @@ export const requestAdminAction = (
   action: AdminEntityAction,
   scope: AdminActionScope,
   targetSource: AdminActionTargetSource = action.target,
-  returnFocus?: HTMLElement | null
+  returnFocus?: AdminActionReturnFocus
 ) => {
   if (scope.store.get(adminActionRequestAtom)) {
     return;

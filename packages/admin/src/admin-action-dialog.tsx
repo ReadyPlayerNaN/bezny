@@ -20,6 +20,7 @@ import {
   currentAdminActionScope,
 } from "./admin-action-request.js";
 import type { AdminActionRequest } from "./admin-action-request.js";
+import { useAdminActionReturnFocus } from "./admin-action-return-focus.js";
 import { useAdminDataSession } from "./admin-entity-context.js";
 import type { AdminFormValues } from "./admin-entity-fields.js";
 import {
@@ -275,12 +276,7 @@ export const AdminActionDialog = () => {
   const session = useAdminDataSession();
   const snapshot = useAtomValue(session.snapshotAtom);
   const { i18n } = useTranslation("beznyAdmin");
-  const focus = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (request) {
-      focus.current = request.returnFocus;
-    }
-  }, [request]);
+  const returnFocus = useAdminActionReturnFocus(request);
   useEffect(() => {
     if (request && snapshot.key !== request.key) {
       setRequest(null);
@@ -296,15 +292,7 @@ export const AdminActionDialog = () => {
         }
       }}
     >
-      <DialogContent
-        dir={i18n.dir()}
-        onCloseAutoFocus={(event) => {
-          if (focus.current?.isConnected) {
-            event.preventDefault();
-            focus.current.focus();
-          }
-        }}
-      >
+      <DialogContent dir={i18n.dir()} onCloseAutoFocus={returnFocus}>
         <DialogTitle>{request?.action.label(request.scope)}</DialogTitle>
         <DialogDescription>
           {request?.action.operation?.confirm?.(request.scope) ??

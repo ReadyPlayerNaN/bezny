@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { requestAdminAction } from "./admin-action-request.js";
+import type { AdminActionReturnFocus } from "./admin-action-request.js";
 import { defaultAdminListQuery } from "./admin-data-session.js";
 import type { AdminDataSnapshot } from "./admin-data-session.js";
 import {
@@ -33,6 +34,8 @@ import {
   adminRouteLocation,
   useAdminRouteBindings,
 } from "./admin-route-bindings.js";
+
+export type { AdminActionReturnFocus } from "./admin-action-request.js";
 
 export const useAdminEntityNavigate = (): AdminEntityNavigate => {
   const navigate = useNavigate();
@@ -97,8 +100,8 @@ const routeCommand = (
 });
 
 export interface AdminExplicitActionOptions {
-  /** Stable group/menu trigger to restore focus to when the dialog closes. */
-  returnFocus?: HTMLElement | null;
+  /** Connected trigger, or a pure resolver for a row replaced by refresh. */
+  returnFocus?: AdminActionReturnFocus;
 }
 type ExplicitActionOrigin = AdminExplicitActionOptions & {
   snapshot: AdminDataSnapshot;
