@@ -273,8 +273,11 @@ export const createAdminDataSession = (
   };
   const cancelRead = () => {
     generation += 1;
-    controller?.abort();
+    const cancelledGeneration = generation;
+    const pending = controller;
     controller = null;
+    pending?.abort();
+    return cancelledGeneration;
   };
   const invalidate = (entity: string) => {
     for (const [key, entry] of cache) {
@@ -283,6 +286,29 @@ export const createAdminDataSession = (
       }
     }
     scheduleExpiry();
+  };
+  const publishUnavailableData = (entity: string, error: unknown) => {
+    const request = active;
+    if (
+      disposed ||
+      !request ||
+      request.entity !== entity ||
+      request.view === "create"
+    ) {
+      return;
+    }
+    const cancelledGeneration = cancelRead();
+    if (disposed || active !== request || generation !== cancelledGeneration) {
+      return;
+    }
+    publish({
+      ...emptySnapshot(),
+      entity,
+      error: error instanceof Error ? error.message : "Unable to load records.",
+      key: adminDataRequestKey(request),
+      query: request.query,
+      status: "error",
+    });
   };
   const realtime = createAdminRealtimeSubscription({
     canRefresh: () =>
@@ -299,6 +325,7 @@ export const createAdminDataSession = (
         await activateRequest(active, true, true);
       }
     },
+    unavailable: publishUnavailableData,
   });
   const isCurrent = (pending: AbortController, requestGeneration: number) =>
     !disposed && !pending.signal.aborted && generation === requestGeneration;
@@ -379,6 +406,40 @@ export const createAdminDataSession = (
     cache.set(key, cached);
     return cached.snapshot;
   };
+  const activateValidatedRequest = async (
+    entity: AdminEntity,
+    request: AdminDataRequest,
+    force: boolean,
+    background: boolean
+  ) => {
+    const key = adminDataRequestKey(request);
+    const { query } = request;
+    const activationGeneration = generation;
+    realtime.activate(
+      options.realtime === false ? undefined : entity,
+      query.locale
+    );
+    if (disposed || active !== request || generation !== activationGeneration) {
+      return;
+    }
+    if (request.view === "create") {
+      publish({ ...emptySnapshot(), entity: entity.key, key, query });
+      return;
+    }
+    const failure = realtime.dataFailure();
+    if (failure) {
+      publishUnavailableData(entity.key, failure.error);
+      return;
+    }
+    const cached = cachedSnapshot(key, force);
+    if (cached) {
+      // A cache hit reuses data, never the identity of an abandoned presentation.
+      publish(Object.freeze({ ...cached }));
+      return;
+    }
+    cache.delete(key);
+    await fetchSnapshot(entity, request, key, background);
+  };
   const activateRequest = async (
     request: AdminDataRequest | null,
     force: boolean,
@@ -421,22 +482,7 @@ export const createAdminDataSession = (
       });
       return;
     }
-    realtime.activate(
-      options.realtime === false ? undefined : entity,
-      query.locale
-    );
-    if (request.view === "create") {
-      publish({ ...emptySnapshot(), entity: entity.key, key, query });
-      return;
-    }
-    const cached = cachedSnapshot(key, force);
-    if (cached) {
-      // A cache hit reuses data, never the identity of an abandoned presentation.
-      publish(Object.freeze({ ...cached }));
-      return;
-    }
-    cache.delete(key);
-    await fetchSnapshot(entity, request, key, background);
+    await activateValidatedRequest(entity, request, force, background);
   };
   const activate = async (request: AdminDataRequest | null, force = false) => {
     await activateRequest(request, force, false);

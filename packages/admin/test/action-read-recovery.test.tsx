@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import type { AdminSubscriptionObserver } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
 import { adminSelectionAtom } from "../src/admin-entity-model.js";
 import type { AdminManagedAction } from "../src/admin-entity-model.js";
@@ -32,12 +33,13 @@ const Root = () => {
   });
   return <Outlet />;
 };
-const setup = async (auto = false) => {
+const setup = async (auto = false, authoritative = false) => {
   const state = {
     available: true,
     error: false,
     gate: null as Promise<null> | null,
     ids: ["first", "second", "other"],
+    observers: [] as AdminSubscriptionObserver[],
     reads: 0,
     signals: [] as AbortSignal[],
   };
@@ -65,6 +67,14 @@ const setup = async (auto = false) => {
       },
     ],
     adapter: {
+      ...(authoritative
+        ? {
+            subscribe: (observer: AdminSubscriptionObserver) => {
+              state.observers.push(observer);
+              return () => {};
+            },
+          }
+        : {}),
       list: async (_query, { signal }) => {
         state.reads += 1;
         state.signals.push(signal);
@@ -170,6 +180,104 @@ describe("managed-action read recovery", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
+
+  it("preserves the mounted draft and fences forced submission after idle authoritative stream failure", async () => {
+    const source = await setup(false, true);
+    const dialog = await open();
+    act(() =>
+      source.state.observers[0]?.onError(new Error("Private source error"), {
+        dataUnavailable: true,
+      })
+    );
+    const form = dialog.querySelector("form");
+    if (!form) {
+      throw new Error("Missing native managed form");
+    }
+    await act(async () => {
+      fireEvent.submit(form);
+      await Promise.resolve();
+    });
+    expect({
+      diagnostic: within(dialog).queryByText("Private source error"),
+      disabled: within(dialog)
+        .getByRole("button", { name: "Pause queues" })
+        .hasAttribute("disabled"),
+      draft: within(dialog).getByRole<HTMLInputElement>("textbox", {
+        name: "Reason",
+      }).value,
+      reads: source.state.reads,
+      writes: source.execute.mock.calls.length,
+    }).toStrictEqual({
+      diagnostic: null,
+      disabled: true,
+      draft: "Keep this draft",
+      reads: 1,
+      writes: 0,
+    });
+    await retry();
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Pause queues" })
+      ).toHaveProperty("disabled", false)
+    );
+    expect({
+      reads: source.state.reads,
+      subscriptions: source.state.observers.length,
+      writes: source.execute.mock.calls.length,
+    }).toStrictEqual({ reads: 2, subscriptions: 2, writes: 0 });
+  });
+
+  it.each([
+    { failedIds: ["second"], message: "Only second failed" },
+    { failedIds: [], message: "Everything committed" },
+  ])(
+    "preserves $message through authoritative failure without post-write reconnect or replay",
+    async (result) => {
+      const source = await setup(false, true);
+      source.execute.mockImplementationOnce(() => {
+        source.state.observers[0]?.onError(new Error("Private source error"), {
+          dataUnavailable: true,
+        });
+        return Promise.resolve(result);
+      });
+      const dialog = await open();
+      await confirm();
+      await within(dialog).findByText(result.message);
+      expect({
+        reads: source.state.reads,
+        subscriptions: source.state.observers.length,
+        writes: source.execute.mock.calls.length,
+      }).toStrictEqual({ reads: 1, subscriptions: 1, writes: 1 });
+      await retry();
+      await waitFor(() =>
+        expect(
+          source.app.store.get(source.app.session.snapshotAtom).status
+        ).toBe("ready")
+      );
+      expect({
+        draft: within(dialog).getByRole<HTMLInputElement>("textbox", {
+          name: "Reason",
+        }).value,
+        writes: source.execute.mock.calls.length,
+      }).toStrictEqual({ draft: "Keep this draft", writes: 1 });
+      if (result.failedIds.length) {
+        source.execute.mockResolvedValueOnce({ message: "Second committed" });
+        await confirm();
+        await within(dialog).findByText("Second committed");
+      }
+      expect({
+        selection: source.app.store.get(adminSelectionAtom)?.ids,
+        submit: within(dialog).queryByRole("button", { name: "Pause queues" }),
+        targets: source.execute.mock.calls.map(([scope]) => scope.ids),
+      }).toStrictEqual({
+        selection: ["other"],
+        submit: null,
+        targets: result.failedIds.length
+          ? [["first", "second"], ["second"]]
+          : [["first", "second"]],
+      });
+    }
+  );
 
   it("retains the draft and failed IDs independently of selection after read recovery", async () => {
     const source = await setup();

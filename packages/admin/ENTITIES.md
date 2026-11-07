@@ -126,7 +126,7 @@ const articleAdapter: AdminDataAdapter<Article, ArticleValues> = {
 };
 ```
 
-The signature is `subscribe(observer, request): () => void`. The observer has `onChange(): void` and `onError(error: unknown): void`; the request supplies a lifetime `AbortSignal` and current UI locale. Return a synchronous, idempotent unsubscribe function. Honor both signal cancellation and unsubscribe. Connection establishment may be asynchronous internally, but the disposer must be returned immediately and must also close a connection that finishes opening after cancellation.
+The signature is `subscribe(observer, request): () => void`. The observer has `onChange(): void` and `onError(error: unknown, options?: AdminSubscriptionFailureOptions): void`; the request supplies a lifetime `AbortSignal` and current UI locale. Return a synchronous, idempotent unsubscribe function. Honor both signal cancellation and unsubscribe. Connection establishment may be asynchronous internally, but the disposer must be returned immediately and must also close a connection that finishes opening after cancellation.
 
 No realtime transport or backend SDK is bundled. SSE, WebSocket, GraphQL subscriptions, and database change feeds can all implement the same hook. The adapter remains bound to its original `this` through `defineAdminEntity`.
 
@@ -143,6 +143,8 @@ Adapters without `subscribe` retain ordinary request/response behavior. To suppr
 ### Failure and reconnect contract
 
 `onError` reports a **terminal** subscription failure. The session aborts/unsubscribes that stream, keeps ordinary loaded data usable, and does not run an automatic retry loop. `session.refresh()` retries a failed lease and reloads the current data. Adapters may instead own reconnect/backoff internally and report `onChange` after catching up; do not report terminal `onError` if the same lease will continue emitting.
+
+If the stream is also the authoritative source for primary records, report `onError(error, { dataUnavailable: true })`. This opt-in synchronously removes active primary records, invalidates their cache, aborts obsolete reads and exposes the ordinary resource-error state before transport cleanup or realtime error observers run. It fences stale managed commands without creating a second cache. The failed lease blocks automatic/background and post-write reads until explicit `session.refresh()` retries it; same-entity query changes do not silently reconnect. Already-dispatched writes may still commit: their actual result and failed subset remain available in the managed dialog, and read recovery never replays them. Leaving the entity/locale, pause and disposal retire that lease. Create views have no primary record read to revoke. Omission or `dataUnavailable: false` preserves the notification-only behavior above; do not opt in for an independent change feed whose failure does not make ordinary reads unavailable.
 
 Read `session.realtimeAtom` using Jotai for `{ entity, status: "inactive" | "active" | "error", error }`. This is separate from the data snapshot's loading/error status; `active` means an attached subscription lease, **not** transport-level connection readiness. Setup and unsubscribe errors are contained and exposed through this channel rather than breaking ordinary reads/disposal. `session.diagnostics()` additionally reports `realtimeSubscriptions` and `realtimeRefreshScheduled`.
 

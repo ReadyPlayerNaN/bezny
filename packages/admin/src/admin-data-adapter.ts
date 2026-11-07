@@ -64,11 +64,16 @@ export interface AdminListResult<TRecord> {
   total: number;
 }
 
+export interface AdminSubscriptionFailureOptions {
+  /** The stream is an authoritative data source, not only a notification channel. */
+  dataUnavailable?: boolean;
+}
+
 /** Entity-wide invalidation notifications, not unvalidated record patches. */
 export interface AdminSubscriptionObserver {
   onChange: () => void;
   /** Terminal stream/setup failure. Reconnect internally or report failure, not both. */
-  onError: (error: unknown) => void;
+  onError: (error: unknown, options?: AdminSubscriptionFailureOptions) => void;
 }
 export type AdminEntitySubscription = (
   observer: AdminSubscriptionObserver,
