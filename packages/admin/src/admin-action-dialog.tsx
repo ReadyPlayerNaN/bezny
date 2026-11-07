@@ -12,6 +12,10 @@ import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import {
+  AdminActionReadStatus,
+  useAdminActionReadRecovery,
+} from "./admin-action-read-recovery.js";
+import {
   adminActionRequestAtom,
   currentAdminActionScope,
 } from "./admin-action-request.js";
@@ -49,6 +53,26 @@ const remainingIds = (result: AdminActionResult, ids: readonly string[]) => {
   }
   return [...failed];
 };
+const isReadUnavailable = (request: AdminActionRequest) => {
+  const snapshot = request.scope.store.get(request.scope.session.snapshotAtom);
+  return (
+    snapshot.key === request.key &&
+    snapshot.entity === request.scope.entity.key &&
+    (snapshot.status === "error" || snapshot.status === "loading")
+  );
+};
+const isComplete = (result: AdminActionResult | null) =>
+  result !== null && !result.failedIds?.length;
+
+const ActionResultMessage = ({
+  result,
+}: {
+  result: AdminActionResult | null;
+}) =>
+  result && (
+    <p role={result.failedIds?.length ? "alert" : "status"}>{result.message}</p>
+  );
+
 const ActionForm = ({
   request,
   close,
@@ -72,16 +96,55 @@ const ActionForm = ({
   const [result, setResult] = useState<AdminActionResult | null>(null);
   const controller = useRef<AbortController | null>(null);
   const locked = useRef(false);
-  const complete = result !== null && !result.failedIds?.length;
+  const complete = isComplete(result);
+  const {
+    cancelRef,
+    pending,
+    retry: handleRetry,
+    retryRef,
+    snapshot,
+    submitRef,
+    unavailable,
+  } = useAdminActionReadRecovery(
+    request,
+    controller,
+    busy || form.formState.isSubmitting
+  );
+  const disabled = busy || pending || unavailable || complete;
   const applyErrors = useAdminFormErrors(form, operation?.input, {
-    disabled: busy || complete || form.formState.isSubmitting,
+    disabled: disabled || form.formState.isSubmitting,
     isCurrent: () =>
       scope.store.get(adminActionRequestAtom) === request &&
       controller.current?.signal.aborted === false,
   });
+  const acceptResult = (response: AdminActionResult) => {
+    const failed = remainingIds(response, targets);
+    if (failed.length) {
+      setTargets(failed);
+      if (request.targetSource === "selection") {
+        scope.store.set(adminSelectionAtom, {
+          entity: scope.entity.key,
+          ids: failed,
+        });
+      }
+      setResult({
+        failedIds: failed,
+        message: response.message ?? t("chrome.commandError"),
+      });
+    } else if (
+      response.message ||
+      scope.store.get(scope.session.snapshotAtom).status !== "ready"
+    ) {
+      setResult({ message: response.message ?? t("chrome.commandSuccess") });
+    } else {
+      close();
+    }
+  };
   const submit = async (values: AdminFormValues) => {
     if (
       locked.current ||
+      complete ||
+      pending ||
       !operation ||
       scope.store.get(adminActionRequestAtom) !== request
     ) {
@@ -90,6 +153,9 @@ const ActionForm = ({
     const current = currentAdminActionScope(request, targets);
     const owner = controller.current;
     if (!current || !owner || owner.signal.aborted) {
+      if (isReadUnavailable(request)) {
+        return;
+      }
       close();
       return;
     }
@@ -118,24 +184,7 @@ const ActionForm = ({
       ) {
         return;
       }
-      const failed = remainingIds(response, targets);
-      if (failed.length) {
-        setTargets(failed);
-        if (request.targetSource === "selection") {
-          scope.store.set(adminSelectionAtom, {
-            entity: scope.entity.key,
-            ids: failed,
-          });
-        }
-        setResult({
-          failedIds: failed,
-          message: response?.message ?? t("chrome.commandError"),
-        });
-      } else if (response?.message) {
-        setResult({ message: response.message });
-      } else {
-        close();
-      }
+      acceptResult(response);
     } catch (error) {
       if (
         !owner.signal.aborted &&
@@ -178,8 +227,7 @@ const ActionForm = ({
             key={field.key}
             field={field}
             disabled={
-              busy ||
-              complete ||
+              disabled ||
               isAdminFieldDisabled(field, {
                 record: undefined,
                 values: form.getValues(),
@@ -190,15 +238,19 @@ const ActionForm = ({
         {form.formState.errors.root && (
           <p role="alert">{form.formState.errors.root.message}</p>
         )}
-        {result && (
-          <p role={result.failedIds?.length ? "alert" : "status"}>
-            {result.message}
-          </p>
-        )}
+        <ActionResultMessage result={result} />
+        <AdminActionReadStatus
+          busy={busy}
+          disabled={pending || form.formState.isSubmitting}
+          onRetry={handleRetry}
+          retryRef={retryRef}
+          status={snapshot.status}
+        />
         <div className={styles.actions}>
           {!complete && (
             <Submit
-              disabled={busy}
+              ref={submitRef}
+              disabled={disabled}
               variant={action.destructive ? "critical" : "primary"}
             >
               {action.label({
@@ -210,7 +262,7 @@ const ActionForm = ({
               })}
             </Submit>
           )}
-          <Button variant="secondary" onClick={close}>
+          <Button ref={cancelRef} variant="secondary" onClick={close}>
             {t("chrome.cancel")}
           </Button>
         </div>
