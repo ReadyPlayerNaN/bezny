@@ -5,6 +5,7 @@ import type { Atom, PrimitiveAtom, createStore } from "jotai";
 import type {
   AdminEntityDefinition,
   AdminAdapterRequest,
+  AdminRecordEnvelope,
 } from "./admin-data-adapter.js";
 import type { AdminDataSession } from "./admin-data-session.js";
 import { resolveAdminEntityDefinition } from "./admin-default-registration.js";
@@ -77,11 +78,23 @@ export interface AdminActionResult {
   /** A subset of the captured targets; retry executes only these IDs. */
   failedIds?: readonly string[];
 }
+export interface AdminActionInputContext {
+  /** Frozen authoritative envelopes in captured target order; never a new read. */
+  readonly records: readonly AdminRecordEnvelope[];
+  /** The single captured record's data, or undefined for multiple targets. */
+  readonly record: unknown;
+}
+export interface AdminActionExecutionRequest extends AdminAdapterRequest {
+  /** Managed execution supplies original envelopes for the current retry subset. */
+  initialRecords?: readonly AdminRecordEnvelope[];
+}
 export interface AdminActionInput extends Pick<
   AdminEntityForm,
   "defaultValues" | "resolver" | "errors"
 > {
   fields: readonly Omit<AdminEntityField, "deriveValues">[];
+  /** Pure synchronous projection, evaluated once when a managed request opens. */
+  readValues?: (context: AdminActionInputContext) => AdminFormValues;
 }
 export interface AdminManagedAction {
   confirm?: (scope: AdminActionScope) => string;
@@ -90,7 +103,7 @@ export interface AdminManagedAction {
   execute: (
     scope: AdminActionScope,
     values: AdminFormValues,
-    request: AdminAdapterRequest
+    request: AdminActionExecutionRequest
   ) => Promise<AdminActionResult>;
 }
 export interface AdminEntityAction {

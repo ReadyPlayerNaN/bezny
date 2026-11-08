@@ -1,6 +1,9 @@
 import { atom } from "jotai";
 
+import { initializeAdminActionInput } from "./admin-action-input.js";
+import type { AdminActionInputState } from "./admin-action-input.js";
 import type {
+  AdminActionInputContext,
   AdminActionScope,
   AdminEntityAction,
 } from "./admin-entity-model.js";
@@ -12,12 +15,17 @@ export type AdminActionReturnFocus =
   | null
   | (() => HTMLElement | null);
 
+let actionRequestSequence = 0;
+
 export interface AdminActionRequest {
+  id: number;
   action: AdminEntityAction;
   targetSource: AdminActionTargetSource;
   scope: AdminActionScope;
   key: string;
   returnFocus: AdminActionReturnFocus;
+  inputContext: AdminActionInputContext;
+  inputState: AdminActionInputState;
 }
 export const adminActionRequestAtom = atom<AdminActionRequest | null>(null);
 export const currentAdminActionScope = (
@@ -68,6 +76,20 @@ export const requestAdminAction = (
   if (scope.store.get(adminActionRequestAtom)) {
     return;
   }
+  const snapshot = scope.store.get(scope.session.snapshotAtom);
+  const records = scope.ids.map((id) =>
+    snapshot.items.find((item) => item.id === id)
+  );
+  if (snapshot.status !== "ready" || records.some((record) => !record)) {
+    return;
+  }
+  const captured = Object.freeze(
+    records.filter((record) => record !== undefined)
+  );
+  const inputContext = Object.freeze({
+    record: captured.length === 1 ? captured[0]?.data : undefined,
+    records: captured,
+  });
   const active = document.activeElement;
   const row =
     targetSource !== "explicit" &&
@@ -77,12 +99,31 @@ export const requestAdminAction = (
           (element) => element.dataset.selectionId === scope.ids[0]
         )
       : null;
-  scope.store.set(adminActionRequestAtom, {
+  actionRequestSequence += 1;
+  const request: AdminActionRequest = {
     action,
-    key: scope.store.get(scope.session.snapshotAtom).key,
+    id: actionRequestSequence,
+    inputContext,
+    inputState: { error: false, values: {} },
+    key: snapshot.key,
     returnFocus:
       returnFocus ?? row ?? (active instanceof HTMLElement ? active : null),
     scope,
     targetSource,
-  });
+  };
+  if (!currentAdminActionScope(request, scope.ids)) {
+    return;
+  }
+  request.inputState = initializeAdminActionInput(
+    action.operation?.input,
+    inputContext
+  );
+  // User callbacks may synchronously revoke authority or open a different request.
+  if (
+    !scope.store.get(adminActionRequestAtom) &&
+    currentAdminActionScope(request, scope.ids) &&
+    !scope.store.get(adminActionRequestAtom)
+  ) {
+    scope.store.set(adminActionRequestAtom, request);
+  }
 };

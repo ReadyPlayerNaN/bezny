@@ -23,10 +23,7 @@ import type { AdminActionRequest } from "./admin-action-request.js";
 import { useAdminActionReturnFocus } from "./admin-action-return-focus.js";
 import { useAdminDataSession } from "./admin-entity-context.js";
 import type { AdminFormValues } from "./admin-entity-fields.js";
-import {
-  readAdminFormValues,
-  isAdminFieldDisabled,
-} from "./admin-entity-fields.js";
+import { isAdminFieldDisabled } from "./admin-entity-fields.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionResult } from "./admin-entity-model.js";
 import { useAdminFormErrors } from "./admin-form-errors.js";
@@ -85,7 +82,7 @@ const ActionForm = ({
   const { operation } = action;
   const { t } = useTranslation("beznyAdmin");
   const form = useForm<AdminFormValues>({
-    defaultValues: operation?.input ? readAdminFormValues(operation.input) : {},
+    defaultValues: request.inputState.values,
     ...(operation?.input?.resolver
       ? { resolver: operation.input.resolver }
       : {}),
@@ -111,12 +108,14 @@ const ActionForm = ({
     controller,
     busy || form.formState.isSubmitting
   );
-  const disabled = busy || pending || unavailable || complete;
+  const disabled =
+    busy || pending || unavailable || complete || request.inputState.error;
   const applyErrors = useAdminFormErrors(form, operation?.input, {
     disabled: disabled || form.formState.isSubmitting,
     isCurrent: () =>
       scope.store.get(adminActionRequestAtom) === request &&
       controller.current?.signal.aborted === false,
+    record: request.inputContext.record,
   });
   const acceptResult = (response: AdminActionResult) => {
     const failed = remainingIds(response, targets);
@@ -144,6 +143,7 @@ const ActionForm = ({
   const submit = async (values: AdminFormValues) => {
     if (
       locked.current ||
+      request.inputState.error ||
       complete ||
       pending ||
       !operation ||
@@ -168,11 +168,14 @@ const ActionForm = ({
         scope.entity.key,
         action.id,
         async (adapterRequest) => {
-          const output = await operation.execute(
-            current,
-            values,
-            adapterRequest
-          );
+          const output = await operation.execute(current, values, {
+            ...adapterRequest,
+            initialRecords: Object.freeze(
+              request.inputContext.records.filter((record) =>
+                targetSet.has(record.id)
+              )
+            ),
+          });
           remainingIds(output, targets);
           return output;
         },
@@ -223,19 +226,23 @@ const ActionForm = ({
           void form.handleSubmit(submit)(event);
         }}
       >
-        {operation?.input?.fields.map((field) => (
-          <AdminRegisteredField
-            key={field.key}
-            field={field}
-            disabled={
-              disabled ||
-              isAdminFieldDisabled(field, {
-                record: undefined,
-                values: form.getValues(),
-              })
-            }
-          />
-        ))}
+        {!request.inputState.error &&
+          operation?.input?.fields.map((field) => (
+            <AdminRegisteredField
+              key={field.key}
+              field={field}
+              disabled={
+                disabled ||
+                isAdminFieldDisabled(field, {
+                  record: request.inputContext.record,
+                  values: form.getValues(),
+                })
+              }
+            />
+          ))}
+        {request.inputState.error && (
+          <p role="alert">{t("chrome.commandError")}</p>
+        )}
         {form.formState.errors.root && (
           <p role="alert">{form.formState.errors.root.message}</p>
         )}
@@ -299,7 +306,11 @@ export const AdminActionDialog = () => {
             request?.scope.records.map((record) => record.label).join(", ")}
         </DialogDescription>
         {request && (
-          <ActionForm request={request} close={() => setRequest(null)} />
+          <ActionForm
+            key={request.id}
+            request={request}
+            close={() => setRequest(null)}
+          />
         )}
       </DialogContent>
     </Dialog>

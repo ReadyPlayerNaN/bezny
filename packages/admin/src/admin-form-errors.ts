@@ -9,7 +9,7 @@ import { isAdminFieldDisabled } from "./admin-entity-fields.js";
 
 const applyAdminFormErrors = (
   form: UseFormReturn<AdminFormValues>,
-  definition: AdminEntityForm | undefined,
+  definition: Pick<AdminEntityForm, "fields" | "errors"> | undefined,
   error: unknown,
   fallback: string
 ) => {
@@ -36,7 +36,7 @@ const applyAdminFormErrors = (
 /** Focus only after React has re-enabled controls, never during submission. */
 export const useAdminFormErrors = (
   form: UseFormReturn<AdminFormValues>,
-  definition: AdminEntityForm | undefined,
+  definition: Pick<AdminEntityForm, "fields" | "errors"> | undefined,
   {
     disabled,
     isCurrent,
