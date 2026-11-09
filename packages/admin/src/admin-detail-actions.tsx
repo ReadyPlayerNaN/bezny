@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AdminCommand } from "./admin-entity-model.js";
+import { useAdminNativeActionTrigger } from "./admin-native-action-origin.js";
 
 /** Collapsed detail commands with a safe menu-to-confirmation focus handoff. */
 export const AdminDetailActions = ({
@@ -18,13 +19,18 @@ export const AdminDetailActions = ({
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin");
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const bindOrigin = useAdminNativeActionTrigger();
   const pending = useRef<AdminCommand | null>(null);
   const [failed, setFailed] = useState(false);
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  const bindTrigger = useCallback((element: HTMLButtonElement | null) => {
-    trigger.current = element;
-    setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
-  }, []);
+  const bindTrigger = useCallback(
+    (element: HTMLButtonElement | null) => {
+      trigger.current = element;
+      bindOrigin(element);
+      setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
+    },
+    [bindOrigin]
+  );
   const execute = async (command: AdminCommand) => {
     setFailed(false);
     try {

@@ -28,10 +28,12 @@ import {
   AdminEntityRegistryProvider,
   useAdminEntityContext,
   useAdminEntityPresentation,
+  useAdminDataSession,
 } from "./admin-entity-context.js";
 import type { AdminStore, AdminEntityView } from "./admin-entity-model.js";
 import { adminEntityPaths } from "./admin-entity-paths.js";
 import { AdminFormNavigationLifetime } from "./admin-form-lifetime.js";
+import { AdminNativeActionOrigin } from "./admin-native-action-origin.js";
 import { AdminProvider } from "./admin-provider.js";
 import type { AdminProviderProps } from "./admin-provider.js";
 import type { AdminSearchSource } from "./admin-remote-search.js";
@@ -60,11 +62,14 @@ const EntityScreenContent = () => {
 
 export const AdminEntityScreen = () => {
   const { scope } = useAdminEntityContext();
+  const session = useAdminDataSession();
   return (
     <AdminFormNavigationLifetime key={scope}>
-      <EntityScreenContent />
-      <AdminDeleteDialog key={scope} />
-      <AdminActionDialog />
+      <AdminNativeActionOrigin session={session}>
+        <EntityScreenContent />
+        <AdminDeleteDialog key={scope} />
+        <AdminActionDialog />
+      </AdminNativeActionOrigin>
     </AdminFormNavigationLifetime>
   );
 };

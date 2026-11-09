@@ -1,0 +1,109 @@
+/// <reference types="vite/client" />
+import { defineAdminEntity } from "@bezny/admin/adapters";
+import {
+  AdminApplicationProvider,
+  createAdminApplication,
+} from "@bezny/admin/application";
+import { AdminHeader } from "@bezny/admin/header";
+import { createAdminI18n } from "@bezny/admin/i18n";
+import { AdminLayout } from "@bezny/admin/layout";
+import { Outlet } from "@tanstack/react-router";
+import { createRoot } from "react-dom/client";
+
+import "@bezny/base/style.css";
+import "@bezny/admin/style.css";
+
+const parameters = new URLSearchParams(location.search);
+document.documentElement.className =
+  parameters.get("theme") === "dark" ? "bezny-dark" : "bezny-light";
+const translations = createAdminI18n({
+  lng: parameters.get("language") ?? "en",
+});
+let reads = 0;
+let writes = 0;
+let readError = false;
+let held: ReturnType<typeof Promise.withResolvers<null>> | undefined;
+const entity = defineAdminEntity({
+  actions: [
+    {
+      id: "run",
+      label: () => "Run",
+      operation: {
+        execute: () => {
+          writes += 1;
+          if (parameters.get("mode") === "recovery") {
+            readError = true;
+          } else {
+            held = Promise.withResolvers<null>();
+          }
+          return Promise.resolve({ message: "Completed" });
+        },
+        input: {
+          defaultValues: { note: "Draft" },
+          fields: [{ key: "note", label: "Note" }],
+        },
+      },
+      target: "record",
+    },
+  ],
+  adapter: {
+    get: async (id) => {
+      reads += 1;
+      await held?.promise;
+      if (readError) {
+        throw new Error("Private transport diagnostic");
+      }
+      return { id, label: "Alpha" };
+    },
+    list: () =>
+      Promise.resolve({ items: [{ id: "alpha", label: "Alpha" }], total: 1 }),
+  },
+  key: "records",
+  label: "Records",
+  parseValues: (value: unknown) => value,
+  reference: (row: { id: string; label: string }) => row,
+  singularLabel: "Record",
+});
+const Root = () => (
+  <AdminLayout header={<AdminHeader title="Native actions" />}>
+    <Outlet />
+  </AdminLayout>
+);
+const application = createAdminApplication({
+  Root,
+  entities: [entity],
+  i18n: translations,
+});
+const container = document.querySelector("#root");
+if (!container) {
+  throw new Error("Missing root");
+}
+const root = createRoot(container);
+root.render(<AdminApplicationProvider application={application} />);
+Object.assign(window, {
+  nativeActionFocus: {
+    labels: {
+      actions: translations.t("beznyAdmin:defaults.actionMenu"),
+      cancel: translations.t("beznyAdmin:chrome.cancel"),
+      retry: translations.t("beznyAdmin:retry"),
+    },
+    reconnect: () => {
+      application.pause();
+      application.connect();
+    },
+    resolve: () => {
+      readError = false;
+      held?.resolve(null);
+      held = undefined;
+    },
+    state: () => ({ reads, writes }),
+  },
+});
+window.addEventListener(
+  "pagehide",
+  () => {
+    root.unmount();
+    application.dispose();
+  },
+  { once: true }
+);

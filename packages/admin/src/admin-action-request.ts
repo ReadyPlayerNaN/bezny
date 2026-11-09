@@ -8,6 +8,7 @@ import type {
   AdminEntityAction,
 } from "./admin-entity-model.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
+import { readAdminNativeActionOrigin } from "./admin-native-action-origin.js";
 
 export type AdminActionTargetSource = "record" | "selection" | "explicit";
 export type AdminActionReturnFocus =
@@ -91,6 +92,10 @@ export const requestAdminAction = (
     records: captured,
   });
   const active = document.activeElement;
+  const nativeOrigin =
+    active instanceof HTMLElement
+      ? readAdminNativeActionOrigin(active, scope.session)
+      : undefined;
   const row =
     targetSource !== "explicit" &&
     active instanceof HTMLElement &&
@@ -107,7 +112,10 @@ export const requestAdminAction = (
     inputState: { error: false, values: {} },
     key: snapshot.key,
     returnFocus:
-      returnFocus ?? row ?? (active instanceof HTMLElement ? active : null),
+      returnFocus ??
+      nativeOrigin ??
+      row ??
+      (active instanceof HTMLElement ? active : null),
     scope,
     targetSource,
   };
