@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import type { AdminDataSession } from "./admin-data-session.js";
+import { AdminNativeRowOrigins } from "./admin-native-row-origin.js";
 
 // Exact framework-owned nodes only. Entries disappear when their refs detach.
 const nativeOrigins = new WeakMap<
@@ -39,7 +40,9 @@ export const AdminNativeActionOrigin = ({
   const register = useMemo(() => createNativeActionOrigin(session), [session]);
   return (
     <NativeActionOriginContext.Provider value={register}>
-      {children}
+      <AdminNativeRowOrigins session={session}>
+        {children}
+      </AdminNativeRowOrigins>
     </NativeActionOriginContext.Provider>
   );
 };

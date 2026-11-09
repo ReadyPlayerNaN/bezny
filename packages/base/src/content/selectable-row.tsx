@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import {
   ContextMenu,
@@ -31,6 +31,7 @@ export type SelectableRowMenuItem = {
     }
 );
 export interface SelectableRowProps {
+  ref?: Ref<HTMLFieldSetElement> | undefined;
   selected: boolean;
   groupLabel?: string | undefined;
   menuLabel?: string | undefined;
@@ -38,6 +39,7 @@ export interface SelectableRowProps {
   selectLabel: string;
   onSelect: () => void;
   onContextMenuOpen?: () => void;
+  onContextMenuOpenChange?: ((open: boolean) => void) | undefined;
   onActionError?: (error: unknown) => void;
   menuItems: readonly SelectableRowMenuItem[];
   menuContainer?: ContextMenuContentProps["container"];
@@ -52,6 +54,7 @@ export interface SelectableRowProps {
   decoration?: ReactNode;
 }
 export const SelectableRow = ({
+  ref,
   selected,
   groupLabel,
   menuLabel,
@@ -59,6 +62,7 @@ export const SelectableRow = ({
   selectLabel,
   onSelect,
   onContextMenuOpen,
+  onContextMenuOpenChange,
   onActionError,
   menuItems,
   menuContainer,
@@ -84,6 +88,7 @@ export const SelectableRow = ({
     try {
       await item.onSelect();
       setOpen(false);
+      onContextMenuOpenChange?.(false);
     } catch (error) {
       setFailed(true);
       setBusy(null);
@@ -150,6 +155,7 @@ export const SelectableRow = ({
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
+        onContextMenuOpenChange?.(nextOpen);
         if (nextOpen) {
           setFailed(false);
           onContextMenuOpen?.();
@@ -163,6 +169,7 @@ export const SelectableRow = ({
       >
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Group delegates surface selection; actual actions remain native controls. */}
         <fieldset
+          ref={ref}
           className={styles.row}
           aria-label={
             groupLabel ?? (selectionId ? `Item ${selectionId}` : "Item")

@@ -4,6 +4,7 @@ import {
   AdminApplicationProvider,
   createAdminApplication,
 } from "@bezny/admin/application";
+import { adminSelectionAtom } from "@bezny/admin/entities";
 import { AdminHeader } from "@bezny/admin/header";
 import { createAdminI18n } from "@bezny/admin/i18n";
 import { AdminLayout } from "@bezny/admin/layout";
@@ -21,6 +22,7 @@ const translations = createAdminI18n({
 });
 let reads = 0;
 let writes = 0;
+const targets: (readonly string[])[] = [];
 let readError = false;
 let held: ReturnType<typeof Promise.withResolvers<null>> | undefined;
 const entity = defineAdminEntity({
@@ -29,8 +31,9 @@ const entity = defineAdminEntity({
       id: "run",
       label: () => "Run",
       operation: {
-        execute: () => {
+        execute: (scope) => {
           writes += 1;
+          targets.push(scope.ids);
           if (parameters.get("mode") === "recovery") {
             readError = true;
           } else {
@@ -43,7 +46,7 @@ const entity = defineAdminEntity({
           fields: [{ key: "note", label: "Note" }],
         },
       },
-      target: "record",
+      target: parameters.get("view") === "selection" ? "selection" : "record",
     },
   ],
   adapter: {
@@ -55,8 +58,18 @@ const entity = defineAdminEntity({
       }
       return { id, label: "Alpha" };
     },
-    list: () =>
-      Promise.resolve({ items: [{ id: "alpha", label: "Alpha" }], total: 1 }),
+    list: async () => {
+      reads += 1;
+      await held?.promise;
+      if (readError) {
+        throw new Error("Private transport diagnostic");
+      }
+      const items = [
+        { id: "alpha", label: "Alpha" },
+        { id: "beta", label: "Beta" },
+      ];
+      return { items: writes > 0 ? items.toReversed() : items, total: 2 };
+    },
   },
   key: "records",
   label: "Records",
@@ -86,6 +99,7 @@ Object.assign(window, {
       actions: translations.t("beznyAdmin:defaults.actionMenu"),
       cancel: translations.t("beznyAdmin:chrome.cancel"),
       retry: translations.t("beznyAdmin:retry"),
+      row: translations.t("beznyAdmin:defaults.item", { id: "beta" }),
     },
     reconnect: () => {
       application.pause();
@@ -96,7 +110,12 @@ Object.assign(window, {
       held?.resolve(null);
       held = undefined;
     },
-    state: () => ({ reads, writes }),
+    select: () =>
+      application.store.set(adminSelectionAtom, {
+        entity: "records",
+        ids: ["alpha", "beta"],
+      }),
+    state: () => ({ reads, targets, writes }),
   },
 });
 window.addEventListener(

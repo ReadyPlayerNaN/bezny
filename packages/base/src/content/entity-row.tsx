@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, ReactNode, Ref, SetStateAction } from "react";
 
 import type { ContextMenuContentProps } from "../controls/context-menu.js";
 import { Badge } from "./badge.js";
@@ -18,6 +18,9 @@ import { useRowSelectionDrag } from "./use-row-selection-drag.js";
 import styles from "./entity-row.module.scss";
 
 export interface EntityRowData {
+  /** Ref to the existing native row/context-menu trigger. */
+  ref?: Ref<HTMLFieldSetElement> | undefined;
+  onContextMenuOpenChange?: ((open: boolean) => void) | undefined;
   id: string;
   title: ReactNode;
   titleHref?: string;
@@ -142,6 +145,7 @@ export const EntityRowList = ({
       {rows.map((row) => {
         const selectable = eligibleIds.has(row.id);
         const selected = selectedSet.has(row.id);
+        const handleContextMenuOpenChange = row.onContextMenuOpenChange;
         const contexts = selected && selectionMenu ? selectedRows : [row];
         const handleSelect = () =>
           updateSelection((current) => {
@@ -153,6 +157,8 @@ export const EntityRowList = ({
         return (
           <SelectableRow
             key={row.id}
+            ref={row.ref}
+            onContextMenuOpenChange={handleContextMenuOpenChange}
             selectionId={row.id}
             groupLabel={groupLabel?.(row)}
             menuLabel={menuLabel?.(row)}

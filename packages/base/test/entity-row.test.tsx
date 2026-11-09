@@ -21,6 +21,57 @@ import type { EntityRowData } from "../src/index.js";
 describe("Entity rows", () => {
   afterEach(cleanup);
 
+  it.each(["cancel", "success", "failure"] as const)(
+    "forwards native refs and menu transitions on %s",
+    async (mode) => {
+      const user = userEvent.setup();
+      const release = vi.fn<() => void>();
+      const ref = vi.fn<
+        (element: HTMLFieldSetElement | null) => (() => void) | undefined
+      >((element) => (element ? release : undefined));
+      const onOpenChange = vi.fn<(open: boolean) => void>();
+      const { unmount } = render(
+        <EntityRow
+          id="origin"
+          title="Origin"
+          ref={ref}
+          onContextMenuOpenChange={onOpenChange}
+          actions={[
+            {
+              key: "run",
+              label: "Run",
+              onSelect: () => {
+                if (mode === "failure") {
+                  throw new Error("Rejected");
+                }
+              },
+            },
+          ]}
+        />
+      );
+      const row = screen.getByRole("group", { name: "Item origin" });
+      expect(ref).toHaveBeenCalledExactlyOnceWith(row);
+      row.focus();
+      fireEvent.contextMenu(row);
+      await screen.findByRole("menuitem", { name: "Run" });
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
+      await (mode === "cancel"
+        ? user.keyboard("{Escape}")
+        : user.click(screen.getByRole("menuitem", { name: "Run" })));
+      if (mode === "failure") {
+        await screen.findByRole("alert");
+      }
+      await waitFor(() =>
+        expect(screen.queryByRole("menu") !== null).toBe(mode === "failure")
+      );
+      expect(onOpenChange.mock.calls).toStrictEqual(
+        mode === "failure" ? [[true]] : [[true], [false]]
+      );
+      unmount();
+      expect(release).toHaveBeenCalledOnce();
+    }
+  );
+
   it("supports application-controlled selection and row-only menus", async () => {
     const user = userEvent.setup();
     const handleChange = vi.fn<(ids: string[]) => void>();

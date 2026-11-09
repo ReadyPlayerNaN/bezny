@@ -40,6 +40,7 @@ import {
   useAdminFormNavigationLifetime,
 } from "./admin-form-lifetime.js";
 import { isAdminFormMutationCurrent } from "./admin-mutation-availability.js";
+import { useAdminNativeRowOrigins } from "./admin-native-row-origin.js";
 import { AdminPage } from "./admin-page.js";
 import { AdminRegisteredField } from "./admin-registered-field.js";
 import {
@@ -92,6 +93,7 @@ export const AdminDefaultUnavailablePage = () => {
 
 export const AdminDefaultListPage = () => {
   const { entity, data, kind, selectedIds } = useAdminEntityContext();
+  const rowOrigin = useAdminNativeRowOrigins();
   const bindings = useAdminRouteBindings();
   const commands = useAdminEntityCommands();
   const store = useStore();
@@ -135,6 +137,7 @@ export const AdminDefaultListPage = () => {
               tone: command.destructive ? "critical" : "secondary",
             }))}
             rows={data.items.map((record) => ({
+              ...rowOrigin(record.id),
               actions: commands.forRecord(record.id).map((command) => ({
                 bulkable: false,
                 key: command.id,

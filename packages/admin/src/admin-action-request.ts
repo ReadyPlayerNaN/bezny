@@ -9,6 +9,7 @@ import type {
 } from "./admin-entity-model.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import { readAdminNativeActionOrigin } from "./admin-native-action-origin.js";
+import { readAdminNativeRowOrigin } from "./admin-native-row-origin.js";
 
 export type AdminActionTargetSource = "record" | "selection" | "explicit";
 export type AdminActionReturnFocus =
@@ -68,6 +69,37 @@ export const currentAdminActionScope = (
   }
   return current;
 };
+const captureActionOrigin = (
+  scope: AdminActionScope,
+  targetSource: AdminActionTargetSource
+) => {
+  const active = document.activeElement;
+  const nativeOrigin =
+    active instanceof HTMLElement
+      ? readAdminNativeActionOrigin(active, scope.session)
+      : undefined;
+  const nativeRowOrigin =
+    targetSource === "explicit"
+      ? undefined
+      : readAdminNativeRowOrigin(scope.session, scope.ids);
+  // Preserve legacy custom-row capture only when no registered native menu owns the invocation.
+  const row =
+    nativeRowOrigin === undefined &&
+    targetSource !== "explicit" &&
+    active instanceof HTMLElement &&
+    active.closest('[role="menu"]')
+      ? [...document.querySelectorAll<HTMLElement>("[data-selection-id]")].find(
+          (element) => element.dataset.selectionId === scope.ids[0]
+        )
+      : null;
+  return (
+    nativeOrigin ??
+    nativeRowOrigin ??
+    row ??
+    (active instanceof HTMLElement ? active : null)
+  );
+};
+
 export const requestAdminAction = (
   action: AdminEntityAction,
   scope: AdminActionScope,
@@ -91,19 +123,6 @@ export const requestAdminAction = (
     record: captured.length === 1 ? captured[0]?.data : undefined,
     records: captured,
   });
-  const active = document.activeElement;
-  const nativeOrigin =
-    active instanceof HTMLElement
-      ? readAdminNativeActionOrigin(active, scope.session)
-      : undefined;
-  const row =
-    targetSource !== "explicit" &&
-    active instanceof HTMLElement &&
-    active.closest('[role="menu"]')
-      ? [...document.querySelectorAll<HTMLElement>("[data-selection-id]")].find(
-          (element) => element.dataset.selectionId === scope.ids[0]
-        )
-      : null;
   actionRequestSequence += 1;
   const request: AdminActionRequest = {
     action,
@@ -111,11 +130,7 @@ export const requestAdminAction = (
     inputContext,
     inputState: { error: false, values: {} },
     key: snapshot.key,
-    returnFocus:
-      returnFocus ??
-      nativeOrigin ??
-      row ??
-      (active instanceof HTMLElement ? active : null),
+    returnFocus: returnFocus ?? captureActionOrigin(scope, targetSource),
     scope,
     targetSource,
   };
