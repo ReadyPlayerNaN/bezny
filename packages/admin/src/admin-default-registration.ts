@@ -51,7 +51,11 @@ const deletionLabel = (
 export const resolveAdminEntityDefinition = (
   definition: AdminEntityDefinition
 ) => {
-  validateAdminEntityForms(definition, definition.key);
+  validateAdminEntityForms(
+    definition,
+    definition.key,
+    !!definition.adapter.create
+  );
   if (
     !definition.adapter.get &&
     (definition.screens?.detail ||

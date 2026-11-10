@@ -1,6 +1,6 @@
 import { Button, EntityRowList, Submit } from "@bezny/base";
 import { Link } from "@tanstack/react-router";
-import { useStore } from "jotai";
+import { atom, useAtomValue, useStore } from "jotai";
 import { useCallback, useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -24,6 +24,7 @@ import {
 import type {
   AdminFormValues,
   AdminEntityField,
+  AdminEntityForm,
 } from "./admin-entity-fields.js";
 import {
   readAdminFormValues,
@@ -33,12 +34,10 @@ import {
 } from "./admin-entity-fields.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminCommand } from "./admin-entity-model.js";
+import { useAdminFormCompletion } from "./admin-form-completion.js";
 import { useAdminFormErrors } from "./admin-form-errors.js";
 import { createAdminFormFieldCommands } from "./admin-form-field-commands.js";
-import {
-  useAdminFormLifetime,
-  useAdminFormNavigationLifetime,
-} from "./admin-form-lifetime.js";
+import { useAdminFormLifetime } from "./admin-form-lifetime.js";
 import { isAdminFormMutationCurrent } from "./admin-mutation-availability.js";
 import { useAdminNativeRowOrigins } from "./admin-native-row-origin.js";
 import { AdminPage } from "./admin-page.js";
@@ -235,12 +234,14 @@ export const AdminDefaultDetailPage = () => {
     </AdminPage>
   );
 };
+const defaultFormReadyAtom = atom(true);
+const useFormReadiness = (configured: AdminEntityForm | undefined) =>
+  useAtomValue(configured?.ready ?? defaultFormReadyAtom);
 const DefaultEntityForm = () => {
   const { entity, data, recordId, view } = useAdminEntityContext();
   const session = useAdminDataSession();
   const store = useStore();
   const isAlive = useAdminFormLifetime();
-  const isNavigationAlive = useAdminFormNavigationLifetime();
   const canMutate = useCallback(
     () =>
       isAlive() &&
@@ -258,14 +259,18 @@ const DefaultEntityForm = () => {
   const navigate = useAdminEntityNavigate();
   const { t } = useTranslation("beznyAdmin");
   const record = data?.items.find((item) => item.id === recordId);
-  // Borrow the starting detached detail alongside RHF's initial values, never
-  // replace it with newer hints or treat it as current mutation authority.
-  // oxlint-disable-next-line react/hook-use-state -- Read-only edit origin, deliberately never replaced by newer hints.
-  const [initialRecord] = useState(() => record?.data);
+  // Only an acknowledged own save may rebase this origin; background hints
+  // never replace the record against which the operator started editing.
+  const [initialRecord, setInitialRecord] = useState(() => record?.data);
   const configured =
     entity && (view === "create" || view === "update")
       ? resolveAdminEntityForm(entity, view)
       : undefined;
+  const ready = useFormReadiness(configured);
+  const canSubmit = useCallback(
+    () => canMutate() && (!configured?.ready || store.get(configured.ready)),
+    [canMutate, configured, store]
+  );
   const form = useForm<AdminFormValues>({
     ...(configured?.resolver ? { resolver: configured.resolver } : {}),
     defaultValues: configured
@@ -274,8 +279,9 @@ const DefaultEntityForm = () => {
   });
   const watchedValues = useWatch({ control: form.control });
   const [deriving, setDeriving] = useState(0);
+  const disabled = !ready || form.formState.isSubmitting || deriving > 0;
   const applyErrors = useAdminFormErrors(form, configured, {
-    disabled: form.formState.isSubmitting || deriving > 0,
+    disabled,
     isCurrent: canMutate,
     record: record?.data,
   });
@@ -283,7 +289,7 @@ const DefaultEntityForm = () => {
     async (field: AdminEntityField) => {
       if (
         !field.deriveValues ||
-        !canMutate() ||
+        !canSubmit() ||
         isAdminFieldDisabled(field, {
           record: record?.data,
           values: form.getValues(),
@@ -295,7 +301,7 @@ const DefaultEntityForm = () => {
       setDeriving((count) => count + 1);
       try {
         const patch = await field.deriveValues(previous, record?.data);
-        if (canMutate() && form.getValues(field.key) === previous[field.key]) {
+        if (canSubmit() && form.getValues(field.key) === previous[field.key]) {
           for (const [key, value] of Object.entries(patch)) {
             if (
               value !== undefined &&
@@ -320,13 +326,19 @@ const DefaultEntityForm = () => {
         setDeriving((count) => count - 1);
       }
     },
-    [canMutate, configured, form, isAlive, record, t]
+    [canMutate, canSubmit, configured, form, isAlive, record, t]
+  );
+  const completeSave = useAdminFormCompletion(
+    form,
+    configured,
+    setInitialRecord,
+    isAlive
   );
   const [saving, setSaving] = useState(false);
   const save = useMemo(
     () => async (values: AdminFormValues) => {
       // RHF may yield during validation: check live scope and current hints now.
-      if (!entity || saving || deriving > 0 || !canMutate()) {
+      if (!entity || saving || deriving > 0 || !canSubmit()) {
         return;
       }
       setSaving(true);
@@ -350,24 +362,7 @@ const DefaultEntityForm = () => {
                 initialRecord
               )
             : await session.create(entity.key, parsedValues);
-        const destinationId = result?.id ?? recordId;
-        const current = store.get(session.snapshotAtom);
-        if (
-          destinationId &&
-          (isNavigationAlive?.() ?? isAlive()) &&
-          current.entity === entity.key &&
-          current.key === data?.key
-        ) {
-          await navigate(
-            entity.screens.detail
-              ? {
-                  entity: entity.key,
-                  recordId: destinationId,
-                  view: "detail",
-                }
-              : { entity: entity.key, view: "list" }
-          );
-        }
+        await completeSave(result);
       } catch (error) {
         if (canMutate()) {
           applyErrors(
@@ -385,21 +380,37 @@ const DefaultEntityForm = () => {
     [
       applyErrors,
       canMutate,
+      canSubmit,
+      completeSave,
       configured,
-      data,
       deriving,
       entity,
       initialRecord,
       isAlive,
-      isNavigationAlive,
-      navigate,
       recordId,
       saving,
       session,
-      store,
       t,
       view,
     ]
+  );
+  const cancelCommand = useMemo<AdminCommand | undefined>(
+    () =>
+      entity
+        ? {
+            execute: () =>
+              navigate(
+                configured?.cancelDestination !== "list" &&
+                  view === "update" &&
+                  recordId
+                  ? { entity: entity.key, recordId, view: "detail" }
+                  : { entity: entity.key, view: "list" }
+              ),
+            id: `${entity.key}.cancel`,
+            label: t("defaults.cancel", { defaultValue: "Cancel" }),
+          }
+        : undefined,
+    [configured, entity, navigate, recordId, t, view]
   );
   const pageCommands = useMemo<AdminCommand[]>(
     () =>
@@ -407,23 +418,14 @@ const DefaultEntityForm = () => {
         ? [
             {
               execute: async () => {
-                if (canMutate()) {
+                if (canSubmit()) {
                   await form.handleSubmit(save)();
                 }
               },
               id: `${entity.key}.save`,
               label: t("defaults.save", { defaultValue: "Save" }),
             },
-            {
-              execute: () =>
-                navigate(
-                  view === "update" && recordId
-                    ? { entity: entity.key, recordId, view: "detail" }
-                    : { entity: entity.key, view: "list" }
-                ),
-              id: `${entity.key}.cancel`,
-              label: t("defaults.cancel", { defaultValue: "Cancel" }),
-            },
+            ...(cancelCommand ? [cancelCommand] : []),
             ...createAdminFormFieldCommands({
               deriveValues,
               entityKey: entity.key,
@@ -438,31 +440,30 @@ const DefaultEntityForm = () => {
               values: watchedValues,
             }).map((command) => ({
               ...command,
-              execute: () => (canMutate() ? command.execute() : undefined),
+              execute: () => (canSubmit() ? command.execute() : undefined),
               ...(command.input
                 ? {
                     input: {
                       ...command.input,
                       execute: (value: string) =>
-                        canMutate() ? command.input?.execute(value) : undefined,
+                        canSubmit() ? command.input?.execute(value) : undefined,
                     },
                   }
                 : {}),
             })),
-          ]
+          ].filter((command) => ready || command === cancelCommand)
         : [],
     [
-      canMutate,
+      cancelCommand,
+      canSubmit,
       configured,
       deriveValues,
       entity,
       form,
-      navigate,
+      ready,
       record,
-      recordId,
       save,
       t,
-      view,
       watchedValues,
     ]
   );
@@ -485,17 +486,20 @@ const DefaultEntityForm = () => {
         >
           <fieldset
             className={chromeStyles.fields}
-            disabled={form.formState.isSubmitting || deriving > 0}
+            disabled={disabled}
             aria-label={entity.singularLabel}
           >
             {configured.fields.map((field) => (
               <AdminRegisteredField
                 key={field.key}
                 field={field}
-                disabled={isAdminFieldDisabled(field, {
-                  record: record?.data,
-                  values: form.getValues(),
-                })}
+                disabled={
+                  !ready ||
+                  isAdminFieldDisabled(field, {
+                    record: record?.data,
+                    values: form.getValues(),
+                  })
+                }
                 onValueChange={() => deriveValues(field)}
               />
             ))}
@@ -505,10 +509,10 @@ const DefaultEntityForm = () => {
           )}
           {deriving > 0 && <AdminDefaultLoadingPage />}
           <div className={chromeStyles.actions}>
-            <Submit disabled={form.formState.isSubmitting || deriving > 0}>
+            <Submit disabled={disabled}>
               {t("defaults.save", { defaultValue: "Save" })}
             </Submit>
-            {pageCommands[1] && <CommandButton command={pageCommands[1]} />}
+            {cancelCommand && <CommandButton command={cancelCommand} />}
           </div>
         </form>
       </FormProvider>
