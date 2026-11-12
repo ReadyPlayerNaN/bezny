@@ -34,4 +34,8 @@ Managed forms now use the same transition lock before RHF validation and through
 
 External-close/route/pause/disposal tests retain late-validation, abort-ignoring transport and no-late-feedback checks. Cases that previously clicked Cancel during a pending operation now explicitly close the request externally or navigate, because pending user cancellation is intentionally unavailable. Browser scenarios assert Escape cannot dismiss a transition, then verify normal dismissal after recovery or late-result fencing after navigation.
 
-Verification: Admin build/typecheck, scoped formatting/lint, 572/572 Admin runtime tests, and 24/24 explicit-target/read-recovery browser journeys. Logs: `.artifacts/managed-*`. Native deletion-dialog transitions/availability and retained reloads remain to be audited and corrected before publication.
+Verification: Admin build/typecheck, scoped formatting/lint, 572/572 Admin runtime tests, and 24/24 explicit-target/read-recovery browser journeys. Logs: `.artifacts/managed-*`. Retained reloads remain to be corrected before publication.
+
+## Native deletion confirmation
+
+The native deletion dialog also uses the shared synchronous transition state, shows progress on Delete, and tracks captured-key/record/selection availability. It closes on scope loss and ignores old completion after external closure. Two new regressions failed before correction: missing-target availability and same-turn duplicate/cancel activation. Admin build/typecheck, scoped lint and all 574 runtime tests pass (`.artifacts/deletion-*`). Existing failure/retry, selection and Radix focus tests remain in place.
