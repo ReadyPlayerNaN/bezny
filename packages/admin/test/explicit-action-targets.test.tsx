@@ -13,6 +13,7 @@ import { atom } from "jotai";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminActionRequestAtom } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import type { AdminEntityAdapter } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
@@ -135,11 +136,6 @@ const submitRetainedForm = async () => {
   await act(() => {
     fireEvent.submit(form);
   });
-};
-const cancel = async () => {
-  await userEvent.click(
-    within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })
-  );
 };
 
 describe("explicit-target managed commands", () => {
@@ -427,6 +423,95 @@ describe("explicit-target managed commands", () => {
     expect(app.store.get(adminSelectionAtom)?.ids).toStrictEqual(["other"]);
   });
 
+  it("keeps managed fields editable when only submission is ineligible", async () => {
+    await setup({
+      input: {
+        canSubmit: ({ values }) => String(values.reason).trim().length > 0,
+        fields: [{ key: "reason", label: "Reason" }],
+      },
+    });
+    const dialog = await open();
+    const reason = within(dialog).getByRole<HTMLInputElement>("textbox", {
+      name: "Reason",
+    });
+    const confirm = within(dialog).getByRole<HTMLButtonElement>("button", {
+      name: "Archive group",
+    });
+    expect({
+      fields: reason.matches(":disabled"),
+      submit: confirm.disabled,
+    }).toStrictEqual({ fields: false, submit: true });
+    await submitRetainedForm();
+    expect(execute).not.toHaveBeenCalled();
+    await userEvent.type(reason, "Permitted");
+    await submit();
+    await waitFor(() => expect(execute).toHaveBeenCalledOnce());
+    expect(execute.mock.calls[0]?.[1]).toStrictEqual({ reason: "Permitted" });
+  });
+
+  it("locks managed dismissal and fields before validation and exposes submit progress", async () => {
+    const validation = Promise.withResolvers<{
+      errors: Record<string, never>;
+      values: { reason: string };
+    }>();
+    const transport = Promise.withResolvers<{ message: string }>();
+    const resolver = vi
+      .fn<NonNullable<NonNullable<AdminManagedAction["input"]>["resolver"]>>()
+      .mockReturnValue(validation.promise);
+    execute.mockReturnValueOnce(transport.promise);
+    await setup({
+      input: { fields: [{ key: "reason", label: "Reason" }], resolver },
+    });
+    const dialog = await open();
+    const form = dialog.querySelector("form");
+    if (!form) {
+      throw new Error("Missing managed form");
+    }
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    await waitFor(() =>
+      expect({
+        busy: within(dialog)
+          .getByRole("button", { name: "Archive group" })
+          .getAttribute("aria-busy"),
+        cancel: within(dialog).getByRole<HTMLButtonElement>("button", {
+          name: "Cancel",
+        }).disabled,
+        field: within(dialog)
+          .getByRole("textbox", { name: "Reason" })
+          .matches(":disabled"),
+        validation: resolver.mock.calls.length,
+      }).toStrictEqual({
+        busy: "true",
+        cancel: true,
+        field: true,
+        validation: 1,
+      })
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBe(dialog);
+    await act(async () => {
+      validation.resolve({ errors: {}, values: { reason: "Exact" } });
+      await validation.promise;
+    });
+    await waitFor(() => expect(execute).toHaveBeenCalledOnce());
+    await userEvent.keyboard("{Escape}");
+    expect({
+      aborted: execute.mock.calls[0]?.[2].signal.aborted,
+      dialog: screen.getByRole("dialog"),
+    }).toStrictEqual({ aborted: false, dialog });
+    await act(async () => {
+      transport.resolve({ message: "Completed" });
+      await transport.promise;
+    });
+    await within(dialog).findByText("Completed");
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" })
+    ).toHaveProperty("disabled", false);
+  });
+
   it("executes once when duplicate explicit submissions await async validation", async () => {
     const validation = Promise.withResolvers<{
       errors: Record<string, never>;
@@ -445,9 +530,11 @@ describe("explicit-target managed commands", () => {
     if (!form) {
       throw new Error("Missing form");
     }
-    fireEvent.submit(form);
-    fireEvent.submit(form);
-    await waitFor(() => expect(resolver).toHaveBeenCalledTimes(2));
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    await waitFor(() => expect(resolver).toHaveBeenCalledOnce());
     await act(async () => {
       validation.resolve({ errors: {}, values: { reason: "Validated" } });
       await validation.promise;
@@ -472,7 +559,7 @@ describe("explicit-target managed commands", () => {
     expect(app.store.get(adminSelectionAtom)?.ids).toStrictEqual(["other"]);
   });
 
-  it("fences duplicate late validations after cancellation", async () => {
+  it("fences duplicate late validations after external closure", async () => {
     const validation = Promise.withResolvers<{
       errors: Record<string, never>;
       values: { reason: string };
@@ -480,7 +567,7 @@ describe("explicit-target managed commands", () => {
     const resolver = vi
       .fn<NonNullable<NonNullable<AdminManagedAction["input"]>["resolver"]>>()
       .mockReturnValue(validation.promise);
-    await setup({
+    const { app } = await setup({
       input: { fields: [{ key: "reason", label: "Reason" }], resolver },
     });
     const dialog = await open();
@@ -488,10 +575,12 @@ describe("explicit-target managed commands", () => {
     if (!form) {
       throw new Error("Missing form");
     }
-    fireEvent.submit(form);
-    fireEvent.submit(form);
-    await waitFor(() => expect(resolver).toHaveBeenCalledTimes(2));
-    await cancel();
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    await waitFor(() => expect(resolver).toHaveBeenCalledOnce());
+    act(() => app.store.set(adminActionRequestAtom, null));
     await open();
     await act(async () => {
       validation.resolve({ errors: {}, values: { reason: "Late" } });
@@ -504,7 +593,7 @@ describe("explicit-target managed commands", () => {
     ).toBe("");
   });
 
-  it.each(["cancel", "pause", "dispose", "navigate"])(
+  it.each(["external-close", "pause", "dispose", "navigate"])(
     "aborts pending operations on %s and fences late feedback",
     async (ending) => {
       const gate = Promise.withResolvers<{
@@ -517,8 +606,8 @@ describe("explicit-target managed commands", () => {
       await submit();
       await waitFor(() => expect(execute).toHaveBeenCalledOnce());
       const signal = execute.mock.calls[0]?.[2].signal;
-      if (ending === "cancel") {
-        await cancel();
+      if (ending === "external-close") {
+        act(() => app.store.set(adminActionRequestAtom, null));
       } else if (ending === "navigate") {
         await act(async () => {
           await app.router.navigate({ to: "/others" });

@@ -140,6 +140,7 @@ Object.assign(window, {
     },
     reject: () => pending?.reject(new Error("private diagnostics")),
     resolve: (result: AdminActionResult) => pending?.resolve(result),
+    returnToDocuments: () => application.router.navigate({ to: "/documents" }),
     select: (ids: string[]) =>
       application.store.set(adminSelectionAtom, { entity: "documents", ids }),
     selection: () => application.store.get(adminSelectionAtom)?.ids,

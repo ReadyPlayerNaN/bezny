@@ -28,4 +28,10 @@ Four new runtime regressions failed before implementation. After correction: 570
 
 One unchanged full-test rerun produced ten five-second timeouts plus a draft-contamination failure following a timeout. The subsequent unchanged package-script run passed all 570 tests; the failed log is retained, not waived or replaced by relaxed settings. Evidence: `.artifacts/form-transitions-*` and `.artifacts/native-form-policies-browser/`.
 
-Managed-action transitions and retained reloads remain pending. Publication is not yet allowed by the verification condition.
+## Managed-action transitions
+
+Managed forms now use the same transition lock before RHF validation and through write completion or read-only retry. The activated submit/retry shows progress; Cancel, fields and Radix dismissal are unavailable until it settles. Submit-only eligibility also works on `operation.input.canSubmit`; neutral fieldsets prevent registered-value loss. Two new regressions failed on the baseline. Duplicate-event tests now additionally require one validation, not merely one write.
+
+External-close/route/pause/disposal tests retain late-validation, abort-ignoring transport and no-late-feedback checks. Cases that previously clicked Cancel during a pending operation now explicitly close the request externally or navigate, because pending user cancellation is intentionally unavailable. Browser scenarios assert Escape cannot dismiss a transition, then verify normal dismissal after recovery or late-result fencing after navigation.
+
+Verification: Admin build/typecheck, scoped formatting/lint, 572/572 Admin runtime tests, and 24/24 explicit-target/read-recovery browser journeys. Logs: `.artifacts/managed-*`. Native deletion-dialog transitions/availability and retained reloads remain to be audited and corrected before publication.

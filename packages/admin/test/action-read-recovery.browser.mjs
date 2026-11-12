@@ -82,12 +82,22 @@ for (const theme of ["light", "dark"]) {
         await page.evaluate(() => window.actionReadRecovery.hold());
         await page.keyboard.press("Enter");
         await expect(retry).toBeDisabled();
+        await expect(retry).toHaveAttribute("aria-busy", "true");
+        await expect(
+          dialog.getByRole("button", { exact: true, name: labels.cancel })
+        ).toBeDisabled();
         await expect(draft).toBeDisabled();
         if (outcome === "cancel") {
           await page.keyboard.press("Escape");
+          await expect(dialog).toBeVisible();
+          await page.evaluate(() => window.actionReadRecovery.resolve());
+          await expect(retry).toHaveCount(0);
+          await expect(
+            dialog.getByRole("button", { exact: true, name: labels.cancel })
+          ).toBeEnabled();
+          await page.keyboard.press("Escape");
           await expect(dialog).toHaveCount(0);
           await expect(trigger).toBeFocused();
-          await page.evaluate(() => window.actionReadRecovery.resolve());
           await expect(page.getByText("Alpha", { exact: true })).toBeVisible();
           await expect(dialog).toHaveCount(0);
         } else {

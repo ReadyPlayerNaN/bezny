@@ -27,6 +27,7 @@ import { isAdminFieldDisabled } from "./admin-entity-fields.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionResult } from "./admin-entity-model.js";
 import { useAdminFormErrors } from "./admin-form-errors.js";
+import { useAdminFormTransition } from "./admin-form-transition.js";
 import { AdminRegisteredField } from "./admin-registered-field.js";
 
 import styles from "./admin-chrome.module.scss";
@@ -97,10 +98,16 @@ const ActionForm = ({
     )
   );
   const targetSet = new Set(targets);
-  const [busy, setBusy] = useState(false);
+  const { phase, run } = useAdminFormTransition(request.transition);
+  const busy = phase === "submit";
+  const eligible = () =>
+    !operation?.input?.canSubmit ||
+    operation.input.canSubmit({
+      record: request.inputContext.record,
+      values: form.getValues(),
+    });
   const [result, setResult] = useState<AdminActionResult | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const locked = useRef(false);
   const complete = isComplete(result);
   const {
     cancelRef,
@@ -110,13 +117,9 @@ const ActionForm = ({
     snapshot,
     submitRef,
     unavailable,
-  } = useAdminActionReadRecovery(
-    request,
-    controller,
-    busy || form.formState.isSubmitting
-  );
+  } = useAdminActionReadRecovery(request, controller, phase !== null);
   const disabled =
-    busy ||
+    phase !== null ||
     pending ||
     unavailable ||
     !available ||
@@ -154,7 +157,7 @@ const ActionForm = ({
   };
   const submit = async (values: AdminFormValues) => {
     if (
-      locked.current ||
+      !eligible() ||
       request.inputState.error ||
       complete ||
       pending ||
@@ -172,8 +175,6 @@ const ActionForm = ({
       close();
       return;
     }
-    locked.current = true;
-    setBusy(true);
     form.clearErrors();
     try {
       const response = await scope.session.execute(
@@ -209,13 +210,10 @@ const ActionForm = ({
         applyErrors(error, t("chrome.commandError"));
       }
     }
-    if (controller.current === owner && !owner.signal.aborted) {
-      locked.current = false;
-      setBusy(false);
-    }
   };
+  const submitForm = () => run("submit", () => form.handleSubmit(submit)());
   const start = useEffectEvent(() => {
-    void form.handleSubmit(submit)();
+    void submitForm();
   });
   useEffect(() => {
     const owner = new AbortController();
@@ -235,23 +233,23 @@ const ActionForm = ({
         className={styles.form}
         noValidate
         onSubmit={(event) => {
-          void form.handleSubmit(submit)(event);
+          event.preventDefault();
+          void submitForm();
         }}
       >
-        {!request.inputState.error &&
-          operation?.input?.fields.map((field) => (
-            <AdminRegisteredField
-              key={field.key}
-              field={field}
-              disabled={
-                disabled ||
-                isAdminFieldDisabled(field, {
+        <fieldset className={styles.fields} disabled={disabled}>
+          {!request.inputState.error &&
+            operation?.input?.fields.map((field) => (
+              <AdminRegisteredField
+                key={field.key}
+                field={field}
+                disabled={isAdminFieldDisabled(field, {
                   record: request.inputContext.record,
                   values: form.getValues(),
-                })
-              }
-            />
-          ))}
+                })}
+              />
+            ))}
+        </fieldset>
         {request.inputState.error && (
           <p role="alert">{t("chrome.commandError")}</p>
         )}
@@ -262,7 +260,7 @@ const ActionForm = ({
         <AdminActionReadStatus
           busy={busy}
           disabled={pending || form.formState.isSubmitting}
-          onRetry={handleRetry}
+          onRetry={() => run("retry", handleRetry)}
           retryRef={retryRef}
           status={snapshot.status}
         />
@@ -270,7 +268,8 @@ const ActionForm = ({
           {!complete && (
             <Submit
               ref={submitRef}
-              disabled={disabled}
+              disabled={disabled || !eligible()}
+              loading={busy}
               variant={action.destructive ? "critical" : "primary"}
             >
               {action.label({
@@ -282,7 +281,13 @@ const ActionForm = ({
               })}
             </Submit>
           )}
-          <Button ref={cancelRef} variant="secondary" onClick={close}>
+          <Button
+            ref={cancelRef}
+            variant="secondary"
+            disabled={phase !== null}
+            loading={phase === "cancel"}
+            onClick={() => run("cancel", close)}
+          >
             {t("chrome.cancel")}
           </Button>
         </div>
@@ -306,7 +311,10 @@ export const AdminActionDialog = () => {
     <Dialog
       open={request !== null}
       onOpenChange={(open) => {
-        if (!open) {
+        if (
+          !open &&
+          (!request || request.scope.store.get(request.transition) === null)
+        ) {
           setRequest(null);
         }
       }}

@@ -13,6 +13,7 @@ import { atom } from "jotai";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminActionRequestAtom } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import type { AdminSubscriptionObserver } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
@@ -482,7 +483,7 @@ describe("managed-action read recovery", () => {
     }
   );
 
-  it.each(["cancel", "navigate", "pause", "dispose"] as const)(
+  it.each(["external-close", "navigate", "pause", "dispose"] as const)(
     "fences late recovery after %s",
     async (mode) => {
       const source = await setup();
@@ -492,8 +493,8 @@ describe("managed-action read recovery", () => {
       source.state.error = false;
       await retry();
       const signal = source.state.signals.at(-1);
-      if (mode === "cancel") {
-        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      if (mode === "external-close") {
+        act(() => source.app.store.set(adminActionRequestAtom, null));
       }
       if (mode === "pause") {
         act(() => source.app.pause());
@@ -511,7 +512,7 @@ describe("managed-action read recovery", () => {
         });
       }
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(signal?.aborted).toBe(mode !== "cancel");
+      expect(signal?.aborted).toBe(mode !== "external-close");
       await act(async () => {
         gate.resolve(null);
         await gate.promise;

@@ -165,9 +165,19 @@ for (const theme of ["light", "dark"]) {
         await reason.fill("Abandoned draft");
         await submit(page);
         await expect(reason).toBeDisabled();
+        await expect(
+          dialog.getByRole("button", { exact: true, name: "Archive group" })
+        ).toHaveAttribute("aria-busy", "true");
+        await expect(
+          dialog.getByRole("button", { exact: true, name: cancel })
+        ).toBeDisabled();
         await page.keyboard.press("Escape");
+        await expect(dialog).toBeVisible();
+        await page.screenshot({
+          path: `${fixture.artifacts}/submitting-${theme}-${direction}-${entrypoint}.png`,
+        });
+        await page.evaluate(() => window.explicitActions.navigate());
         await expect(dialog).toHaveCount(0);
-        await expect(trigger).toBeFocused();
         assert.equal(
           await page.evaluate(
             () => window.explicitActions.writes().at(-1).aborted
@@ -180,6 +190,8 @@ for (const theme of ["light", "dark"]) {
             message: "Late feedback",
           })
         );
+        await page.evaluate(() => window.explicitActions.returnToDocuments());
+        await page.evaluate(() => window.explicitActions.select(["a"]));
         await open(page, entrypoint);
         await expect(reason).toHaveValue("");
         await expect(

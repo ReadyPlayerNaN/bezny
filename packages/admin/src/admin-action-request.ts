@@ -1,5 +1,5 @@
 import { atom } from "jotai";
-import type { Getter } from "jotai";
+import type { Getter, PrimitiveAtom } from "jotai";
 
 import { initializeAdminActionInput } from "./admin-action-input.js";
 import type { AdminActionInputState } from "./admin-action-input.js";
@@ -9,6 +9,7 @@ import type {
   AdminEntityAction,
 } from "./admin-entity-model.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
+import type { AdminFormTransition } from "./admin-form-transition.js";
 import { readAdminNativeActionOrigin } from "./admin-native-action-origin.js";
 import { readAdminNativeRowOrigin } from "./admin-native-row-origin.js";
 
@@ -29,6 +30,7 @@ export interface AdminActionRequest {
   returnFocus: AdminActionReturnFocus;
   inputContext: AdminActionInputContext;
   inputState: AdminActionInputState;
+  transition: PrimitiveAtom<AdminFormTransition | null>;
 }
 export const adminActionRequestAtom = atom<AdminActionRequest | null>(null);
 export const currentAdminActionScope = (
@@ -135,6 +137,7 @@ export const requestAdminAction = (
     returnFocus: returnFocus ?? captureActionOrigin(scope, targetSource),
     scope,
     targetSource,
+    transition: atom<AdminFormTransition | null>(null),
   };
   if (!currentAdminActionScope(request, scope.ids)) {
     return;

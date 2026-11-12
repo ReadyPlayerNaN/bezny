@@ -12,6 +12,7 @@ import { userEvent } from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminActionRequestAtom } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
 import type {
@@ -604,7 +605,7 @@ describe("record-scoped managed inputs", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  it.each(["cancel", "pause", "dispose", "query", "route"] as const)(
+  it.each(["external-close", "pause", "dispose", "query", "route"] as const)(
     "fences pending work and stale forms after %s",
     async (stop) => {
       const { app, execute, project } = await setup();
@@ -619,8 +620,8 @@ describe("record-scoped managed inputs", () => {
       await waitFor(() => expect(execute).toHaveBeenCalledOnce());
       const signal = execute.mock.calls[0]?.[2].signal;
       await act(async () => {
-        if (stop === "cancel") {
-          await cancel();
+        if (stop === "external-close") {
+          app.store.set(adminActionRequestAtom, null);
         } else if (stop === "query") {
           await app.router.navigate({
             search: { page: 2, pageSize: 1 },

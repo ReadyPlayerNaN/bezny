@@ -32,6 +32,7 @@ export const AdminActionReadStatus = ({
       </p>
       <Button
         ref={retryRef}
+        loading={disabled}
         disabled={disabled || status !== "error"}
         onClick={onRetry}
         variant="secondary"

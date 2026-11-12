@@ -90,7 +90,7 @@ export interface AdminActionExecutionRequest extends AdminAdapterRequest {
 }
 export interface AdminActionInput extends Pick<
   AdminEntityForm,
-  "defaultValues" | "resolver" | "errors"
+  "defaultValues" | "resolver" | "errors" | "canSubmit"
 > {
   fields: readonly Omit<AdminEntityField, "deriveValues">[];
   /** Pure synchronous projection, evaluated once when a managed request opens. */
