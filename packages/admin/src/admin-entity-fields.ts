@@ -53,6 +53,8 @@ export interface AdminEntityForm {
   fields: readonly AdminEntityField[];
   /** Transient submission readiness, not authorization. False retains RHF drafts. */
   ready?: Atom<boolean>;
+  /** Submit-only eligibility. Fields stay editable; execution rechecks current values. */
+  canSubmit?: (scope: AdminFieldScope) => boolean;
   /** Default detail (list fallback); stay is supported only for updates. */
   afterSave?: "detail" | "list" | "stay";
   /** Default detail for updates, list for creation. */

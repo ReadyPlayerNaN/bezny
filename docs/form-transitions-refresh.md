@@ -20,4 +20,12 @@ Three new regressions failed on the baseline (23 existing explicit-target cases 
 
 Existing read-recovery tests intentionally no longer expect unavailable confirmations to be enabled. They assert disabled state and then dispatch a programmatic retained-form submit to preserve the independent execution-fencing regression, including its original no-extra-write assertions. This is a requested availability correction, not removal of execution protection.
 
-The transition, submit-only eligibility and retained-reload slices remain pending. Publication is not yet allowed by the verification condition.
+## Native transitions and submit-only eligibility
+
+Native Save, Cancel and field derivation share a synchronous, mount-owned transition state. Lock acquisition precedes asynchronous RHF validation; all button/command entrypoints use it. Save/Cancel expose Base loading indicators and `aria-busy`; conflicting commands leave the palette. Neutral fieldsets preserve submitted values. `AdminEntityForm.canSubmit({ values, record })` independently gates Save and is rechecked at execution while fields remain editable.
+
+Four new runtime regressions failed before implementation. After correction: 570/570 Admin runtime tests plus build, typecheck and scoped lint pass. All 24 native-policy browser journeys pass, including create/update × button/palette × light/dark × LTR/RTL pending-save checks and blank-draft eligibility. Navigation failure retains the draft and releases the Cancel lock. Three old late-completion tests now leave through external navigation instead of the intentionally disabled Cancel, retaining their late-write/error/focus assertions.
+
+One unchanged full-test rerun produced ten five-second timeouts plus a draft-contamination failure following a timeout. The subsequent unchanged package-script run passed all 570 tests; the failed log is retained, not waived or replaced by relaxed settings. Evidence: `.artifacts/form-transitions-*` and `.artifacts/native-form-policies-browser/`.
+
+Managed-action transitions and retained reloads remain pending. Publication is not yet allowed by the verification condition.

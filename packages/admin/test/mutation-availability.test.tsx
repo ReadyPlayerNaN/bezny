@@ -661,7 +661,7 @@ describe("stock mutation availability and edit origins", () => {
     expect(screen.getByRole("textbox", { name: "Title" })).toBeTruthy();
   });
 
-  it("does not navigate a cancelled form when its pending mutation returns late", async () => {
+  it("does not navigate an abandoned form when its pending mutation returns late", async () => {
     const { app, update } = fixture("/records/writer/edit");
     const gate = Promise.withResolvers<{
       id: string;
@@ -675,12 +675,12 @@ describe("stock mutation availability and edit origins", () => {
       .setup()
       .click(await screen.findByRole("button", { name: "Save" }));
     await waitFor(() => expect(update).toHaveBeenCalledOnce());
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      await app.router.navigate({ to: "/records/writer" });
+    });
     await screen.findByRole("heading", { name: "Writer" });
     expect(app.router.state.location.pathname).toBe("/records/writer");
-    // Leave the cancellation destination before the old Save settles: it must
+    // Leave the new destination before the old Save settles: it must
     // not navigate back to that detail after the operator has moved on.
     await act(async () => {
       await app.router.navigate({ to: "/records" });

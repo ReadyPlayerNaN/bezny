@@ -36,10 +36,32 @@ for (const theme of ["light", "dark"]) {
             exact: true,
             name: "Title",
           });
-          await title.fill("  Changed  ");
+          await title.fill("");
           const labels = await page.evaluate(
             () => window.nativeFormPolicies.labels
           );
+          const save = page.getByRole("button", {
+            exact: true,
+            name: labels.save,
+          });
+          const cancel = page.getByRole("button", {
+            exact: true,
+            name: labels.cancel,
+          });
+          await expect(title).toBeEnabled();
+          await expect(save).toBeDisabled();
+          await page
+            .getByRole("button", { exact: true, name: labels.palette })
+            .click();
+          await expect(
+            page.getByRole("option", { exact: true, name: labels.save })
+          ).toHaveCount(0);
+          await expect(
+            page.getByRole("option", { exact: true, name: "Title" })
+          ).toBeVisible();
+          await page.keyboard.press("Escape");
+          await title.fill("  Changed  ");
+          await page.evaluate(() => window.nativeFormPolicies.holdWrite());
           if (entrypoint === "palette") {
             await page
               .getByRole("button", { exact: true, name: labels.palette })
@@ -53,6 +75,33 @@ for (const theme of ["light", "dark"]) {
               .focus();
             await page.keyboard.press("Enter");
           }
+          await expect(save).toHaveAttribute("aria-busy", "true");
+          await expect(cancel).toBeDisabled();
+          await expect(title).toBeDisabled();
+          await page
+            .getByRole("button", { exact: true, name: labels.palette })
+            .click();
+          await expect(
+            page.getByRole("option", { exact: true, name: labels.save })
+          ).toHaveCount(0);
+          await expect(
+            page.getByRole("option", { exact: true, name: labels.cancel })
+          ).toHaveCount(0);
+          await expect(
+            page.getByRole("option", { exact: true, name: "Title" })
+          ).toHaveCount(0);
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+          await page.screenshot({
+            path: `${images}/${theme}-${direction}-${view}-${entrypoint}-saving.png`,
+          });
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth
+            ),
+            true
+          );
+          await page.evaluate(() => window.nativeFormPolicies.finishWrite());
           if (view === "create") {
             await expect
               .poll(() => new URL(page.url()).pathname)

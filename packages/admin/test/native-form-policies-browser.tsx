@@ -25,13 +25,15 @@ const ready = atom(true);
 const records = [{ id: "1", label: "Stored" }];
 const writes: { mode: string; values: { label: string } }[] = [];
 let failRead = false;
+let writeGate: ReturnType<typeof Promise.withResolvers<null>> | null = null;
 const entity = defineAdminEntity({
   adapter: {
-    create: (values) => {
+    create: async (values) => {
       writes.push({ mode: "create", values });
+      await writeGate?.promise;
       const record = { id: "2", label: values.label.trim() };
       records.push(record);
-      return Promise.resolve(record);
+      return record;
     },
     get: (id) => {
       if (failRead) {
@@ -43,24 +45,27 @@ const entity = defineAdminEntity({
       );
     },
     list: () => Promise.resolve({ items: records, total: records.length }),
-    update: (id, values) => {
+    update: async (id, values) => {
       writes.push({ mode: "update", values });
+      await writeGate?.promise;
       const record = records.find((item) => item.id === id);
       if (!record) {
-        return Promise.reject(new Error("Missing record"));
+        throw new Error("Missing record");
       }
       record.label = values.label.trim();
-      return Promise.resolve({ ...record });
+      return { ...record };
     },
   },
   forms: {
     create: {
       afterSave: "list",
+      canSubmit: ({ values }) => String(values.label).trim().length > 0,
       fields: [{ key: "label", label: "Title", required: true }],
       ready,
     },
     update: {
       afterSave: "stay",
+      canSubmit: ({ values }) => String(values.label).trim().length > 0,
       cancelDestination: "list",
       fields: [{ key: "label", label: "Title", required: true }],
       ready,
@@ -103,6 +108,13 @@ Object.assign(window, {
   nativeFormPolicies: {
     failNextRead: () => {
       failRead = true;
+    },
+    finishWrite: () => {
+      writeGate?.resolve(null);
+      writeGate = null;
+    },
+    holdWrite: () => {
+      writeGate = Promise.withResolvers<null>();
     },
     labels: {
       cancel: translations.t("beznyAdmin:defaults.cancel"),

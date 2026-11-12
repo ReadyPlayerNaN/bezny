@@ -35,6 +35,13 @@ const deferred = () => {
   const pending = Promise.withResolvers<null>();
   return { promise: pending.promise, resolve: () => pending.resolve(null) };
 };
+const nativeForm = () => {
+  const form = screen.getByRole("textbox", { name: "Title" }).closest("form");
+  if (!form) {
+    throw new Error("Missing native form");
+  }
+  return form;
+};
 interface DocumentRecord {
   id: string;
   title: string;
@@ -372,7 +379,162 @@ describe("native form policies", () => {
     expect(app.router.state.location.pathname).toBe("/documents/1/edit");
   });
 
-  it("cannot redirect after Cancel while a write is still pending", async () => {
+  it.each(["create", "update"] as const)(
+    "keeps %s fields editable with submit-only eligibility",
+    async (view) => {
+      const source = fixture({
+        canSubmit: ({ values }) => String(values.title).trim().length > 0,
+      });
+      const { update, create } = await mount(
+        view === "create" ? "/documents/create" : undefined,
+        source
+      );
+      const retained = commands.find(
+        (command) => command.id === "documents.save"
+      );
+      const input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Title",
+      });
+      fireEvent.change(input, { target: { value: "" } });
+      expect({
+        commands: commands.map(({ id }) => id),
+        fieldDisabled: input.matches(":disabled"),
+        saveDisabled: screen.getByRole<HTMLButtonElement>("button", {
+          name: "Save",
+        }).disabled,
+      }).toStrictEqual({
+        commands: ["documents.cancel", "documents.field.title"],
+        fieldDisabled: false,
+        saveDisabled: true,
+      });
+      await act(async () => {
+        fireEvent.submit(nativeForm());
+        await retained?.execute();
+      });
+      expect({
+        creates: create.mock.calls.length,
+        updates: update.mock.calls.length,
+      }).toStrictEqual({ creates: 0, updates: 0 });
+      fireEvent.change(input, { target: { value: "Now valid" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(view === "create" ? create : update).toHaveBeenCalledOnce()
+      );
+      expect(
+        view === "create"
+          ? create.mock.calls[0]?.[0]
+          : update.mock.calls[0]?.[1]
+      ).toStrictEqual({ title: "Now valid" });
+    }
+  );
+
+  it("locks conflicting native and retained commands before validation and through the write", async () => {
+    const validation = deferred();
+    const transport = deferred();
+    const source = fixture({
+      resolver: async (values) => {
+        await validation.promise;
+        return { errors: {}, values };
+      },
+    });
+    source.update.mockImplementationOnce(async (_id, values) => {
+      await transport.promise;
+      return { id: "1", ...values };
+    });
+    const { app, update } = await mount(undefined, source);
+    const retained = [...commands];
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Title",
+    });
+    fireEvent.change(input, { target: { value: "Captured" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await retained.find(({ id }) => id === "documents.cancel")?.execute();
+      await retained.find(({ id }) => id === "documents.save")?.execute();
+      await retained
+        .find(({ id }) => id === "documents.field.title")
+        ?.input?.execute("Wrong");
+    });
+    expect({
+      busy: screen
+        .getByRole("button", { name: "Save" })
+        .getAttribute("aria-busy"),
+      cancel: screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" })
+        .disabled,
+      commands: commands.length,
+      path: app.router.state.location.pathname,
+      value: input.value,
+      writes: update.mock.calls.length,
+    }).toStrictEqual({
+      busy: "true",
+      cancel: true,
+      commands: 0,
+      path: "/documents/1/edit",
+      value: "Captured",
+      writes: 0,
+    });
+    await act(async () => {
+      validation.resolve();
+      await validation.promise;
+    });
+    await waitFor(() => expect(update).toHaveBeenCalledOnce());
+    expect({
+      cancel: screen.getByRole<HTMLButtonElement>("button", { name: "Cancel" })
+        .disabled,
+      fields: input.matches(":disabled"),
+    }).toStrictEqual({ cancel: true, fields: true });
+    await act(async () => {
+      transport.resolve();
+      await transport.promise;
+    });
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe("/documents/1")
+    );
+    expect(update.mock.calls[0]?.[1]).toStrictEqual({ title: "Captured" });
+  });
+
+  it("shows cancelling progress and unlocks the unchanged draft after navigation fails", async () => {
+    const { app, update } = await mount();
+    const gate = deferred();
+    vi.spyOn(app.router, "navigate").mockImplementationOnce(async () => {
+      await gate.promise;
+      throw new Error("Navigation rejected");
+    });
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Title",
+    });
+    fireEvent.change(input, { target: { value: "Draft retained" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect({
+      busy: screen
+        .getByRole("button", { name: "Cancel" })
+        .getAttribute("aria-busy"),
+      fields: input.matches(":disabled"),
+      save: screen.getByRole<HTMLButtonElement>("button", { name: "Save" })
+        .disabled,
+    }).toStrictEqual({ busy: "true", fields: true, save: true });
+    fireEvent.submit(nativeForm());
+    await act(async () => {
+      gate.resolve();
+      await gate.promise;
+    });
+    await screen.findByRole("alert");
+    expect({
+      fields: input.matches(":disabled"),
+      save: screen.getByRole<HTMLButtonElement>("button", { name: "Save" })
+        .disabled,
+      value: input.value,
+      writes: update.mock.calls.length,
+    }).toStrictEqual({
+      fields: false,
+      save: false,
+      value: "Draft retained",
+      writes: 0,
+    });
+  });
+
+  it("cannot redirect after external navigation while a write is still pending", async () => {
     const gate = deferred();
     const source = fixture({ afterSave: "list" });
     source.update.mockImplementationOnce(async (_id, values) => {
@@ -382,7 +544,9 @@ describe("native form policies", () => {
     const { app, update } = await mount(undefined, source);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(update).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      await app.router.navigate({ to: "/documents/1" });
+    });
     await waitFor(() =>
       expect(app.router.state.location.pathname).toBe("/documents/1")
     );
