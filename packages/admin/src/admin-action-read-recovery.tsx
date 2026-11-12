@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { adminActionRequestAtom } from "./admin-action-request.js";
 import type { AdminActionRequest } from "./admin-action-request.js";
 import type { AdminDataSnapshot } from "./admin-data-session.js";
+import { adminDataReadStatus, isAdminDataFresh } from "./admin-data-session.js";
 
 export const AdminActionReadStatus = ({
   busy,
@@ -51,6 +52,7 @@ export const useAdminActionReadRecovery = (
 ) => {
   const { scope } = request;
   const snapshot = useAtomValue(scope.session.snapshotAtom);
+  const status = adminDataReadStatus(snapshot);
   const [pending, setPending] = useState(false);
   const locked = useRef(false);
   const restoreFocus = useRef(false);
@@ -71,7 +73,7 @@ export const useAdminActionReadRecovery = (
       !restoreFocus.current ||
       pending ||
       blocked ||
-      snapshot.status === "loading" ||
+      status === "loading" ||
       scope.store.get(adminActionRequestAtom) !== request ||
       controller.current?.signal.aborted !== false
     ) {
@@ -90,16 +92,16 @@ export const useAdminActionReadRecovery = (
       submitRef.current && !submitRef.current.disabled
         ? submitRef.current
         : cancelRef.current;
-    const target =
-      snapshot.status === "ready" ? availableControl : retryRef.current;
+    const target = status === "ready" ? availableControl : retryRef.current;
     target?.focus();
-  }, [blocked, controller, pending, request, scope, snapshot]);
+  }, [blocked, controller, pending, request, scope, status]);
   const retry = async () => {
     if (
       locked.current ||
       blocked ||
       !isCurrent() ||
-      scope.store.get(scope.session.snapshotAtom).status !== "error"
+      adminDataReadStatus(scope.store.get(scope.session.snapshotAtom)) !==
+        "error"
     ) {
       return;
     }
@@ -122,7 +124,8 @@ export const useAdminActionReadRecovery = (
     retry,
     retryRef,
     snapshot,
+    status,
     submitRef,
-    unavailable: snapshot.status !== "ready",
+    unavailable: !isAdminDataFresh(snapshot),
   };
 };

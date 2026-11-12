@@ -11,7 +11,10 @@ import { atom, createStore } from "jotai";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import {
+  defineAdminEntity,
+  AdminDataUnavailableError,
+} from "../src/admin-data-adapter.js";
 import type { AdminEntityForm } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
 import type { AdminCommand } from "../src/admin-entity-model.js";
@@ -363,14 +366,17 @@ describe("native form policies", () => {
     const { update, get, app } = await mount(undefined, source);
     get.mockRejectedValueOnce(new Error("Read unavailable"));
     fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
-      target: { value: "Committed" },
+      target: { value: "  Committed  " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const retry = await screen.findByRole("button", {
       name: "Retry loading records",
     });
     expect(update).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
+      "disabled",
+      true
+    );
     fireEvent.click(retry);
     await expect(
       screen.findByRole("textbox", { name: "Title" })
@@ -378,6 +384,73 @@ describe("native form policies", () => {
     expect(update).toHaveBeenCalledOnce();
     expect(app.router.state.location.pathname).toBe("/documents/1/edit");
   });
+
+  it("reconciles acknowledged read recovery that finishes before effects subscribe", async () => {
+    const { app, get, update } = await mount(
+      undefined,
+      fixture({ afterSave: "stay" })
+    );
+    get.mockRejectedValueOnce(new Error("Offline"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+      target: { value: "  Canonical  " },
+    });
+    const save = commands.find((command) => command.id === "documents.save");
+    if (!save) {
+      throw new Error("Missing Save");
+    }
+    await act(async () => {
+      await save.execute();
+      await app.session.refresh();
+    });
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty(
+      "value",
+      "Canonical"
+    );
+    expect(update).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
+      "disabled",
+      false
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(update).toHaveBeenLastCalledWith(
+      "1",
+      { title: "Canonical" },
+      expect.objectContaining({
+        initialRecord: { id: "1", title: "Canonical" },
+      })
+    );
+  });
+
+  it.each(["create", "update"] as const)(
+    "retries acknowledged %s navigation without replaying the write",
+    async (view) => {
+      const { app, create, update } = await mount(
+        view === "create" ? "/documents/create" : undefined
+      );
+      const navigate = vi
+        .spyOn(app.router, "navigate")
+        .mockRejectedValueOnce(new Error("Navigation failed"));
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      const retry = await screen.findByRole("button", {
+        name: "Finish saving",
+      });
+      expect(view === "create" ? create : update).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
+        "disabled",
+        true
+      );
+      fireEvent.submit(nativeForm());
+      navigate.mockRestore();
+      fireEvent.click(retry);
+      await waitFor(() =>
+        expect(app.router.state.location.pathname).toBe(
+          view === "create" ? "/documents/2" : "/documents/1"
+        )
+      );
+      expect(view === "create" ? create : update).toHaveBeenCalledOnce();
+    }
+  );
 
   it.each(["create", "update"] as const)(
     "keeps %s fields editable with submit-only eligibility",
@@ -555,6 +628,112 @@ describe("native form policies", () => {
     });
     expect(app.router.state.location.pathname).toBe("/documents/1");
     expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("retains the focused editor and dirty origin through a delayed refresh", async () => {
+    const { app, get, update } = await mount();
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Title",
+    });
+    fireEvent.change(input, { target: { value: "Draft" } });
+    input.focus();
+    const gate = deferred();
+    get.mockImplementationOnce(async () => {
+      await gate.promise;
+      return { id: "1", title: "New server value" };
+    });
+    let refresh: Promise<void> | undefined;
+    act(() => {
+      refresh = app.session.refresh();
+    });
+    expect({
+      connected: input.isConnected,
+      fields: input.matches(":disabled"),
+      focus: document.activeElement,
+      save: screen.getByRole<HTMLButtonElement>("button", { name: "Save" })
+        .disabled,
+      value: input.value,
+    }).toStrictEqual({
+      connected: true,
+      fields: false,
+      focus: input,
+      save: true,
+      value: "Draft",
+    });
+    fireEvent.change(input, { target: { value: "Edited during reload" } });
+    await act(async () => {
+      gate.resolve();
+      await refresh;
+    });
+    expect({
+      focus: document.activeElement,
+      node: screen.getByRole("textbox", { name: "Title" }),
+      value: input.value,
+    }).toStrictEqual({
+      focus: input,
+      node: input,
+      value: "Edited during reload",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(update).toHaveBeenCalledOnce());
+    expect(update).toHaveBeenCalledWith(
+      "1",
+      { title: "Edited during reload" },
+      expect.objectContaining({ initialRecord: { id: "1", title: "Stored" } })
+    );
+  });
+
+  it("retains the focused draft through a failed reload and read-only retry", async () => {
+    const { app, get, update } = await mount();
+    const input = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Title",
+    });
+    fireEvent.change(input, { target: { value: "Still editing" } });
+    input.focus();
+    get.mockRejectedValueOnce(new Error("Private read failure"));
+    await act(async () => {
+      await app.session.refresh();
+    });
+    expect({
+      connected: input.isConnected,
+      focus: document.activeElement,
+      save: screen.getByRole<HTMLButtonElement>("button", { name: "Save" })
+        .disabled,
+      value: input.value,
+    }).toStrictEqual({
+      connected: true,
+      focus: input,
+      save: true,
+      value: "Still editing",
+    });
+    expect(screen.queryByText("Private read failure")).toBeNull();
+    await act(async () => {
+      await app.session.refresh();
+    });
+    expect({
+      node: screen.getByRole("textbox", { name: "Title" }),
+      value: input.value,
+      writes: update.mock.calls.length,
+    }).toStrictEqual({ node: input, value: "Still editing", writes: 0 });
+    expect(screen.getByRole("button", { name: "Save" })).toHaveProperty(
+      "disabled",
+      false
+    );
+  });
+
+  it("discards retained drafts when a read explicitly reports authority loss", async () => {
+    const { app, get } = await mount();
+    const input = screen.getByRole("textbox", { name: "Title" });
+    fireEvent.change(input, { target: { value: "Private draft" } });
+    get.mockRejectedValueOnce(new AdminDataUnavailableError());
+    await act(async () => {
+      await app.session.refresh();
+    });
+    expect({
+      connected: input.isConnected,
+      field: screen.queryByRole("textbox", { name: "Title" }),
+      records: app.store.get(app.session.snapshotAtom).items,
+    }).toStrictEqual({ connected: false, field: null, records: [] });
   });
 
   it("discards drafts on entity authorization revocation even when ready", async () => {

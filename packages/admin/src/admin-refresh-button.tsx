@@ -56,8 +56,11 @@ export const AdminRefreshButton = ({
 
 export const ConnectedAdminRefreshButton = () => {
   const { refresh } = useAdminEntityCommands();
-  const { kind } = useAdminEntityContext();
+  const { kind, data } = useAdminEntityContext();
   return refresh ? (
-    <AdminRefreshButton command={refresh} loading={kind === "loading"} />
+    <AdminRefreshButton
+      command={refresh}
+      loading={kind === "loading" || data?.refreshing === true}
+    />
   ) : null;
 };

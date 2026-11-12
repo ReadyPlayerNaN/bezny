@@ -64,6 +64,14 @@ export interface AdminListResult<TRecord> {
   total: number;
 }
 
+/** Explicit authority/data loss. A failed read carrying this error must discard retained UI data. */
+export class AdminDataUnavailableError extends Error {
+  constructor(message = "Data is no longer available.") {
+    super(message);
+    this.name = "AdminDataUnavailableError";
+  }
+}
+
 export interface AdminSubscriptionFailureOptions {
   /** The stream is an authoritative data source, not only a notification channel. */
   dataUnavailable?: boolean;

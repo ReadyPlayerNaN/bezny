@@ -38,7 +38,7 @@ const Rows = () => {
         data.items.map((item) => (
           <Button
             id={`row-${item.id}`}
-            key={item.id}
+            key={`${item.id}:${item.label}`}
             onClick={(event) => {
               original = event.currentTarget;
               void commands
@@ -91,7 +91,10 @@ const entity = defineAdminEntity({
       if (readError) {
         throw new Error("Private transport diagnostic");
       }
-      return { items: [{ id: "alpha", label: "Alpha" }], total: 1 };
+      return {
+        items: [{ id: "alpha", label: `Alpha revision ${reads}` }],
+        total: 1,
+      };
     },
   },
   key: "records",

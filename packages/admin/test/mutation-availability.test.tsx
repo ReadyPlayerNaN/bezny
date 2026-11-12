@@ -488,7 +488,7 @@ describe("stock mutation availability and edit origins", () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it("retains loading presentation until a fresh update read completes", async () => {
+  it("retains the editor and original values until a fresh update read completes", async () => {
     const { app, get } = fixture("/records/writer/edit");
     await mount(app);
     await screen.findByRole("textbox", { name: "Title" });
@@ -507,7 +507,10 @@ describe("stock mutation availability and edit origins", () => {
       screen.findByLabelText("Loading records…")
     ).resolves.toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Unavailable" })).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty(
+      "value",
+      "Writer"
+    );
     await act(async () => {
       gate.resolve({
         editable: true,
@@ -523,7 +526,7 @@ describe("stock mutation availability and edit origins", () => {
           name: "Title",
         })) as HTMLInputElement
       ).value
-    ).toBe("Fresh");
+    ).toBe("Writer");
   });
 
   it("preserves recoverable update errors rather than presenting a policy denial", async () => {
@@ -613,7 +616,9 @@ describe("stock mutation availability and edit origins", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Save" }));
     await screen.findByLabelText("Loading records…");
     expect(update).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("textbox", { name: "Title" })).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Title" }).matches(":disabled")
+    ).toBeTruthy();
     await act(async () => {
       gate.resolve({
         editable: true,

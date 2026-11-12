@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { adminActionRequestAtom } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import type { AdminSubscriptionObserver } from "../src/admin-data-adapter.js";
+import { adminDataReadStatus } from "../src/admin-data-session.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
 import { adminSelectionAtom } from "../src/admin-entity-model.js";
 import type { AdminManagedAction } from "../src/admin-entity-model.js";
@@ -339,7 +340,9 @@ describe("managed-action read recovery", () => {
         name: "Reason",
       }).value,
       focus: document.activeElement,
-      status: source.app.store.get(source.app.session.snapshotAtom).status,
+      status: adminDataReadStatus(
+        source.app.store.get(source.app.session.snapshotAtom)
+      ),
       writes: source.execute.mock.calls.length,
     }).toStrictEqual({
       draft: "Keep this draft",

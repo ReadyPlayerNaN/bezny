@@ -36,6 +36,7 @@ import { AdminFormNavigationLifetime } from "./admin-form-lifetime.js";
 import { AdminNativeActionOrigin } from "./admin-native-action-origin.js";
 import { AdminProvider } from "./admin-provider.js";
 import type { AdminProviderProps } from "./admin-provider.js";
+import { AdminReloadBoundary } from "./admin-reload-boundary.js";
 import type { AdminSearchSource } from "./admin-remote-search.js";
 import { AdminDefaultCollectionLoadingPage } from "./admin-resource-states.js";
 import { AdminRouteBindingsContext } from "./admin-route-bindings.js";
@@ -66,7 +67,9 @@ export const AdminEntityScreen = () => {
   return (
     <AdminFormNavigationLifetime key={scope}>
       <AdminNativeActionOrigin session={session}>
-        <EntityScreenContent />
+        <AdminReloadBoundary>
+          <EntityScreenContent />
+        </AdminReloadBoundary>
         <AdminDeleteDialog key={scope} />
         <AdminActionDialog />
       </AdminNativeActionOrigin>
@@ -75,6 +78,7 @@ export const AdminEntityScreen = () => {
 };
 
 export { AdminActionDialog } from "./admin-action-dialog.js";
+export { AdminReloadBoundary } from "./admin-reload-boundary.js";
 export {
   AdminDefaultListPage,
   AdminDefaultDetailPage,

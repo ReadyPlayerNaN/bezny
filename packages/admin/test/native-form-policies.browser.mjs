@@ -151,7 +151,7 @@ for (const theme of ["light", "dark"]) {
       await expect(retry).toBeVisible();
       await expect(
         page.getByRole("button", { exact: true, name: labels.save })
-      ).toHaveCount(0);
+      ).toBeDisabled();
       const writes = await page.evaluate(() =>
         window.nativeFormPolicies.writes()
       );
@@ -162,6 +162,150 @@ for (const theme of ["light", "dark"]) {
       assert.deepEqual(
         await page.evaluate(() => window.nativeFormPolicies.writes()),
         [{ mode: "update", values: { label: "Committed" } }]
+      );
+    });
+    test(`delayed reload preserves focused editable draft ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 844, width: 390 },
+      });
+      context.after(() => page.close());
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents/1/edit${suffix}`
+      );
+      const title = page.getByRole("textbox", { exact: true, name: "Title" });
+      await title.fill("Unfinished draft");
+      const original = await title.elementHandle();
+      const labels = await page.evaluate(
+        () => window.nativeFormPolicies.labels
+      );
+      await page.evaluate(() => {
+        window.nativeFormPolicies.holdRead();
+        void window.nativeFormPolicies.refresh();
+      });
+      await expect(
+        page.getByRole("region", { exact: true, name: "Documents" })
+      ).toHaveAttribute("aria-busy", "true");
+      await expect(title).toBeFocused();
+      await expect(title).toBeEnabled();
+      await expect(
+        page.getByRole("button", { exact: true, name: labels.save })
+      ).toBeDisabled();
+      await title.press("End");
+      await page.keyboard.type(" remains editable");
+      await page.screenshot({
+        path: `${images}/${theme}-${direction}-reload-pending.png`,
+      });
+      await page.evaluate(() => window.nativeFormPolicies.finishRead());
+      await expect(
+        page.getByRole("button", { exact: true, name: labels.save })
+      ).toBeEnabled();
+      await expect(title).toHaveValue("Unfinished draft remains editable");
+      await expect(title).toBeFocused();
+      assert.equal(
+        await original.evaluate((element) => element.isConnected),
+        true
+      );
+      assert.deepEqual(
+        await page.evaluate(() => window.nativeFormPolicies.writes()),
+        []
+      );
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth
+        ),
+        true
+      );
+    });
+    test(`failed reload and keyboard retry retain draft without writes ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 844, width: 390 },
+      });
+      context.after(() => page.close());
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents/1/edit${suffix}`
+      );
+      const title = page.getByRole("textbox", { exact: true, name: "Title" });
+      await title.fill("Retained after failure");
+      const original = await title.elementHandle();
+      const labels = await page.evaluate(
+        () => window.nativeFormPolicies.labels
+      );
+      await page.evaluate(async () => {
+        window.nativeFormPolicies.failNextRead();
+        await window.nativeFormPolicies.refresh();
+      });
+      await expect(title).toBeFocused();
+      await expect(title).toBeEnabled();
+      await expect(
+        page.getByRole("button", { exact: true, name: labels.save })
+      ).toBeDisabled();
+      const region = page.getByRole("region", {
+        exact: true,
+        name: "Documents",
+      });
+      await expect(region.getByRole("alert")).toBeVisible();
+      await page.screenshot({
+        path: `${images}/${theme}-${direction}-reload-error.png`,
+      });
+      await page
+        .getByRole("button", { exact: true, name: labels.palette })
+        .click();
+      await expect(
+        page.getByRole("option", { exact: true, name: labels.save })
+      ).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      const retry = region.getByRole("button", {
+        exact: true,
+        name: labels.retry,
+      });
+      await page.evaluate(() => window.nativeFormPolicies.holdRead());
+      await retry.focus();
+      await page.keyboard.press("Enter");
+      await expect(retry).toHaveAttribute("aria-busy", "true");
+      await page.evaluate(() => window.nativeFormPolicies.finishRead());
+      await expect(retry).toHaveCount(0);
+      await expect(region).toBeFocused();
+      await expect(title).toHaveValue("Retained after failure");
+      assert.equal(
+        await original.evaluate((element) => element.isConnected),
+        true
+      );
+      assert.deepEqual(
+        await page.evaluate(() => window.nativeFormPolicies.writes()),
+        []
+      );
+    });
+    test(`authority loss discards the old draft ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 844, width: 390 },
+      });
+      context.after(() => page.close());
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents/1/edit${suffix}`
+      );
+      const title = page.getByRole("textbox", { exact: true, name: "Title" });
+      await title.fill("Private draft");
+      const original = await title.elementHandle();
+      const labels = await page.evaluate(
+        () => window.nativeFormPolicies.labels
+      );
+      await page.evaluate(async () => {
+        window.nativeFormPolicies.loseAuthority();
+        await window.nativeFormPolicies.refresh();
+      });
+      await expect(title).toHaveCount(0);
+      assert.equal(
+        await original.evaluate((element) => element.isConnected),
+        false
+      );
+      await page
+        .getByRole("region", { exact: true, name: "Documents" })
+        .getByRole("button", { exact: true, name: labels.retry })
+        .click();
+      await expect(title).toHaveValue("Stored");
+      assert.deepEqual(
+        await page.evaluate(() => window.nativeFormPolicies.writes()),
+        []
       );
     });
     test(`readiness retention and native Cancel ${theme} ${direction}`, async (context) => {

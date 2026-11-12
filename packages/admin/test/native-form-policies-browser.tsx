@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
-import { defineAdminEntity } from "@bezny/admin/adapters";
+import {
+  defineAdminEntity,
+  AdminDataUnavailableError,
+} from "@bezny/admin/adapters";
 import {
   AdminApplicationProvider,
   createAdminApplication,
@@ -25,6 +28,8 @@ const ready = atom(true);
 const records = [{ id: "1", label: "Stored" }];
 const writes: { mode: string; values: { label: string } }[] = [];
 let failRead = false;
+let authorityLost = false;
+let readGate: ReturnType<typeof Promise.withResolvers<null>> | null = null;
 let writeGate: ReturnType<typeof Promise.withResolvers<null>> | null = null;
 const entity = defineAdminEntity({
   adapter: {
@@ -35,14 +40,17 @@ const entity = defineAdminEntity({
       records.push(record);
       return record;
     },
-    get: (id) => {
+    get: async (id) => {
+      await readGate?.promise;
+      if (authorityLost) {
+        authorityLost = false;
+        throw new AdminDataUnavailableError();
+      }
       if (failRead) {
         failRead = false;
-        return Promise.reject(new Error("Fixture read failure"));
+        throw new Error("Fixture read failure");
       }
-      return Promise.resolve(
-        records.find((record) => record.id === id) ?? null
-      );
+      return records.find((record) => record.id === id) ?? null;
     },
     list: () => Promise.resolve({ items: records, total: records.length }),
     update: async (id, values) => {
@@ -109,9 +117,16 @@ Object.assign(window, {
     failNextRead: () => {
       failRead = true;
     },
+    finishRead: () => {
+      readGate?.resolve(null);
+      readGate = null;
+    },
     finishWrite: () => {
       writeGate?.resolve(null);
       writeGate = null;
+    },
+    holdRead: () => {
+      readGate = Promise.withResolvers<null>();
     },
     holdWrite: () => {
       writeGate = Promise.withResolvers<null>();
@@ -122,6 +137,10 @@ Object.assign(window, {
       retry: translations.t("beznyAdmin:retry"),
       save: translations.t("beznyAdmin:defaults.save"),
     },
+    loseAuthority: () => {
+      authorityLost = true;
+    },
+    refresh: () => application.session.refresh(),
     setReady: (value: boolean) => store.set(ready, value),
     writes: () => writes,
   },

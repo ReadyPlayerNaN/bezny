@@ -6,7 +6,10 @@ import { useTranslation } from "react-i18next";
 
 import { requestAdminAction } from "./admin-action-request.js";
 import type { AdminActionReturnFocus } from "./admin-action-request.js";
-import { defaultAdminListQuery } from "./admin-data-session.js";
+import {
+  defaultAdminListQuery,
+  isAdminDataFresh,
+} from "./admin-data-session.js";
 import type { AdminDataSnapshot } from "./admin-data-session.js";
 import {
   useAdminEntityContext,
@@ -117,6 +120,10 @@ const actionCommand = (
   ...(action.menuLabel ? { menuLabel: action.menuLabel(scope) } : {}),
   ...(action.destructive ? { destructive: true } : {}),
   execute: () => {
+    const snapshot = scope.store.get(scope.session.snapshotAtom);
+    if (!isAdminDataFresh(snapshot) || snapshot.entity !== scope.entity.key) {
+      return;
+    }
     if (
       explicit &&
       scope.store.get(scope.session.snapshotAtom) !== explicit.snapshot
@@ -165,6 +172,12 @@ const actionCommand = (
   },
 });
 
+const refreshLabel = (
+  context: ReturnType<typeof useAdminEntityContext>,
+  t: TFunction
+) =>
+  context.kind === "error" || context.data?.error ? t("retry") : t("refresh");
+
 /** A single command catalog serves navigation, records, selection, and palette. */
 export const useAdminEntityCommands = () => {
   const registry = useAdminEntityRegistry();
@@ -207,7 +220,7 @@ export const useAdminEntityCommands = () => {
       ? {
           execute: session.refresh,
           id: `${context.entity.key}.refresh`,
-          label: context.kind === "error" ? t("retry") : t("refresh"),
+          label: refreshLabel(context, t),
         }
       : null;
   const navigate = useAdminEntityNavigate();
@@ -264,6 +277,7 @@ export const useAdminEntityCommands = () => {
   ): AdminCommand[] => {
     if (
       !context.view ||
+      !isAdminDataFresh(context.data) ||
       records.length === 0 ||
       context.kind === "loading" ||
       context.kind === "error" ||
@@ -308,7 +322,9 @@ export const useAdminEntityCommands = () => {
     for (const view of ["detail", "update"] as const) {
       if (
         entity.screens[view] &&
-        (view !== "update" || isAdminMutationAvailable(entity, view, envelope))
+        (view !== "update" ||
+          (isAdminDataFresh(presented) &&
+            isAdminMutationAvailable(entity, view, envelope)))
       ) {
         const location = { entity: entity.key, recordId, view };
         routeCommands.push({
@@ -318,7 +334,7 @@ export const useAdminEntityCommands = () => {
               if (
                 current !== presented ||
                 current.entity !== entity.key ||
-                current.status !== "ready" ||
+                !isAdminDataFresh(current) ||
                 !isAdminMutationAvailable(
                   entity,
                   view,
@@ -351,7 +367,7 @@ export const useAdminEntityCommands = () => {
     if (
       context.view !== "list" ||
       !context.entity ||
-      context.data?.status !== "ready" ||
+      !isAdminDataFresh(context.data) ||
       recordIds.length === 0 ||
       recordIds.length > context.records.length
     ) {

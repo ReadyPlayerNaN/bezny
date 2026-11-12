@@ -14,7 +14,13 @@ const fixture = await startComponentBrowser(
 test.after(fixture.close);
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
-    for (const mode of ["success", "recovery", "revoked", "cancel"]) {
+    for (const mode of [
+      "success",
+      "recovery",
+      "revoked",
+      "cancel",
+      "replacement",
+    ]) {
       for (const view of ["detail", "row", "selection"]) {
         test(`native action focus ${view} ${theme} ${direction} ${mode}`, async (context) => {
           const page = await fixture.browser.newPage({
@@ -68,7 +74,7 @@ for (const theme of ["light", "dark"]) {
               .toBe(2);
             await expect
               .poll(() => original.evaluate((element) => element.isConnected))
-              .toBe(false);
+              .toBe(true);
             if (mode === "revoked") {
               await page.evaluate(() => window.nativeActionFocus.reconnect());
               await expect(dialog).toHaveCount(0);
@@ -82,6 +88,10 @@ for (const theme of ["light", "dark"]) {
                 await settled.promise;
               });
               await expect(trigger).not.toBeFocused();
+              assert.equal(
+                await original.evaluate((element) => element.isConnected),
+                false
+              );
             } else {
               if (mode === "recovery") {
                 const retry = dialog.getByRole("button", {
@@ -104,6 +114,10 @@ for (const theme of ["light", "dark"]) {
               await expect(
                 dialog.getByText("Completed", { exact: true })
               ).toBeVisible();
+              assert.equal(
+                await original.evaluate((element) => element.isConnected),
+                mode !== "replacement"
+              );
               await dialog
                 .getByRole("button", { exact: true, name: labels.cancel })
                 .press("Enter");

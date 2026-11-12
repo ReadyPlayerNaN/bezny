@@ -2,15 +2,17 @@ import { atom } from "jotai";
 import type { Atom } from "jotai";
 
 import { adminActionRequestAtom } from "./admin-action-request.js";
+import { AdminDataUnavailableError } from "./admin-data-adapter.js";
 import type {
   AdminListQuery,
   AdminRecordEnvelope,
 } from "./admin-data-adapter.js";
+import type { AdminDataSnapshot } from "./admin-data-snapshot.js";
+import { adminDataReadStatus } from "./admin-data-snapshot.js";
 import type {
   AdminEntity,
   AdminEntityRegistry,
   AdminEntityView,
-  AdminRecordReference,
   AdminStore,
 } from "./admin-entity-model.js";
 import {
@@ -47,16 +49,12 @@ export interface AdminDataRequest {
   recordId?: string;
   query: AdminListQuery;
 }
-export interface AdminDataSnapshot {
-  key: string;
-  entity: string | null;
-  status: "idle" | "loading" | "ready" | "error" | "disposed";
-  items: readonly AdminRecordEnvelope[];
-  references: readonly AdminRecordReference[];
-  total: number;
-  error: string | null;
-  query: AdminListQuery;
-}
+export type { AdminDataSnapshot } from "./admin-data-snapshot.js";
+export {
+  isAdminDataFresh,
+  adminDataReadStatus,
+} from "./admin-data-snapshot.js";
+
 export const defaultAdminListQuery: AdminListQuery = {
   filters: {},
   locale: "en",
@@ -315,14 +313,14 @@ export const createAdminDataSession = (
       active?.view === "list" ||
       active?.view === "detail" ||
       (active?.view === "update" &&
-        store.get(snapshotAtom).status === "loading"),
+        adminDataReadStatus(store.get(snapshotAtom)) === "loading"),
     invalidate,
     isReading: () => controller !== null,
     publish: (snapshot) => store.set(realtimeAtom, snapshot),
     refresh: async () => {
       if (active) {
         // oxlint-disable-next-line no-use-before-define -- Lazy callback runs after construction; refresh must reuse normal activation without replacing the lease.
-        await activateRequest(active, true, true);
+        await activateRequest(active, true);
       }
     },
     unavailable: publishUnavailableData,
@@ -332,13 +330,15 @@ export const createAdminDataSession = (
   const fetchSnapshot = async (
     entity: AdminEntity,
     request: AdminDataRequest,
-    key: string,
-    background: boolean
+    key: string
   ) => {
     const { query } = request;
     realtime.reading();
     const previous = store.get(snapshotAtom);
-    if (!background || previous.key !== key || previous.status !== "ready") {
+    const retained = previous.key === key && previous.status === "ready";
+    if (retained) {
+      publish(Object.freeze({ ...previous, refreshing: true }));
+    } else {
       publish({
         ...emptySnapshot(),
         entity: entity.key,
@@ -381,15 +381,22 @@ export const createAdminDataSession = (
       ) {
         return;
       }
-      publish({
-        ...emptySnapshot(),
-        entity: entity.key,
-        error:
-          error instanceof Error ? error.message : "Unable to load records.",
-        key,
-        query,
-        status: "error",
-      });
+      const message =
+        error instanceof Error ? error.message : "Unable to load records.";
+      if (retained && !(error instanceof AdminDataUnavailableError)) {
+        publish(
+          Object.freeze({ ...previous, error: message, refreshing: false })
+        );
+      } else {
+        publish({
+          ...emptySnapshot(),
+          entity: entity.key,
+          error: message,
+          key,
+          query,
+          status: "error",
+        });
+      }
     } finally {
       if (controller === pending) {
         controller = null;
@@ -409,8 +416,7 @@ export const createAdminDataSession = (
   const activateValidatedRequest = async (
     entity: AdminEntity,
     request: AdminDataRequest,
-    force: boolean,
-    background: boolean
+    force: boolean
   ) => {
     const key = adminDataRequestKey(request);
     const { query } = request;
@@ -438,12 +444,11 @@ export const createAdminDataSession = (
       return;
     }
     cache.delete(key);
-    await fetchSnapshot(entity, request, key, background);
+    await fetchSnapshot(entity, request, key);
   };
   const activateRequest = async (
     request: AdminDataRequest | null,
-    force: boolean,
-    background: boolean
+    force: boolean
   ): Promise<void> => {
     if (disposed) {
       return;
@@ -482,10 +487,10 @@ export const createAdminDataSession = (
       });
       return;
     }
-    await activateValidatedRequest(entity, request, force, background);
+    await activateValidatedRequest(entity, request, force);
   };
   const activate = async (request: AdminDataRequest | null, force = false) => {
-    await activateRequest(request, force, false);
+    await activateRequest(request, force);
   };
   const mutate = async <T>(
     entity: AdminEntity,

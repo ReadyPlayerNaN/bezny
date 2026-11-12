@@ -19,6 +19,8 @@ import {
 } from "../src/admin-building-blocks.js";
 import type { AdminPageProps } from "../src/admin-building-blocks.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import { AdminDefaultDetailPage } from "../src/admin-default-pages.js";
+import { useAdminEntityContext } from "../src/admin-entity-context.js";
 import {
   createAdminApplication,
   AdminApplicationProvider,
@@ -38,7 +40,16 @@ const DuplicateMenuRoot = () => (
     <Outlet />
   </AdminBuildingBlocksProvider>
 );
-const setup = async (duplicate = false) => {
+const ReplacementDetail = () => {
+  const { data } = useAdminEntityContext();
+  const record = data?.items[0]?.data;
+  const revision =
+    record && typeof record === "object" && "revision" in record
+      ? String(record.revision)
+      : "";
+  return <AdminDefaultDetailPage key={revision} />;
+};
+const setup = async (duplicate = false, replace = false) => {
   const state = {
     failAfterWrite: false,
     gate: null as Promise<null> | null,
@@ -73,7 +84,9 @@ const setup = async (duplicate = false) => {
         if (state.readError) {
           throw new Error("Read unavailable");
         }
-        return state.missing ? null : { id, label: "First" };
+        return state.missing
+          ? null
+          : { id, label: "First", revision: state.reads };
       },
       list: () =>
         Promise.resolve({
@@ -86,6 +99,7 @@ const setup = async (duplicate = false) => {
     parseValues: (value: unknown) => value,
     reference: (row: { id: string; label: string }) => row,
     singularLabel: "Record",
+    ...(replace ? { screens: { detail: ReplacementDetail } } : {}),
   });
   const app = createAdminApplication({
     Root: duplicate ? DuplicateMenuRoot : Outlet,
@@ -151,12 +165,12 @@ describe("native detail action return focus", () => {
   );
 
   it("restores the replacement after a successful authoritative refresh", async () => {
-    const { state, dialog, trigger } = await setup();
+    const { state, dialog, trigger } = await setup(false, true);
     const gate = Promise.withResolvers<null>();
     state.gate = gate.promise;
     fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
     await waitFor(() => expect(state.reads).toBe(2));
-    expect(trigger.isConnected).toBeFalsy();
+    expect(trigger.isConnected).toBeTruthy();
     await act(async () => {
       gate.resolve(null);
       await gate.promise;
@@ -172,7 +186,7 @@ describe("native detail action return focus", () => {
   });
 
   it("restores the replacement after repeated read-only recovery without replay", async () => {
-    const { state, dialog, trigger } = await setup();
+    const { state, dialog, trigger } = await setup(false, true);
     state.failAfterWrite = true;
     fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
     const retry = await within(dialog).findByRole("button", {
@@ -181,7 +195,7 @@ describe("native detail action return focus", () => {
     expect({
       originalConnected: trigger.isConnected,
       reads: state.reads,
-    }).toStrictEqual({ originalConnected: false, reads: 2 });
+    }).toStrictEqual({ originalConnected: true, reads: 2 });
     fireEvent.click(retry);
     await waitFor(() => expect(state.reads).toBe(3));
     await waitFor(() => expect(retry).toHaveProperty("disabled", false));
@@ -258,7 +272,7 @@ describe("native detail action return focus", () => {
       within(first.dialog).getByRole("button", { name: "Cancel" })
     );
     await waitFor(() => expect(document.activeElement).toBe(first.trigger));
-    const second = await setup();
+    const second = await setup(false, true);
     const firstFocus = vi.spyOn(first.trigger, "focus");
     second.state.failAfterWrite = true;
     fireEvent.click(within(second.dialog).getByRole("button", { name: "Run" }));

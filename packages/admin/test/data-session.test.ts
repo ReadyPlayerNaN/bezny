@@ -1,13 +1,19 @@
 import { createStore } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import {
+  defineAdminEntity,
+  AdminDataUnavailableError,
+} from "../src/admin-data-adapter.js";
 import type {
   AdminAdapterRequest,
   AdminListQuery,
   AdminListResult,
 } from "../src/admin-data-adapter.js";
-import { createAdminDataSession } from "../src/admin-data-session.js";
+import {
+  createAdminDataSession,
+  isAdminDataFresh,
+} from "../src/admin-data-session.js";
 import type {
   AdminCachePolicy,
   AdminDataRequest,
@@ -128,6 +134,92 @@ describe("bounded adapter data sessions", () => {
     }
     vi.useRealTimers();
   });
+
+  it.each([false, true])(
+    "retains same-key records including empty collections through delayed failed reads (empty=%s)",
+    async (empty) => {
+      const { session, list, store } = fixture();
+      if (empty) {
+        list.mockResolvedValueOnce({ items: [], total: 0 });
+      }
+      await session.activate(request());
+      const original = store.get(session.snapshotAtom);
+      const gate = Promise.withResolvers<AdminListResult<ExampleRecord>>();
+      list.mockReturnValueOnce(gate.promise);
+      const refreshing = session.refresh();
+      const pending = store.get(session.snapshotAtom);
+      expect({
+        fresh: isAdminDataFresh(pending),
+        items: pending.items === original.items,
+        references: pending.references === original.references,
+        refreshing: pending.refreshing,
+        total: pending.total,
+      }).toStrictEqual({
+        fresh: false,
+        items: true,
+        references: true,
+        refreshing: true,
+        total: original.total,
+      });
+      gate.reject(new Error("Offline"));
+      await refreshing;
+      const failed = store.get(session.snapshotAtom);
+      expect({
+        error: failed.error,
+        fresh: isAdminDataFresh(failed),
+        sameItems: failed.items === original.items,
+        status: failed.status,
+      }).toStrictEqual({
+        error: "Offline",
+        fresh: false,
+        sameItems: true,
+        status: "ready",
+      });
+      await session.refresh();
+      expect(isAdminDataFresh(store.get(session.snapshotAtom))).toBeTruthy();
+    }
+  );
+
+  it("discards retained data when a read reports authority loss", async () => {
+    const { session, list, store } = fixture();
+    await session.activate(request());
+    list.mockRejectedValueOnce(new AdminDataUnavailableError());
+    await session.refresh();
+    expect(store.get(session.snapshotAtom)).toMatchObject({
+      items: [],
+      references: [],
+      status: "error",
+    });
+    expect(session.diagnostics().cacheEntries).toBe(0);
+  });
+
+  it.each(["key", "pause"] as const)(
+    "does not retain or restore an abandoned reload across %s",
+    async (transition) => {
+      const { session, list, store } = fixture();
+      await session.activate(request());
+      const gate = Promise.withResolvers<AdminListResult<ExampleRecord>>();
+      list.mockReturnValueOnce(gate.promise);
+      const abandoned = session.refresh();
+      if (transition === "pause") {
+        session.pause();
+      }
+      const next = session.activate(request(transition === "key" ? 2 : 1));
+      expect(store.get(session.snapshotAtom)).toMatchObject({
+        items: [],
+        status: "loading",
+      });
+      await next;
+      const current = store.get(session.snapshotAtom);
+      gate.resolve({
+        items: [{ id: "stale", label: "Old authority", payload: "Private" }],
+        total: 1,
+      });
+      await abandoned;
+      expect(store.get(session.snapshotAtom)).toBe(current);
+      expect(isAdminDataFresh(current)).toBeTruthy();
+    }
+  );
 
   it("bounds cached pages and active Jotai payloads across repeated navigation", async () => {
     const { session, store, registry } = fixture({ maxEntries: 2 });

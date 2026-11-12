@@ -21,6 +21,7 @@ import {
 } from "./admin-action-request.js";
 import type { AdminActionRequest } from "./admin-action-request.js";
 import { useAdminActionReturnFocus } from "./admin-action-return-focus.js";
+import { isAdminDataFresh } from "./admin-data-session.js";
 import { useAdminDataSession } from "./admin-entity-context.js";
 import type { AdminFormValues } from "./admin-entity-fields.js";
 import { isAdminFieldDisabled } from "./admin-entity-fields.js";
@@ -57,7 +58,7 @@ const isReadUnavailable = (request: AdminActionRequest) => {
   return (
     snapshot.key === request.key &&
     snapshot.entity === request.scope.entity.key &&
-    (snapshot.status === "error" || snapshot.status === "loading")
+    !isAdminDataFresh(snapshot)
   );
 };
 const isComplete = (result: AdminActionResult | null) =>
@@ -114,7 +115,7 @@ const ActionForm = ({
     pending,
     retry: handleRetry,
     retryRef,
-    snapshot,
+    status,
     submitRef,
     unavailable,
   } = useAdminActionReadRecovery(request, controller, phase !== null);
@@ -148,7 +149,7 @@ const ActionForm = ({
       });
     } else if (
       response.message ||
-      scope.store.get(scope.session.snapshotAtom).status !== "ready"
+      !isAdminDataFresh(scope.store.get(scope.session.snapshotAtom))
     ) {
       setResult({ message: response.message ?? t("chrome.commandSuccess") });
     } else {
@@ -262,7 +263,7 @@ const ActionForm = ({
           disabled={pending || form.formState.isSubmitting}
           onRetry={() => run("retry", handleRetry)}
           retryRef={retryRef}
-          status={snapshot.status}
+          status={status}
         />
         <div className={styles.actions}>
           {!complete && (

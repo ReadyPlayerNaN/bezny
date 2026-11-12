@@ -36,7 +36,11 @@ const TargetRows = () => {
   const { data } = useAdminEntityContext();
   return data?.status === "ready" ? (
     data.items.map((item) => (
-      <button id={`return-${item.id}`} key={item.id} type="button">
+      <button
+        id={`return-${item.id}`}
+        key={`${item.id}:${item.label}`}
+        type="button"
+      >
         Return {item.id}
       </button>
     ))
@@ -62,7 +66,10 @@ const setup = async () => {
       list: async () => {
         state.reads += 1;
         await state.gate;
-        return { items: [{ id: "first", label: "First" }], total: 1 };
+        return {
+          items: [{ id: "first", label: `First revision ${state.reads}` }],
+          total: 1,
+        };
       },
     },
     key: "records",

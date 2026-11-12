@@ -12,6 +12,7 @@ import type { Getter, PrimitiveAtom } from "jotai";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { isAdminDataFresh } from "./admin-data-session.js";
 import { useAdminEntityNavigate } from "./admin-entity-commands.js";
 import {
   useAdminEntityContext,
@@ -39,7 +40,7 @@ const deletionAvailable = (
   if (
     snapshot.key !== request.key ||
     snapshot.entity !== scope.entity.key ||
-    snapshot.status !== "ready" ||
+    !isAdminDataFresh(snapshot) ||
     scope.ids.length === 0
   ) {
     return false;

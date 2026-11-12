@@ -46,7 +46,7 @@ for (const theme of ["light", "dark"]) {
               () => window.actionReturnFocus.state().originalConnected
             )
           )
-          .toBe(false);
+          .toBe(true);
         assert.equal(
           await page.evaluate(
             () => window.actionReturnFocus.state().resolutions
@@ -87,6 +87,12 @@ for (const theme of ["light", "dark"]) {
             dialog.getByText("Completed", { exact: true })
           ).toBeVisible();
           await expect(page.locator("#row-alpha")).toHaveCount(1);
+          assert.equal(
+            await page.evaluate(
+              () => window.actionReturnFocus.state().originalConnected
+            ),
+            false
+          );
           const cancel = dialog.getByRole("button", {
             exact: true,
             name: labels.cancel,

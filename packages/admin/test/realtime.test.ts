@@ -704,8 +704,10 @@ describe("optional realtime entity subscriptions", () => {
     leaseAt(leases).observer.onChange();
     await flush();
     expect(store.get(session.snapshotAtom)).toMatchObject({
-      items: [],
-      status: "error",
+      error: "Duplicate record ID for examples",
+      items: [{ id: "1", label: "Valid" }],
+      refreshing: false,
+      status: "ready",
     });
     expect(session.diagnostics().cacheEntries).toBe(0);
   });

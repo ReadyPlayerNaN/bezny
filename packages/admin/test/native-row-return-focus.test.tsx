@@ -19,6 +19,7 @@ import {
 } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import { AdminDefaultListPage } from "../src/admin-default-pages.js";
+import { useAdminEntityContext } from "../src/admin-entity-context.js";
 import { adminSelectionAtom } from "../src/admin-entity-model.js";
 import {
   createAdminApplication,
@@ -33,7 +34,21 @@ const DuplicateList = () => (
     <AdminDefaultListPage />
   </>
 );
-const setup = async (selection = false, duplicate = false, strict = false) => {
+const ReplacementList = () => {
+  const { data } = useAdminEntityContext();
+  const record = data?.items[0]?.data;
+  const revision =
+    record && typeof record === "object" && "revision" in record
+      ? String(record.revision)
+      : "";
+  return <AdminDefaultListPage key={revision} />;
+};
+const setup = async (
+  selection = false,
+  duplicate = false,
+  strict = false,
+  replace = false
+) => {
   const state = {
     failAfterWrite: false,
     gate: null as Promise<null> | null,
@@ -70,7 +85,11 @@ const setup = async (selection = false, duplicate = false, strict = false) => {
           throw new Error("Read unavailable");
         }
         return {
-          items: state.ids.map((id) => ({ id, label: id })),
+          items: state.ids.map((id) => ({
+            id,
+            label: id,
+            revision: state.reads,
+          })),
           total: state.ids.length,
         };
       },
@@ -80,6 +99,7 @@ const setup = async (selection = false, duplicate = false, strict = false) => {
     parseValues: (value: unknown) => value,
     reference: (row: { id: string; label: string }) => row,
     singularLabel: "Record",
+    ...(replace ? { screens: { list: ReplacementList } } : {}),
     ...(duplicate ? { screens: { list: DuplicateList } } : {}),
   });
   const app = createAdminApplication({
@@ -165,13 +185,13 @@ describe("native row action return focus", () => {
   it.each([false, true])(
     "restores the actual replacement after successful refresh (selection=%s)",
     async (selection) => {
-      const { dialog, row, state } = await setup(selection);
+      const { dialog, row, state } = await setup(selection, false, false, true);
       const gate = Promise.withResolvers<null>();
       state.gate = gate.promise;
       state.ids.reverse();
       fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
       await waitFor(() => expect(state.reads).toBe(2));
-      expect(row.isConnected).toBeFalsy();
+      expect(row.isConnected).toBeTruthy();
       await act(async () => {
         gate.resolve(null);
         await gate.promise;
@@ -191,14 +211,14 @@ describe("native row action return focus", () => {
   it.each([false, true])(
     "restores the actual replacement after repeated read-only recovery (selection=%s)",
     async (selection) => {
-      const { dialog, row, state } = await setup(selection);
+      const { dialog, row, state } = await setup(selection, false, false, true);
       state.failAfterWrite = true;
       fireEvent.click(within(dialog).getByRole("button", { name: "Run" }));
       const retry = await within(dialog).findByRole("button", {
         name: "Retry loading records",
       });
       await waitFor(() => expect(retry).toHaveProperty("disabled", false));
-      expect(row.isConnected).toBeFalsy();
+      expect(row.isConnected).toBeTruthy();
       fireEvent.click(retry);
       await waitFor(() => expect(state.reads).toBe(3));
       await waitFor(() => expect(retry).toHaveProperty("disabled", false));
@@ -221,14 +241,22 @@ describe("native row action return focus", () => {
   it.each([false, true])(
     "preserves ref leases through StrictMode and refresh (selection=%s)",
     async (selection) => {
-      const { app, dialog, row, state } = await setup(selection, false, true);
+      const { app, dialog, row, state } = await setup(
+        selection,
+        false,
+        true,
+        true
+      );
       const gate = Promise.withResolvers<null>();
       state.gate = gate.promise;
       let refreshed: ReturnType<typeof app.session.refresh> | undefined;
       act(() => {
         refreshed = app.session.refresh();
       });
-      await waitFor(() => expect(row.isConnected).toBeFalsy());
+      await waitFor(() =>
+        expect(app.store.get(app.session.snapshotAtom).refreshing).toBeTruthy()
+      );
+      expect(row.isConnected).toBeTruthy();
       await act(async () => {
         gate.resolve(null);
         await refreshed;
@@ -240,6 +268,17 @@ describe("native row action return focus", () => {
       expect(state.writes).toStrictEqual([]);
     }
   );
+
+  it("preserves the native row itself across a same-resource refresh", async () => {
+    const { app, dialog, row, state } = await setup();
+    await act(async () => {
+      await app.session.refresh();
+    });
+    expect(replacementRow()).toBe(row);
+    await close(dialog);
+    expect(document.activeElement).toBe(row);
+    expect(state.writes).toStrictEqual([]);
+  });
 
   it("does not choose another row when the origin disappears", async () => {
     const { dialog, state } = await setup();

@@ -3,6 +3,7 @@ import type { Getter, PrimitiveAtom } from "jotai";
 
 import { initializeAdminActionInput } from "./admin-action-input.js";
 import type { AdminActionInputState } from "./admin-action-input.js";
+import { isAdminDataFresh } from "./admin-data-snapshot.js";
 import type {
   AdminActionInputContext,
   AdminActionScope,
@@ -43,7 +44,7 @@ export const currentAdminActionScope = (
   if (
     snapshot.key !== request.key ||
     snapshot.entity !== scope.entity.key ||
-    snapshot.status !== "ready"
+    !isAdminDataFresh(snapshot)
   ) {
     return null;
   }
@@ -117,7 +118,7 @@ export const requestAdminAction = (
   const records = scope.ids.map((id) =>
     snapshot.items.find((item) => item.id === id)
   );
-  if (snapshot.status !== "ready" || records.some((record) => !record)) {
+  if (!isAdminDataFresh(snapshot) || records.some((record) => !record)) {
     return;
   }
   const captured = Object.freeze(
