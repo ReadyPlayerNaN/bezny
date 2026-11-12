@@ -37,6 +37,46 @@ const submit = async (page) => {
 };
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
+    test(`live confirmation availability ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 844, width: 390 },
+      });
+      context.after(() => page.close());
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents?theme=${theme}&language=${direction === "rtl" ? "ar" : "en"}`
+      );
+      await expect(page.getByText("Alpha", { exact: true })).toBeVisible();
+      await open(page, "button");
+      const dialog = page.getByRole("dialog");
+      const reason = dialog.getByRole("textbox", { name: "Reason" });
+      const confirm = dialog.getByRole("button", {
+        exact: true,
+        name: "Archive group",
+      });
+      await reason.fill("Preserved draft");
+      await page.evaluate(() => window.explicitActions.refreshTarget(true));
+      await expect(confirm).toBeDisabled();
+      await expect(reason).toHaveValue("Preserved draft");
+      await page.keyboard.press("Enter");
+      assert.equal(
+        await page.evaluate(() => window.explicitActions.writes().length),
+        0
+      );
+      await page.screenshot({
+        path: `${fixture.artifacts}/unavailable-${theme}-${direction}.png`,
+      });
+      await page.evaluate(() => window.explicitActions.refreshTarget(false));
+      await expect(confirm).toBeEnabled();
+      await expect(reason).toHaveValue("Preserved draft");
+      await submit(page);
+      await expect(confirm).toBeDisabled();
+      assert.deepEqual(
+        await page.evaluate(() =>
+          window.explicitActions.writes().map(({ values }) => values)
+        ),
+        [{ reason: "Preserved draft" }]
+      );
+    });
     for (const entrypoint of ["button", "menu"]) {
       test(`explicit group actions ${theme} ${direction} ${entrypoint}`, async (context) => {
         const page = await fixture.browser.newPage({

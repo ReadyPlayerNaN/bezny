@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import type { Getter } from "jotai";
 
 import { initializeAdminActionInput } from "./admin-action-input.js";
 import type { AdminActionInputState } from "./admin-action-input.js";
@@ -32,10 +33,11 @@ export interface AdminActionRequest {
 export const adminActionRequestAtom = atom<AdminActionRequest | null>(null);
 export const currentAdminActionScope = (
   request: AdminActionRequest,
-  ids: readonly string[]
+  ids: readonly string[],
+  get: Getter = request.scope.store.get
 ): AdminActionScope | null => {
   const { scope, action } = request;
-  const snapshot = scope.store.get(scope.session.snapshotAtom);
+  const snapshot = get(scope.session.snapshotAtom);
   if (
     snapshot.key !== request.key ||
     snapshot.entity !== scope.entity.key ||
@@ -44,14 +46,14 @@ export const currentAdminActionScope = (
     return null;
   }
   const targets = new Set(ids);
-  const records = scope.store
-    .get(scope.entity.records)
-    .filter((record) => targets.has(record.id));
+  const records = get(scope.entity.records).filter((record) =>
+    targets.has(record.id)
+  );
   if (records.length !== ids.length) {
     return null;
   }
   if (request.targetSource === "selection") {
-    const selection = scope.store.get(adminSelectionAtom);
+    const selection = get(adminSelectionAtom);
     if (
       selection?.entity !== scope.entity.key ||
       selection.ids.length !== ids.length ||
@@ -62,7 +64,7 @@ export const currentAdminActionScope = (
   }
   const current = { ...scope, ids, records };
   if (
-    (action.enabled && !scope.store.get(action.enabled)) ||
+    (action.enabled && !get(action.enabled)) ||
     (action.isAvailable && !action.isAvailable(current))
   ) {
     return null;

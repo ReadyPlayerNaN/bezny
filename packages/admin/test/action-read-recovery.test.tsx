@@ -135,6 +135,15 @@ const confirm = async () => {
     })
   );
 };
+const submitRetainedForm = async () => {
+  const form = screen.getByRole("dialog").querySelector("form");
+  if (!form) {
+    throw new Error("Missing managed form");
+  }
+  await act(() => {
+    fireEvent.submit(form);
+  });
+};
 const retry = async () => {
   await userEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", {
@@ -460,11 +469,14 @@ describe("managed-action read recovery", () => {
       }
       await retry();
       await waitFor(() =>
-        expect(
-          within(dialog).getByRole("button", { name: "Pause queues" })
-        ).toHaveProperty("disabled", false)
+        expect(document.activeElement).toBe(
+          within(dialog).getByRole("button", { name: "Cancel" })
+        )
       );
-      await confirm();
+      expect(
+        within(dialog).getByRole("button", { name: "Pause queues" })
+      ).toHaveProperty("disabled", true);
+      await submitRetainedForm();
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(source.execute).toHaveBeenCalledOnce();
     }
@@ -538,9 +550,9 @@ describe("managed-action read recovery", () => {
       await waitFor(() =>
         expect(
           within(dialog).getByRole("button", { name: "Pause queues" })
-        ).toHaveProperty("disabled", false)
+        ).toHaveProperty("disabled", changed)
       );
-      await confirm();
+      await submitRetainedForm();
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(
         source.execute.mock.calls.map(([scope]) => scope.ids)

@@ -126,6 +126,16 @@ const submit = async () => {
     })
   );
 };
+const submitRetainedForm = async () => {
+  const form = screen.getByRole("dialog").querySelector("form");
+  if (!form) {
+    throw new Error("Missing managed form");
+  }
+  // A retained/programmatic submit must still be rejected behind a disabled button.
+  await act(() => {
+    fireEvent.submit(form);
+  });
+};
 const cancel = async () => {
   await userEvent.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" })
@@ -278,7 +288,7 @@ describe("explicit-target managed commands", () => {
       toggle(true);
       await open();
       toggle(false);
-      await submit();
+      await submitRetainedForm();
       expect(execute).not.toHaveBeenCalled();
       expect(screen.queryByRole("dialog")).toBeNull();
     }
@@ -336,10 +346,60 @@ describe("explicit-target managed commands", () => {
     await act(async () => {
       await app.session.refresh();
     });
-    await submit();
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Archive group",
+      })
+    ).toHaveProperty("disabled", true);
+    await submitRetainedForm();
     expect(execute).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it.each(["record", "enabled", "predicate"])(
+    "makes an open confirmation unavailable after its %s changes and restores its draft on recovery",
+    async (change) => {
+      const { app, state } = await setup({
+        input: { fields: [{ key: "reason", label: "Reason" }] },
+      });
+      const dialog = await open();
+      const input = within(dialog).getByRole("textbox", { name: "Reason" });
+      await userEvent.type(input, "Retained explanation");
+      const confirm = within(dialog).getByRole("button", {
+        name: "Archive group",
+      });
+      await act(async () => {
+        if (change === "enabled") {
+          app.store.set(enabled, false);
+        } else {
+          state.available = change !== "predicate";
+          state.ids = change === "record" ? [first, "other"] : state.ids;
+          await app.session.refresh();
+        }
+      });
+      expect(confirm).toHaveProperty("disabled", true);
+      await userEvent.click(confirm);
+      expect({
+        dialog: screen.getByRole("dialog"),
+        writes: execute.mock.calls.length,
+      }).toStrictEqual({ dialog, writes: 0 });
+      await act(async () => {
+        app.store.set(enabled, true);
+        state.available = true;
+        state.ids = [first, second, "other"];
+        await app.session.refresh();
+      });
+      expect({
+        disabled: confirm.hasAttribute("disabled"),
+        draft: (input as HTMLInputElement).value,
+      }).toStrictEqual({ disabled: false, draft: "Retained explanation" });
+      await submit();
+      await waitFor(() => expect(execute).toHaveBeenCalledOnce());
+      expect(execute.mock.calls[0]?.[1]).toStrictEqual({
+        reason: "Retained explanation",
+      });
+    }
+  );
 
   it("rejects failed IDs outside the captured group without changing selection", async () => {
     execute.mockResolvedValueOnce({ failedIds: ["other"] });

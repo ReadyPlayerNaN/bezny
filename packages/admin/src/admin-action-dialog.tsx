@@ -6,8 +6,8 @@ import {
   DialogDescription,
   Submit,
 } from "@bezny/base";
-import { useAtom, useAtomValue } from "jotai";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -89,6 +89,13 @@ const ActionForm = ({
   });
   useWatch({ control: form.control });
   const [targets, setTargets] = useState(scope.ids);
+  const available = useAtomValue(
+    useMemo(
+      () =>
+        atom((get) => currentAdminActionScope(request, targets, get) !== null),
+      [request, targets]
+    )
+  );
   const targetSet = new Set(targets);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AdminActionResult | null>(null);
@@ -109,7 +116,12 @@ const ActionForm = ({
     busy || form.formState.isSubmitting
   );
   const disabled =
-    busy || pending || unavailable || complete || request.inputState.error;
+    busy ||
+    pending ||
+    unavailable ||
+    !available ||
+    complete ||
+    request.inputState.error;
   const applyErrors = useAdminFormErrors(form, operation?.input, {
     disabled: disabled || form.formState.isSubmitting,
     isCurrent: () =>

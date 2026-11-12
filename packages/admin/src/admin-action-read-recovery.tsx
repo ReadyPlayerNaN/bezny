@@ -85,10 +85,12 @@ export const useAdminActionReadRecovery = (
     ) {
       return;
     }
+    const availableControl =
+      submitRef.current && !submitRef.current.disabled
+        ? submitRef.current
+        : cancelRef.current;
     const target =
-      snapshot.status === "ready"
-        ? (submitRef.current ?? cancelRef.current)
-        : retryRef.current;
+      snapshot.status === "ready" ? availableControl : retryRef.current;
     target?.focus();
   }, [blocked, controller, pending, request, scope, snapshot]);
   const retry = async () => {
