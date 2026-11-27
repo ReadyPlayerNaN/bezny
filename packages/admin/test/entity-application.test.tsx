@@ -37,6 +37,7 @@ import {
   createAdminApplication,
 } from "../src/admin-entity-routing.js";
 import type { AdminApplicationOptions } from "../src/admin-entity-routing.js";
+import { AdminEntityNavigation } from "../src/admin-layout.js";
 import { useAdminListControls } from "../src/admin-list-controls.js";
 import {
   attachFileRoutes,
@@ -79,6 +80,14 @@ const Root = () => (
     <main>
       <Outlet />
     </main>
+  </>
+);
+const RootWithNavigation = () => (
+  <>
+    <nav aria-label="Entities">
+      <AdminEntityNavigation />
+    </nav>
+    <Root />
   </>
 );
 const NotFound = () => <h1>Unavailable</h1>;
@@ -238,18 +247,19 @@ const fixtureEntities = () => {
 };
 const renderApplication = async (
   path = "/books",
-  entities?: readonly AdminEntityDefinition[]
+  entities?: readonly AdminEntityDefinition[],
+  root = Root
 ) => {
   const fixture = fixtureEntities();
   const application = createApplication({
     NotFound,
-    Root,
+    Root: root,
     entities: entities ?? [fixture.writable, fixture.readonly],
     history: createMemoryHistory({ initialEntries: [path] }),
   });
   applications.push(application);
   render(<AdminApplicationProvider application={application} />);
-  await screen.findByRole("heading");
+  await screen.findByRole("heading", { level: 1 });
   return {
     application,
     commands: within(screen.getByRole("region", { name: "Commands" })),
@@ -301,6 +311,31 @@ describe.each(["programmatic", "file-based"])(
       expect(
         commands.queryByRole("button", { name: "Archive Example" })
       ).toBeNull();
+    });
+
+    it("keeps uncategorized links at the root and opens categories on navigation", async () => {
+      const { writable, readonly } = fixtureEntities();
+      const { commands, user } = await renderApplication(
+        "/books",
+        [
+          writable,
+          { ...readonly, category: [{ key: "directory", label: "Directory" }] },
+        ],
+        RootWithNavigation
+      );
+      const nav = within(screen.getByRole("navigation", { name: "Entities" }));
+      expect(
+        nav.getByRole("link", { name: "Books" }).getAttribute("href")
+      ).toBe("/books");
+      expect(nav.queryByRole("link", { name: "People" })).toBeNull();
+      await user.click(commands.getByRole("button", { name: "List people" }));
+      const people = await nav.findByRole("link", { name: "People" });
+      expect(people.getAttribute("href")).toBe("/people");
+      expect(
+        nav
+          .getByRole("button", { name: "Directory" })
+          .getAttribute("aria-expanded")
+      ).toBe("true");
     });
 
     it.each(["documents", "constructor"])(

@@ -3,6 +3,7 @@ export const editorialTranslations = {
   ar: {
     editorial: {
       body: "المحتوى",
+      categories: { content: "المحتوى", site: "الموقع" },
       closeNavigation: "إغلاق قائمة الكيانات",
       contentLanguage: "لغة المحتوى",
       context: "السياق: {{label}}",
@@ -32,6 +33,7 @@ export const editorialTranslations = {
   cs: {
     editorial: {
       body: "Obsah",
+      categories: { content: "Obsah", site: "Web" },
       closeNavigation: "Zavřít seznam entit",
       contentLanguage: "Jazyk obsahu",
       context: "Kontext: {{label}}",
@@ -61,6 +63,7 @@ export const editorialTranslations = {
   en: {
     editorial: {
       body: "Body",
+      categories: { content: "Content", site: "Site" },
       closeNavigation: "Close entities",
       contentLanguage: "Content language",
       context: "Context: {{label}}",

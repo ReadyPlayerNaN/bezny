@@ -26,6 +26,17 @@ const editorialSummary = (body: string) => {
     : characters.join("");
 };
 
+const contentCategory = {
+  key: "content",
+  label: "Content",
+  labelKey: "editorial:categories.content",
+};
+const siteCategory = {
+  key: "site",
+  label: "Site",
+  labelKey: "editorial:categories.site",
+};
+
 /** All CRUD pages, fields, commands and confirmation UI come from registration. */
 export const createEditorialEntities = (
   repository: EditorialRepositoryClient,
@@ -38,6 +49,10 @@ export const createEditorialEntities = (
   return editorialResources.map((resource) =>
     defineAdminEntity({
       adapter: repository.adapter(resource.key),
+      category:
+        resource.key === "pages"
+          ? [contentCategory, siteCategory]
+          : [contentCategory],
       columns: [
         {
           key: "body",

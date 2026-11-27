@@ -160,6 +160,30 @@ Each mounted root owns its own queue, even when roots share a Jotai store. Reren
 
 `AdminPage` composes a named section, an explicit level-one Bezny heading, optional description and action content, and page children. Heading IDs are unique and automatically associated with the section. Both blocks forward native root props and React 19 refs. A page belongs inside the layout's main landmark; compose sub-sections with appropriate heading levels rather than using another page for every panel.
 
+### Categorized entity navigation
+
+Give an entity an optional `category` path when calling `defineAdminEntity`:
+
+```tsx
+category: [
+  { key: "content", label: "Content", labelKey: "editorial:categories.content" },
+  { key: "site", label: "Site" },
+],
+```
+
+Then render the registered entities in your layout's sidebar:
+
+```tsx
+import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
+
+// Use in a parent route under AdminApplicationProvider.
+<AdminLayout navigation={<AdminEntityNavigation />}>
+  <Outlet />
+</AdminLayout>;
+```
+
+Paths run from outermost to innermost. Siblings with the same category key share a group; its label comes from the first registered entity using that group. Groups and links appear in registration order, and entities with an omitted or empty path appear at the root. The current entity's branches open on arrival, and users can expand or collapse groups with a mouse or keyboard. Category keys and labels are presentation only: entity URLs and commands are unchanged. Existing custom navigation remains supported.
+
 ### Application-wide replacements
 
 ```tsx

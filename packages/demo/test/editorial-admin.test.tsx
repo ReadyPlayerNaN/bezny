@@ -193,25 +193,41 @@ describe("registration-driven editorial admin", () => {
   );
 
   it("derives one collection navigation and creation commands from the registry", async () => {
-    const { user, main, application } = await renderDemo();
+    const { user, application } = await renderDemo();
     const nav = screen.getByRole("navigation", { name: "Entities" });
     expect(
       screen
         .getByRole("button", { name: /Open entities/u })
         .getAttribute("popovertarget")
     ).toBe(nav.id);
-    expect(
-      within(nav)
-        .getAllByRole("link")
-        .map((link) => link.textContent)
-    ).toStrictEqual(["Articles", "Pages"]);
-    expect(main.getByRole("button", { name: "Create article" })).toBeDefined();
+    const site = within(nav).getByRole("button", { name: "Site" });
+    expect(site.getAttribute("aria-expanded")).toBe("false");
+    expect(within(nav).queryByRole("link", { name: "Pages" })).toBeNull();
+    site.focus();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(site);
     await user.click(within(nav).getByRole("link", { name: "Pages" }));
     await waitFor(() =>
       expect(application.router.state.location.pathname).toBe("/pages")
     );
     const palette = await openPalette(user);
     expect(palette.getByRole("option", { name: "Create page" })).toBeDefined();
+  });
+
+  it("opens the full category path on a deep link and lets users collapse it", async () => {
+    const { user } = await renderDemo("/pages/create");
+    const nav = within(screen.getByRole("navigation", { name: "Entities" }));
+    const content = nav.getByRole("button", { name: "Content" });
+    expect(content.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      nav.getByRole("button", { name: "Site" }).getAttribute("aria-expanded")
+    ).toBe("true");
+    expect(
+      nav.getByRole("link", { name: "Pages" }).getAttribute("aria-current")
+    ).toBe("page");
+    await user.click(content);
+    expect(content.getAttribute("aria-expanded")).toBe("false");
+    expect(nav.queryByRole("link", { name: "Pages" })).toBeNull();
   });
 
   it.each([
@@ -509,14 +525,9 @@ describe("registration-driven editorial admin", () => {
     await user.click(
       main.getByRole("checkbox", { name: "Select Welcome to Bezny" })
     );
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Entities" })).getByRole(
-        "link",
-        {
-          name: "Pages",
-        }
-      )
-    );
+    const nav = within(screen.getByRole("navigation", { name: "Entities" }));
+    await user.click(nav.getByRole("button", { name: "Site" }));
+    await user.click(nav.getByRole("link", { name: "Pages" }));
     await main.findByRole("heading", { level: 1, name: "Pages" });
     expect(application.store.get(adminSelectionAtom)).toBeNull();
     await act(async () => {

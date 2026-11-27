@@ -155,12 +155,19 @@ export interface AdminFilterDefinition {
   labelKey?: string;
   options?: readonly { value: string; label: string; labelKey?: string }[];
 }
+export interface AdminEntityCategory {
+  key: string;
+  label: string;
+  labelKey?: string;
+}
 export interface AdminEntityDefinition {
   key: string;
   label: string;
   singularLabel: string;
   labelKey?: string;
   singularLabelKey?: string;
+  /** Sidebar category path, ordered from the outermost to the innermost group. */
+  category?: readonly AdminEntityCategory[];
   adapter: AdminEntityAdapter;
   /** Shared form, also used for detail fallback when columns are absent. */
   form?: AdminEntityForm;

@@ -15,9 +15,9 @@ import {
 } from "@bezny/admin/context";
 import { AdminHeader } from "@bezny/admin/header";
 import { AdminKeyboardNavigation } from "@bezny/admin/keyboard-navigation";
-import { AdminLayout } from "@bezny/admin/layout";
+import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
 import { IconButton } from "@bezny/base";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import { Keyboard } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -112,21 +112,7 @@ const EditorialWorkspace = () => {
             }
           />
         }
-        navigation={
-          <ul>
-            {registry.entities.map((entity) => (
-              <li key={entity.key}>
-                <Link
-                  to="/$entity"
-                  params={{ entity: entity.key }}
-                  activeProps={{ "aria-current": "page" }}
-                >
-                  {entity.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        }
+        navigation={<AdminEntityNavigation />}
         navigationLabel={t("navigation")}
         openNavigationLabel={t("openNavigation")}
         closeNavigationLabel={t("closeNavigation")}
