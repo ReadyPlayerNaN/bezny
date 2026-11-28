@@ -748,6 +748,31 @@ describe("registration-driven editorial admin", () => {
     ).toBe("/articles/2");
   });
 
+  it("reassigns a release brief using live contributor records and publishes it", async () => {
+    const { user, main } = await renderDemo("/articles/2/edit");
+    const contributor = await main.findByRole("combobox", {
+      name: "Contributor",
+    });
+    await waitFor(() => expect(contributor.textContent).toContain("Maya Chen"));
+    await user.click(contributor);
+    await user.click(
+      await screen.findByRole("option", { name: "Lina Haddad" })
+    );
+    await user.click(main.getByRole("checkbox", { name: "Published" }));
+    await user.click(main.getByRole("button", { name: "Save" }));
+    await main.findByRole("heading", {
+      level: 1,
+      name: "Planning the next release",
+    });
+    await user.click(main.getByRole("link", { name: "Lina Haddad" }));
+    await main.findByRole("heading", { level: 1, name: "Lina Haddad" });
+    expect(
+      main
+        .getByRole("link", { name: "Planning the next release" })
+        .getAttribute("href")
+    ).toBe("/articles/2");
+  });
+
   it("routes and saves a second entity without entity-specific screens", async () => {
     const { user, main, application } = await renderDemo();
     await runCommand(user, "Create page");

@@ -28,6 +28,18 @@
     margin-block-start: 0;
   }
 }
+.assignmentField {
+  @include appearance.declarations;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: appearance.token("field-gap");
+}
+.assignmentPortal {
+  display: contents;
+}
+.assignmentStatus:empty {
+  position: absolute;
+}
 .statusBar {
   display: block;
   overflow-wrap: anywhere;

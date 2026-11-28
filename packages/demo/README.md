@@ -15,7 +15,7 @@ The dev script builds base/admin first, then starts Vite (normally `http://local
 
 The header title/tool arrangement, command palette/input editor, avatar/account dropdown/profile form, and language-menu UI are supplied by `@bezny/admin/header`, with styles from `@bezny/admin/style.css`. The demo uses `AdminHeader`; its account wrapper only binds the mock session, persistence callbacks and logout cleanup. No palette or account UI implementation remains in the demo. Applications can reuse these components with their own title, user data, services and registered command catalog.
 
-Try **Articles → Planning the next release** to follow links to the Releases desk, Maya Chen, and the corrections policy. Their detail pages link back to the draft. The worker prevents deleting records while an article still references them. **Sections → Events desk** is a seeded example with no assignments.
+Try **Articles → Planning the next release** to follow links to the Releases desk, Maya Chen, and the corrections policy. Their detail pages link back to the draft. Edit the brief to choose another contributor, section, or related page from live records, then save and follow the updated links. Choose **Unassigned** to remove a relationship. The worker prevents deleting records while an article still references them. **Sections → Events desk** is a seeded example with no assignments.
 
 Try **Pages → page 2** for a realistic publishing queue: review the draft newsletter help and event archive, filter for **Draft**, or search for **events**. Switch to Czech and open **Akce a přístupnost** to see translated page content; untranslated records fall back to English.
 

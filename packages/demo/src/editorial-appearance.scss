@@ -1,9 +1,12 @@
 @use "sass:map";
 @use "../../base/src/tokens/css-properties";
 @use "../../base/src/tokens/surfaces";
+@use "../../base/src/tokens/structural";
 
 // Demo-owned control aliases consume structural purposes only.
-$-definitions: ();
+$-definitions: (
+  "field-gap": structural.token("field-gap"),
+);
 @each $name
     in (
       background,

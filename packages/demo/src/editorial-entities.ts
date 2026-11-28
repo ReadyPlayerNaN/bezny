@@ -1,16 +1,21 @@
 import { defineAdminEntity } from "@bezny/admin/adapters";
-import type { AdminEntityDefinition } from "@bezny/admin/adapters";
+import type {
+  AdminEntityDefinition,
+  AdminFieldComponentProps,
+} from "@bezny/admin/adapters";
 import { Badge } from "@bezny/base";
 import { Link } from "@tanstack/react-router";
 import type { i18n } from "i18next";
 import { createElement } from "react";
 
+import { EditorialAssignmentField } from "./editorial-assignment-field.js";
 import {
   editorialContentLocales,
   isEditorialContentLocale,
   readEditorialContent,
 } from "./editorial-content.js";
 import {
+  editorialAssignments,
   editorialResources,
   editorialTextLimits,
   parseEditorialRecord,
@@ -47,6 +52,19 @@ export const createEditorialEntities = (
     isEditorialContentLocale(translations.resolvedLanguage)
       ? translations.resolvedLanguage
       : "en";
+  const assignmentFields = Object.entries(editorialAssignments).map(
+    ([key, entity]) => ({
+      component: (props: AdminFieldComponentProps) =>
+        createElement(EditorialAssignmentField, {
+          ...props,
+          entity,
+          repository,
+        }),
+      key,
+      label: key,
+      labelKey: `editorial:assignment.${key}`,
+    })
+  );
   return editorialResources.map((resource) =>
     defineAdminEntity({
       adapter: repository.adapter(resource.key),
@@ -134,6 +152,11 @@ export const createEditorialEntities = (
           contentLocale: contentLocale(),
           published: false,
           title: "",
+          ...(resource.key === "articles" && {
+            contributorId: "",
+            relatedPageId: "",
+            sectionId: "",
+          }),
         }),
         fields: [
           {
@@ -181,6 +204,7 @@ export const createEditorialEntities = (
             labelKey: "editorial:published",
             type: "checkbox",
           },
+          ...(resource.key === "articles" ? assignmentFields : []),
         ],
         readValues: (data) => {
           const record = parseEditorialRecord(data);
@@ -189,6 +213,11 @@ export const createEditorialEntities = (
             contentLocale: contentLocale(),
             published: record.published,
             title: record.title,
+            ...(resource.key === "articles" && {
+              contributorId: record.contributorId ?? "",
+              relatedPageId: record.relatedPageId ?? "",
+              sectionId: record.sectionId ?? "",
+            }),
           };
         },
       },

@@ -162,11 +162,15 @@ export const createEditorialRepository = () => {
   const assignmentKeys = Object.keys(
     editorialAssignments
   ) as EditorialAssignment[];
-  const assignments = (key: string, parsed: EditorialValues) => {
+  const assignments = (
+    key: string,
+    parsed: EditorialValues,
+    includeClears = true
+  ) => {
     const result: Partial<Pick<EditorialRecord, EditorialAssignment>> = {};
     for (const field of assignmentKeys) {
       const id = parsed[field];
-      if (id !== undefined) {
+      if (id !== undefined && (includeClears || id !== "")) {
         if (
           key !== "articles" ||
           (id !== "" && !dataset(editorialAssignments[field]).has(id))
@@ -239,7 +243,7 @@ export const createEditorialRepository = () => {
       const parsed = parseEditorialValues(values);
       const sourceLocale = parsed.contentLocale ?? "en";
       const record: EditorialRecord = {
-        ...assignments(key, parsed),
+        ...assignments(key, parsed, false),
         body: parsed.body,
         content: { [sourceLocale]: { body: parsed.body, title: parsed.title } },
         id: String(nextId),

@@ -2,6 +2,11 @@
 export const editorialTranslations = {
   ar: {
     editorial: {
+      assignment: {
+        contributorId: "المساهم",
+        relatedPageId: "الصفحة المرتبطة",
+        sectionId: "القسم",
+      },
       body: "المحتوى",
       categories: { content: "المحتوى", site: "الموقع" },
       closeNavigation: "إغلاق قائمة الكيانات",
@@ -30,11 +35,17 @@ export const editorialTranslations = {
       status: "الحالة",
       summary: "ملخص",
       title: "العنوان",
+      unassigned: "غير معيّن",
       updated: "تم تحديث {{entity}}.",
     },
   },
   cs: {
     editorial: {
+      assignment: {
+        contributorId: "Přispěvatel",
+        relatedPageId: "Související stránka",
+        sectionId: "Rubrika",
+      },
       body: "Obsah",
       categories: { content: "Obsah", site: "Web" },
       closeNavigation: "Zavřít seznam entit",
@@ -63,11 +74,17 @@ export const editorialTranslations = {
       status: "Stav",
       summary: "Shrnutí",
       title: "Název",
+      unassigned: "Nepřiřazeno",
       updated: "Aktualizováno: {{entity}}.",
     },
   },
   en: {
     editorial: {
+      assignment: {
+        contributorId: "Contributor",
+        relatedPageId: "Related page",
+        sectionId: "Section",
+      },
       body: "Body",
       categories: { content: "Content", site: "Site" },
       closeNavigation: "Close entities",
@@ -96,6 +113,7 @@ export const editorialTranslations = {
       status: "Status",
       summary: "Summary",
       title: "Title",
+      unassigned: "Unassigned",
       updated: "{{entity}} updated.",
     },
   },
