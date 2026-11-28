@@ -215,6 +215,69 @@ describe("admin header chrome", () => {
     );
   });
 
+  it.each([
+    { allowEmpty: false, value: "" },
+    { allowEmpty: true, value: "draft" },
+    { allowEmpty: false, value: "deleted" },
+  ])(
+    "rejects an invalid command select value ($value)",
+    async ({ allowEmpty, value }) => {
+      const user = userEvent.setup();
+      const execute = vi.fn<(value: string) => void>();
+      const command: AdminCommand = {
+        execute: vi.fn<() => void>(),
+        id: "status",
+        input: {
+          allowEmpty,
+          execute,
+          label: "Status",
+          options: [
+            { label: "Draft", value: "draft" },
+            { label: "Published", value: "published" },
+          ],
+          validate: (next) => next !== "draft",
+          value,
+        },
+        label: "Set status",
+      };
+      mount(<AdminCommandPalette commands={[command]} shortcut={false} />);
+      await user.click(screen.getByRole("button", { name: "Command palette" }));
+      await user.click(screen.getByRole("option", { name: "Set status" }));
+      await user.click(screen.getByRole("button", { name: "Apply command" }));
+      const error = await screen.findByRole("alert");
+      const select = screen.getByRole("combobox", { name: "Status" });
+      expect(select.getAttribute("aria-describedby")).toBe(error.id);
+      expect(select.getAttribute("aria-invalid")).toBe("true");
+      expect(document.activeElement).toBe(select);
+      expect(execute).not.toHaveBeenCalled();
+    }
+  );
+
+  it("passes an explicitly allowed empty command select value to the validator and execution", async () => {
+    const user = userEvent.setup();
+    const execute = vi.fn<(value: string) => void>();
+    const validate = vi.fn<(value: string) => boolean>((value) => value === "");
+    const command: AdminCommand = {
+      execute: vi.fn<() => void>(),
+      id: "optional-status",
+      input: {
+        allowEmpty: true,
+        execute,
+        label: "Status",
+        options: [{ label: "Draft", value: "draft" }],
+        validate,
+        value: "",
+      },
+      label: "Filter by status",
+    };
+    mount(<AdminCommandPalette commands={[command]} shortcut={false} />);
+    await user.click(screen.getByRole("button", { name: "Command palette" }));
+    await user.click(screen.getByRole("option", { name: "Filter by status" }));
+    await user.click(screen.getByRole("button", { name: "Apply command" }));
+    await waitFor(() => expect(execute).toHaveBeenCalledExactlyOnceWith(""));
+    expect(validate).toHaveBeenCalledExactlyOnceWith("");
+  });
+
   it("honors disabled shortcuts and localized empty state", async () => {
     const user = userEvent.setup();
     mount(<AdminCommandPalette commands={[]} shortcut={false} />, "cs");

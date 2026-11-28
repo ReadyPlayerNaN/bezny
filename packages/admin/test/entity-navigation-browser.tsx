@@ -16,6 +16,7 @@ import "@bezny/base/style.css";
 const params = new URLSearchParams(location.search);
 const FixtureLayout = () => {
   const [customHost, setCustomHost] = useState<HTMLDivElement | null>(null);
+  const [appliedStatus, setAppliedStatus] = useState("");
   if (!params.has("portal")) {
     return (
       <Shell navigation={<AdminEntityNavigation />}>
@@ -45,12 +46,13 @@ const FixtureLayout = () => {
                   execute: () => Promise.resolve(),
                   id: "choose-status",
                   input: {
-                    execute: () => Promise.resolve(),
+                    execute: setAppliedStatus,
                     label: "Status",
                     options: [
                       { label: "Draft", value: "draft" },
                       { label: "Published", value: "published" },
                     ],
+                    validate: (value) => value === "published",
                     value: "draft",
                   },
                   label: "Choose status",
@@ -62,6 +64,7 @@ const FixtureLayout = () => {
         }
       >
         <Outlet />
+        <output aria-label="Applied status">{appliedStatus}</output>
       </Shell>
     </div>
   );

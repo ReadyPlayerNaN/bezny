@@ -63,6 +63,29 @@ for (const portal of ["default", "custom"]) {
     await expect(status).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(palette).toBeFocused();
+
+    await palette.press("Enter");
+    await paletteDialog.getByRole("option", { name: /Choose status/u }).click();
+    const apply = paletteDialog.getByRole("button", { name: "تنفيذ الأمر" });
+    await apply.press("Enter");
+    const error = paletteDialog.getByRole("alert");
+    await expect(error).toBeVisible();
+    await expect(status).toHaveAttribute(
+      "aria-describedby",
+      await error.getAttribute("id")
+    );
+    await expect(status).toBeFocused();
+    await status.press("Space");
+    await expect(list.getByRole("option", { name: "Draft" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(list.getByRole("option", { name: "Published" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(status).toHaveText("Published");
+    await page.keyboard.press("Tab");
+    await expect(apply).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Applied status")).toHaveText("published");
+    await expect(palette).toBeFocused();
   });
 }
 

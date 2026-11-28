@@ -1,6 +1,7 @@
 import {
   Button,
   DateField,
+  FieldFeedback,
   Select,
   SelectTrigger,
   SelectValue,
@@ -10,7 +11,7 @@ import {
   TextareaField,
   Submit,
 } from "@bezny/base";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -87,42 +88,58 @@ const CommandSelectField = ({
   container: HTMLFormElement | null;
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const errorId = useId();
+  const emptyValue = input.allowEmpty ? "empty" : "";
+  const validate = (value: string) => {
+    const offered =
+      value === ""
+        ? input.allowEmpty
+        : input.options?.some((option) => option.value === value);
+    return (offered && (input.validate?.(value) ?? true)) || t("valueInvalid");
+  };
   return (
     <Controller<{ value: string }>
       name="value"
-      render={({ field }) => (
-        <Select
-          dir={i18n.dir()}
-          name={field.name}
-          value={field.value ? `value:${field.value}` : "empty"}
-          onValueChange={(value) =>
-            field.onChange(
-              value === "empty" ? "" : value.slice("value:".length)
-            )
-          }
-        >
-          <SelectTrigger
-            ref={field.ref}
-            autoFocus
-            onBlur={() => field.onBlur()}
-            aria-label={input.label}
+      rules={{ validate }}
+      render={({ field, fieldState }) => (
+        <>
+          <Select
+            dir={i18n.dir()}
+            name={field.name}
+            required={!input.allowEmpty}
+            value={field.value ? `value:${field.value}` : emptyValue}
+            onValueChange={(value) =>
+              field.onChange(
+                value === "empty" ? "" : value.slice("value:".length)
+              )
+            }
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent
-            container={container}
-            lang={i18n.resolvedLanguage ?? i18n.language}
-          >
-            {input.allowEmpty && (
-              <SelectItem value="empty">{t("all")}</SelectItem>
-            )}
-            {input.options?.map((option) => (
-              <SelectItem key={option.value} value={`value:${option.value}`}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              ref={field.ref}
+              autoFocus
+              onBlur={() => field.onBlur()}
+              aria-label={input.label}
+              aria-invalid={fieldState.invalid || undefined}
+              aria-describedby={fieldState.error ? errorId : undefined}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+              container={container}
+              lang={i18n.resolvedLanguage ?? i18n.language}
+            >
+              {input.allowEmpty && (
+                <SelectItem value="empty">{t("all")}</SelectItem>
+              )}
+              {input.options?.map((option) => (
+                <SelectItem key={option.value} value={`value:${option.value}`}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldFeedback error={fieldState.error?.message} errorId={errorId} />
+        </>
       )}
     />
   );
