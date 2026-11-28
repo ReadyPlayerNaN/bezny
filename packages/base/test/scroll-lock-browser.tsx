@@ -10,6 +10,9 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
   Dialog,
   DialogClose,
@@ -68,6 +71,37 @@ const NestedMenu = ({ modal = true }: { modal?: boolean }) => (
     </ContextMenuContent>
   </ContextMenu>
 );
+const ThemedContextMenuFixture = () => {
+  const [explicitHost, setExplicitHost] = useState<HTMLDivElement | null>(null);
+  const portal = parameters.get("contextTheme");
+  return (
+    <>
+      <div
+        className="bezny-light"
+        id="context-explicit"
+        ref={setExplicitHost}
+      />
+      <section className="bezny-dark" id="context-scope">
+        <ContextMenu>
+          <ContextMenuTrigger asChild>
+            <button type="button">Themed row</button>
+          </ContextMenuTrigger>
+          <ContextMenuContent
+            {...(portal === "body" ? { container: null } : {})}
+            {...(portal === "explicit" ? { container: explicitHost } : {})}
+          >
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>More</ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+                <ContextMenuItem>Nested action</ContextMenuItem>
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+          </ContextMenuContent>
+        </ContextMenu>
+      </section>
+    </>
+  );
+};
 const directionOptions = [
   { label: "First option", value: "first" },
   { label: "Second option", value: "second" },
@@ -266,9 +300,11 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Fixture root missing.");
 }
-const BrowserFixture = parameters.has("nestedDialogs")
-  ? NestedDialogFixture
-  : Fixture;
-createRoot(root).render(
-  parameters.has("radioDirection") ? <DirectionFixture /> : <BrowserFixture />
-);
+const fixtures = [
+  ["contextTheme", ThemedContextMenuFixture],
+  ["nestedDialogs", NestedDialogFixture],
+  ["radioDirection", DirectionFixture],
+] as const;
+const BrowserFixture =
+  fixtures.find(([key]) => parameters.has(key))?.[1] ?? Fixture;
+createRoot(root).render(<BrowserFixture />);

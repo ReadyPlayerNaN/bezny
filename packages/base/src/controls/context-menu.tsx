@@ -1,4 +1,6 @@
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import {
+  Root,
   Trigger,
   Portal,
   Content,
@@ -12,7 +14,7 @@ import {
   Separator,
 } from "@radix-ui/react-context-menu";
 import { Check, Minus, ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import type { ComponentPropsWithRef } from "react";
 
 import { Icon } from "../content/icon.js";
@@ -20,48 +22,74 @@ import { Icon } from "../content/icon.js";
 import styles from "./context-menu.module.scss";
 
 export {
-  Root as ContextMenu,
   Group as ContextMenuGroup,
   RadioGroup as ContextMenuRadioGroup,
   Sub as ContextMenuSub,
 } from "@radix-ui/react-context-menu";
+const ContextMenuTriggerRef = createContext<
+  ((node: HTMLElement | null) => void) | null
+>(null);
+type ContextMenuPortalTarget = ComponentPropsWithRef<
+  typeof Portal
+>["container"];
+const ContextMenuPortalScope = createContext<ContextMenuPortalTarget>(null);
+
+export const ContextMenu = (props: ComponentPropsWithRef<typeof Root>) => {
+  const [trigger, setTrigger] = useState<HTMLElement | null>(null);
+  const scope =
+    trigger?.closest<HTMLElement>(".bezny-light, .bezny-dark") ?? null;
+  return (
+    <ContextMenuTriggerRef value={setTrigger}>
+      <ContextMenuPortalScope value={scope}>
+        <Root {...props} />
+      </ContextMenuPortalScope>
+    </ContextMenuTriggerRef>
+  );
+};
+
 export type ContextMenuTriggerProps = ComponentPropsWithRef<typeof Trigger>;
 export const ContextMenuTrigger = ({
   onKeyDown,
   disabled = false,
   tabIndex = 0,
+  ref,
   ...props
-}: ContextMenuTriggerProps) => (
-  <Trigger
-    {...props}
-    disabled={disabled}
-    tabIndex={tabIndex}
-    onKeyDown={(event) => {
-      onKeyDown?.(event);
-      if (
-        event.defaultPrevented ||
-        disabled ||
-        !(
-          event.key === "ContextMenu" ||
-          (event.shiftKey && event.key === "F10")
-        )
-      ) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      const bounds = event.currentTarget.getBoundingClientRect();
-      event.currentTarget.dispatchEvent(
-        new MouseEvent("contextmenu", {
-          bubbles: true,
-          cancelable: true,
-          clientX: bounds.left + bounds.width / 2,
-          clientY: bounds.top + bounds.height / 2,
-        })
-      );
-    }}
-  />
-);
+}: ContextMenuTriggerProps) => {
+  const triggerRef = useContext(ContextMenuTriggerRef);
+  const composedRef = useComposedRefs(ref, triggerRef ?? undefined);
+  return (
+    <Trigger
+      {...props}
+      ref={composedRef}
+      disabled={disabled}
+      tabIndex={tabIndex}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          event.defaultPrevented ||
+          disabled ||
+          !(
+            event.key === "ContextMenu" ||
+            (event.shiftKey && event.key === "F10")
+          )
+        ) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const bounds = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: bounds.left + bounds.width / 2,
+            clientY: bounds.top + bounds.height / 2,
+          })
+        );
+      }}
+    />
+  );
+};
 interface PortalContainer {
   container?: ComponentPropsWithRef<typeof Portal>["container"];
 }
@@ -71,32 +99,44 @@ export const ContextMenuContent = ({
   container,
   className,
   ...props
-}: ContextMenuContentProps) => (
-  <Portal
-    {...(container ? { container } : {})}
-    {...(props.forceMount ? { forceMount: true as const } : {})}
-  >
-    <Content
-      {...props}
-      className={[styles.content, className].filter(Boolean).join(" ")}
-    />
-  </Portal>
-);
+}: ContextMenuContentProps) => {
+  const scope = useContext(ContextMenuPortalScope);
+  const target = container === undefined ? scope : container;
+  return (
+    <ContextMenuPortalScope value={target}>
+      <Portal
+        {...(target ? { container: target } : {})}
+        {...(props.forceMount ? { forceMount: true as const } : {})}
+      >
+        <Content
+          {...props}
+          className={[styles.content, className].filter(Boolean).join(" ")}
+        />
+      </Portal>
+    </ContextMenuPortalScope>
+  );
+};
 export const ContextMenuSubContent = ({
   container,
   className,
   ...props
-}: ComponentPropsWithRef<typeof SubContent> & PortalContainer) => (
-  <Portal
-    {...(container ? { container } : {})}
-    {...(props.forceMount ? { forceMount: true as const } : {})}
-  >
-    <SubContent
-      {...props}
-      className={[styles.content, className].filter(Boolean).join(" ")}
-    />
-  </Portal>
-);
+}: ComponentPropsWithRef<typeof SubContent> & PortalContainer) => {
+  const scope = useContext(ContextMenuPortalScope);
+  const target = container === undefined ? scope : container;
+  return (
+    <ContextMenuPortalScope value={target}>
+      <Portal
+        {...(target ? { container: target } : {})}
+        {...(props.forceMount ? { forceMount: true as const } : {})}
+      >
+        <SubContent
+          {...props}
+          className={[styles.content, className].filter(Boolean).join(" ")}
+        />
+      </Portal>
+    </ContextMenuPortalScope>
+  );
+};
 export type ContextMenuItemProps = ComponentPropsWithRef<typeof Item> & {
   tone?: "critical" | "secondary";
 };

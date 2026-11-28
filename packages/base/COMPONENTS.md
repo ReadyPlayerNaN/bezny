@@ -85,6 +85,8 @@ Use a shared provider for delay/skip-delay policy. Root open state and hover, fo
 
 `<ContextMenu><ContextMenuTrigger>Right-click or focus and press Shift+F10</ContextMenuTrigger><ContextMenuContent><ContextMenuItem onSelect={archive}>Archive</ContextMenuItem></ContextMenuContent></ContextMenu>`
 
+Context menus default to the trigger’s closest `.bezny-light` or `.bezny-dark` ancestor. Submenus inherit their parent menu’s portal container. Pass an explicit `container` to override either target, or `container={null}` to use `document.body`.
+
 Compose labels/groups/separators, checkbox/radio items, and submenus with the matching `ContextMenu*` exports. Items accept `tone="critical"`, disabled state, and Radix selection events (prevent default to keep open for async work). Content and subcontent include portals and support `container`. The trigger bridges ContextMenu/Shift+F10 keys into Radix's native context-menu event; Radix still owns positioning, touch long press, navigation, dismissal, and focus. Caller key/context handlers can prevent default to suppress opening. Token prefix: `--bezny-control-context-menu-*`.
 
 ## Dialog

@@ -82,6 +82,51 @@ test.after(async () => {
   await browser.close();
   await server[Symbol.asyncDispose]();
 });
+for (const [portal, scope, theme] of [
+  ["default", "#context-scope", "dark"],
+  ["explicit", "#context-explicit", "light"],
+  ["body", "body", "light"],
+]) {
+  test(`context menu and submenu respect the ${portal} portal`, async (context) => {
+    const page = await browser.newPage({
+      colorScheme: "light",
+      viewport: { height: 240, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${origin}/test/scroll-lock-browser.html?contextTheme=${portal}`
+    );
+    const trigger = page.getByRole("button", { name: "Themed row" });
+    await trigger.press("Shift+F10");
+    const more = page.getByRole("menuitem", { name: "More" });
+    await expect(more).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      page.getByRole("menuitem", { name: "Nested action" })
+    ).toBeFocused();
+    const menus = page.getByRole("menu");
+    await expect(menus).toHaveCount(2);
+    const openMenus = await menus.all();
+    await Promise.all(
+      openMenus.map(async (menu) => {
+        await expect(menu).toHaveCSS("color-scheme", theme);
+        assert.equal(
+          await menu.evaluate(
+            (node, selector) =>
+              (
+                node.closest(".bezny-dark, .bezny-light") ?? document.body
+              ).matches(selector),
+            scope
+          ),
+          true
+        );
+      })
+    );
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());
