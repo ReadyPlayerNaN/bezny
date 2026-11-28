@@ -579,6 +579,48 @@ describe("registration-driven default pages", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("describes the full bulk count and bounds the name preview", async () => {
+    const items = Array.from(
+      { length: 7 },
+      (_, index) =>
+        ({
+          body: "Body",
+          id: String(index + 1),
+          priority: index + 1,
+          published: false,
+          status: "draft",
+          title: `Preview record ${index + 1}`,
+        }) satisfies Article
+    );
+    const { app, adapter } = fixture("/articles?pageSize=10", {
+      list: ({ pageSize }) =>
+        Promise.resolve({
+          items: items.slice(0, pageSize),
+          total: items.length,
+        }),
+    });
+    await mount(app);
+    await screen.findByRole("checkbox", { name: "Select Preview record 1" });
+    act(() =>
+      app.store.set(adminSelectionAtom, {
+        entity: "articles",
+        ids: items.map(({ id }) => id),
+      })
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Selection actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete selected (7)" })
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog.getAttribute("aria-describedby")).toBe(
+      within(dialog).getByText(
+        "Selected for deletion: 7. This cannot be undone: Preview record 1, Preview record 2, Preview record 3, Preview record 4, Preview record 5, and 2 more."
+      ).id
+    );
+    expect(adapter.remove).not.toHaveBeenCalled();
+  });
+
   it("announces a pending deletion and offers retry after failure", async () => {
     const pending = Promise.withResolvers<undefined>();
     const { app } = fixture("/articles", { remove: () => pending.promise });

@@ -8,7 +8,7 @@ import {
   Button,
 } from "@bezny/base";
 import { atom, useAtom, useStore } from "jotai";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAdminEntityNavigate } from "./admin-entity-commands.js";
@@ -19,11 +19,50 @@ import {
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionScope } from "./admin-entity-model.js";
 
-export const adminDeletionRequestAtom = atom<{
+interface AdminDeletionRequest {
   scope: AdminActionScope;
   returnFocus: HTMLElement | null;
   target: "record" | "selection";
-} | null>(null);
+}
+export const adminDeletionRequestAtom = atom<AdminDeletionRequest | null>(null);
+const deletePreviewLimit = 5;
+const DeleteDescription = ({
+  request,
+}: {
+  request: AdminDeletionRequest | null;
+}) => {
+  const { t, i18n } = useTranslation("beznyAdmin");
+  const labels = request?.scope.records ?? [];
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const formatCount = useMemo(
+    () => new Intl.NumberFormat(language),
+    [language]
+  );
+  const formatList = useMemo(() => new Intl.ListFormat(language), [language]);
+  const preview = labels.slice(0, deletePreviewLimit).map(({ label }) => label);
+  const remaining = labels.length - preview.length;
+  if (remaining > 0) {
+    preview.push(
+      t("defaults.deletePreviewMore", {
+        count: remaining,
+        formattedCount: formatCount.format(remaining),
+      })
+    );
+  }
+  const records = formatList.format(preview);
+  return (
+    <AlertDialogDescription>
+      {request?.target === "selection"
+        ? t("defaults.deleteSelectionDescription", {
+            count: labels.length,
+            formattedCount: formatCount.format(labels.length),
+            records,
+          })
+        : t("defaults.deleteDescription", { records })}
+    </AlertDialogDescription>
+  );
+};
+
 export const AdminDeleteDialog = () => {
   const [request, setRequest] = useAtom(adminDeletionRequestAtom);
   const context = useAdminEntityContext();
@@ -132,14 +171,7 @@ export const AdminDeleteDialog = () => {
         <AlertDialogTitle>
           {t("defaults.deleteTitle", { defaultValue: "Delete records?" })}
         </AlertDialogTitle>
-        <AlertDialogDescription>
-          {t("defaults.deleteDescription", {
-            defaultValue: "This cannot be undone: {{records}}",
-            records: request?.scope.records
-              .map((record) => record.label)
-              .join(", "),
-          })}
-        </AlertDialogDescription>
+        <DeleteDescription request={request} />
         <output>{busy ? t("defaults.deleting") : ""}</output>
         {request && failureRequest === request && (
           <p role="alert">
