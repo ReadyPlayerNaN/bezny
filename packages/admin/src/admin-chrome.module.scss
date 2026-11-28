@@ -1,6 +1,5 @@
 @use "./admin-chrome-appearance" as appearance;
 @use "../../base/src/tokens/forced-colors-focus";
-@use "../../base/src/tokens/viewports";
 .header,
 .palette,
 .commands,
@@ -12,42 +11,27 @@
 .header {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: appearance.token("gap");
-  height: 100%;
-  max-height: appearance.token("header-height");
+  padding-block: appearance.token("padding-small");
   > strong {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 }
 .headerTools {
-  flex-shrink: 0;
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: appearance.token("gap");
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
-@include viewports.below(compact) {
-  .header {
-    flex-wrap: wrap;
-    height: auto;
-    max-height: none;
-    padding-block: appearance.token("padding-small");
-    > strong {
-      overflow: visible;
-      overflow-wrap: anywhere;
-      white-space: normal;
-    }
-  }
-  .headerTools {
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    flex-wrap: wrap;
-  }
+.refreshError {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
 }
 .actions {
   display: flex;

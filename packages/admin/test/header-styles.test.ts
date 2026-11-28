@@ -26,7 +26,7 @@ describe("package-owned admin chrome styles", () => {
     );
   });
 
-  it("keeps header tools on one line and every reference resolvable", async () => {
+  it("wraps header tools and feedback while keeping every token reference resolvable", async () => {
     const { css } = compile(path.resolve("src/admin-chrome.module.scss"));
     const base = await readFile(
       path.resolve("../base/dist/style.css"),
@@ -43,8 +43,9 @@ describe("package-owned admin chrome styles", () => {
     expect(
       references.every((reference) => declarations.has(reference))
     ).toBeTruthy();
-    expect(css).toMatch(/\.header \{[^}]*flex-wrap: nowrap;/u);
-    expect(css).toMatch(/\.headerTools \{[^}]*flex-wrap: nowrap;/u);
+    expect(css).toMatch(/\.header \{[^}]*flex-wrap: wrap;/u);
+    expect(css).toMatch(/\.headerTools \{[^}]*flex-wrap: wrap;/u);
+    expect(css).toMatch(/\.refreshError \{[^}]*overflow-wrap: anywhere;/u);
     expect(css).not.toMatch(/\d+px\b/u);
   });
 

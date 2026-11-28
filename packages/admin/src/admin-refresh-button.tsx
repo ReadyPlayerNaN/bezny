@@ -7,6 +7,8 @@ import { useAdminEntityCommands } from "./admin-entity-commands.js";
 import { useAdminEntityContext } from "./admin-entity-context.js";
 import type { AdminCommand } from "./admin-entity-model.js";
 
+import styles from "./admin-chrome.module.scss";
+
 const minimumRefreshFeedbackMs = 666;
 
 export const AdminRefreshButton = ({
@@ -50,7 +52,11 @@ export const AdminRefreshButton = ({
           setPending(false);
         }}
       />
-      {failed && <span role="alert">{t("error")}</span>}
+      {failed && (
+        <span className={styles.refreshError} role="alert">
+          {t("error")}
+        </span>
+      )}
     </>
   );
 };

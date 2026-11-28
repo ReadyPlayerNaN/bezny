@@ -17,7 +17,8 @@
   color: appearance.token("text");
   > header {
     grid-area: header;
-    height: appearance.token("header-height");
+    display: grid;
+    min-block-size: appearance.token("header-height");
     box-sizing: border-box;
     padding-inline: appearance.token("padding");
     background: appearance.token("background");
@@ -59,13 +60,11 @@
   display: flex;
   align-items: center;
   gap: appearance.token("gap");
-  height: 100%;
-  min-width: 0;
+  min-inline-size: 0;
 }
 .headerContent {
   flex: 1;
-  min-width: 0;
-  height: 100%;
+  min-inline-size: 0;
 }
 .menuTrigger,
 .closeButton {
@@ -174,17 +173,6 @@
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
 }
-@include viewports.below(compact) {
-  .shell > header {
-    display: grid;
-    height: auto;
-    min-block-size: appearance.token("header-height");
-  }
-  .toolbar,
-  .headerContent {
-    height: auto;
-  }
-}
 @starting-style {
   .navigation[popover]:popover-open {
     opacity: 0;
@@ -192,12 +180,15 @@
 }
 @include appearance.at-least(compact) {
   .navigation[popover] {
-    inset-block-start: appearance.token("header-height");
+    inset-block-start: var(
+      --shell-header-block-size,
+      #{appearance.token("header-height")}
+    );
     inset-inline-start: calc(-1 * appearance.token("sidebar-width"));
     inset-inline-end: auto;
     width: appearance.token("sidebar-width");
-    height: calc(100dvh - appearance.token("header-height"));
-    max-height: calc(100dvh - appearance.token("header-height"));
+    height: auto;
+    max-height: none;
     border-inline-end: appearance.token("border-width") solid
       appearance.token("border");
     opacity: 1;
@@ -276,8 +267,11 @@
   // Keep its single navigation tree aligned with the reserved desktop column.
   .shell > .navigation[popover]:popover-open {
     position: fixed;
-    inset-block-start: appearance.token("header-height");
-    height: calc(100dvh - appearance.token("header-height"));
+    inset-block-start: var(
+      --shell-header-block-size,
+      #{appearance.token("header-height")}
+    );
+    height: auto;
   }
   .menuTrigger {
     display: none;

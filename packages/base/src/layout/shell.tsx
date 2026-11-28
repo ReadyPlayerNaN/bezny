@@ -15,6 +15,26 @@ export type ShellProps = ComponentPropsWithRef<"div"> & {
   footer?: ReactNode;
 };
 
+const observeHeaderBlockSize = (header: HTMLElement | null) => {
+  const shell = header?.parentElement;
+  if (!header || !shell || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  const update = () => {
+    shell.style.setProperty(
+      "--shell-header-block-size",
+      `${header.offsetHeight}px`
+    );
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(header, { box: "border-box" });
+  update();
+  return () => {
+    observer.disconnect();
+    shell.style.removeProperty("--shell-header-block-size");
+  };
+};
+
 /** One navigation tree: native HTML owns toggling; SCSS owns every viewport. */
 export const Shell = ({
   header,
@@ -38,7 +58,7 @@ export const Shell = ({
       data-navigation={hasNavigation}
     >
       {(hasNavigation || hasHeader) && (
-        <header>
+        <header ref={hasNavigation ? observeHeaderBlockSize : undefined}>
           <div className={styles.toolbar}>
             {hasNavigation && (
               <button
