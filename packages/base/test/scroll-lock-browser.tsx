@@ -236,12 +236,19 @@ const Fixture = () => {
             )}
           </PopoverContent>
         </Popover>
-        <Select>
+        <Select
+          dir={parameters.get("direction") === "rtl" ? "rtl" : "ltr"}
+          {...(parameters.has("longSelect") && { defaultValue: "one" })}
+        >
           <SelectTrigger aria-label="Choose item">
             <SelectValue placeholder="Choose item" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="one">First choice</SelectItem>
+            <SelectItem value="one">
+              {parameters.has("longSelect")
+                ? "TranslatedChoice".repeat(16)
+                : "First choice"}
+            </SelectItem>
             <SelectItem value="two">Second choice</SelectItem>
           </SelectContent>
         </Select>

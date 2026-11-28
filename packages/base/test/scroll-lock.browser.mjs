@@ -140,6 +140,57 @@ for (const direction of ["ltr", "rtl"]) {
   });
 }
 
+for (const direction of ["ltr", "rtl"]) {
+  test(`Select wraps long labels without horizontal clipping (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      viewport: { height: 560, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${origin}/test/scroll-lock-browser.html?longSelect&direction=${direction}`
+    );
+    await page.locator("html").evaluate((html, dir) => {
+      html.dir = dir;
+    }, direction);
+    const trigger = page.getByRole("combobox", { name: "Choose item" });
+    const text = "TranslatedChoice".repeat(16);
+    await expect(trigger).toHaveText(text);
+    assert.ok(
+      await trigger.evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        return (
+          left >= 0 &&
+          right <= innerWidth &&
+          element.scrollWidth === element.clientWidth
+        );
+      })
+    );
+    await trigger.press("Enter");
+    const list = page.getByRole("listbox");
+    const selected = list.getByRole("option", { name: text });
+    await expect(selected).toBeFocused();
+    assert.ok(
+      await list.evaluate((element) => {
+        const { left, right } = element.getBoundingClientRect();
+        const option = element.querySelector('[role="option"]');
+        return (
+          left >= -1 &&
+          right <= innerWidth + 1 &&
+          option &&
+          option.scrollWidth === option.clientWidth
+        );
+      })
+    );
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      list.getByRole("option", { name: "Second choice" })
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(trigger).toHaveText("Second choice");
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test("polymorphic Button activates once on Space release", async (context) => {
   const page = await browser.newPage();
   context.after(() => page.close());
