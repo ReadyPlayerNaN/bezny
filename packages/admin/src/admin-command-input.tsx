@@ -29,7 +29,7 @@ const CommandTextField = ({
   input: NonNullable<AdminCommand["input"]>;
   formElement: HTMLFormElement | null;
 }) => {
-  const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const validate = (value: string) =>
     !input.validate || input.validate(value) || t("valueInvalid");
   if (input.type === "date") {
@@ -37,6 +37,23 @@ const CommandTextField = ({
       <DateField
         name="value"
         label={input.label}
+        autoFocus
+        dir={i18n.dir()}
+        locale={i18n.resolvedLanguage ?? i18n.language}
+        portalContainer={formElement}
+        focusCalendarOnOpen
+        labels={{
+          chooseYear: t("calendarChooseYear"),
+          clear: t("calendarClear"),
+          invalid: t("calendarInvalid"),
+          next: t("calendarNext"),
+          nextYears: t("calendarNextYears"),
+          open: t("calendarOpen"),
+          outOfRange: t("valueInvalid"),
+          previous: t("calendarPrevious"),
+          previousYears: t("calendarPreviousYears"),
+          today: t("calendarToday"),
+        }}
         rules={{ validate }}
         {...(input.minDate ? { min: input.minDate } : {})}
         {...(input.maxDate ? { max: input.maxDate } : {})}

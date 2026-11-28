@@ -42,6 +42,19 @@ const Fixture = () => {
             },
             {
               execute: () => setResult("unexpected direct execution"),
+              id: "scheduled-date",
+              input: {
+                execute: (value) => setResult(value),
+                label: "Scheduled date",
+                maxDate: "2026-06-30",
+                minDate: "2026-06-01",
+                type: "date",
+                value: "2026-06-10",
+              },
+              label: "Set schedule",
+            },
+            {
+              execute: () => setResult("unexpected direct execution"),
               id: "sorting",
               input: {
                 execute: (value) => setResult(value),

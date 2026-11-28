@@ -39,6 +39,9 @@ type CalendarInputProps = DateInputProps & {
   suppressDraftFeedback?: boolean;
 };
 const imeKeyCode = 229;
+const retainCalendarOpenerFocus = (event: Event) => event.preventDefault();
+const calendarOpenFocusHandler = (moveFocus: boolean | undefined) =>
+  moveFocus ? undefined : retainCalendarOpenerFocus;
 const readToday = (value: string, kind: CalendarKind): CalendarDate => {
   const parsed = parseCalendarValue(value, kind);
   if (!parsed) {
@@ -60,6 +63,7 @@ export const CalendarInput = ({
   weekStartsOn = 1,
   labels: overrides,
   portalContainer,
+  focusCalendarOnOpen,
   disabled = false,
   readOnly = false,
   suppressDraftFeedback,
@@ -197,7 +201,7 @@ export const CalendarInput = ({
           aria-label={labels.open}
           dir={dir}
           align="start"
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={calendarOpenFocusHandler(focusCalendarOnOpen)}
         >
           <CalendarPanel
             key={JSON.stringify([kind, value, locale, min, max, minYear])}

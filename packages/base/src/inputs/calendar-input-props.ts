@@ -31,6 +31,8 @@ export type DateInputProps = Omit<
   weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   labels?: Partial<CalendarInputLabels>;
   portalContainer?: PopoverContentProps["container"];
+  /** Move focus into the calendar when opened instead of retaining opener focus. */
+  focusCalendarOnOpen?: boolean;
 };
 export type MonthInputProps = Omit<DateInputProps, "weekStartsOn">;
 export const calendarInputLabels = (

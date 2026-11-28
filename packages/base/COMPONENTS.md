@@ -267,6 +267,8 @@ Use a visible label through `id`/`htmlFor` or an accessible name. Native input p
 
 **Form ownership:** unbound inputs emit canonical values through `onValueChange` only at commit; `onDraftChange` optionally exposes raw edits to hosts that must guard submission while a draft is uncommitted/invalid. The last committed value alone is not a complete form-validation state. Native FormData contains displayed localized text, not the canonical date—serialize the controlled value instead.
 
+By default, opening the calendar keeps focus on its trigger. Set `focusCalendarOnOpen` to move focus inside the calendar on open, for example when it is portalled inside a modal form.
+
 `DateField`/`MonthField` use the existing RHF owner (explicit `control` or FormProvider), labels, feedback and input focus refs. While editing, they keep raw text in RHF, then normalize it at valid commit; this prevents an invalid visible draft from silently submitting a previous valid ISO value. Built-in field rules reject noncanonical or out-of-range values and preserve caller validators, including name collisions. Required remains caller-owned. **RHF resolvers replace field rules:** a supplied resolver must validate ISO values and business bounds itself; it receives current raw drafts, never a hidden previous ISO value. Reset restores both the RHF value and displayed draft. Labels/help/invalid state, required focus, canonical submit, invalid-draft blocking and resolver integration are covered by tests.
 
 ## Controlled autocomplete and multi-item pickers
