@@ -1,4 +1,5 @@
 @use "./autocomplete-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 .root,
 .panel {
   @include appearance.declarations;
@@ -44,9 +45,16 @@
   &:hover:not(:disabled) {
     background: appearance.token(hover);
   }
+  &[data-active] {
+    @media (forced-colors: active) {
+      outline: appearance.token(border-width) solid Highlight;
+      outline-offset: calc(-1 * appearance.token(border-width));
+    }
+  }
   &:focus-visible {
     outline: none;
     box-shadow: appearance.token(focus-ring);
+    @include forced-colors-focus.visible;
   }
   &:disabled {
     cursor: not-allowed;

@@ -1,4 +1,5 @@
 @use "./autocomplete-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 .picker {
   @include appearance.declarations;
   margin: 0;
@@ -34,4 +35,5 @@
 .picker:focus-visible {
   outline: none;
   box-shadow: appearance.token(focus-ring);
+  @include forced-colors-focus.visible;
 }

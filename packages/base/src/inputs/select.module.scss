@@ -59,6 +59,10 @@
   outline: none;
   &[data-highlighted] {
     background: appearance.token("hover");
+    @media (forced-colors: active) {
+      outline: appearance.token("border-width") solid Highlight;
+      outline-offset: calc(-1 * appearance.token("border-width"));
+    }
   }
   &[data-disabled] {
     opacity: appearance.token("opacity-disabled");

@@ -10,6 +10,27 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 const alphaOptionName = /^Alpha /u;
 const fixture = await startComponentBrowser("autocomplete-browser");
 test.after(fixture.close);
+
+test("active suggestion has a visible outline in forced colors", async (context) => {
+  const page = await fixture.browser.newPage({ forcedColors: "active" });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const input = page.getByRole("combobox", { exact: true, name: "Company" });
+  await input.fill("a");
+  const active = page.getByRole("option", { name: "Beta" });
+  await expect(active).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(input).toHaveAttribute(
+    "aria-activedescendant",
+    await active.getAttribute("id")
+  );
+  await expect(active).toHaveCSS("outline-style", "solid");
+  await expect(page.getByRole("option", { name: alphaOptionName })).toHaveCSS(
+    "outline-style",
+    "none"
+  );
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`controlled pickers ${theme} ${direction}`, async (context) => {

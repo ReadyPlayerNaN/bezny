@@ -1,4 +1,5 @@
 @use "./toggle-appearance";
+@use "../tokens/forced-colors-focus";
 
 .toggle {
   @include toggle-appearance.declarations;
@@ -21,6 +22,7 @@
   &:focus-visible {
     outline: none;
     box-shadow: toggle-appearance.$focus-ring;
+    @include forced-colors-focus.visible;
   }
   &[aria-invalid="true"] {
     outline: toggle-appearance.$border-width solid

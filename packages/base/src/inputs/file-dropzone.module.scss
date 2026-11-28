@@ -1,4 +1,5 @@
 @use "./file-dropzone-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 .root {
   @include appearance.declarations;
   display: grid;
@@ -26,6 +27,7 @@
   overflow-wrap: anywhere;
   &:has(input:focus-visible) {
     box-shadow: appearance.token(focus-ring);
+    @include forced-colors-focus.visible;
   }
   &:has(input[aria-invalid="true"]) {
     border-color: appearance.token(danger);
