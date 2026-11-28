@@ -776,22 +776,15 @@ describe("registration-driven default pages", () => {
       screen.findByLabelText("Loading records…")
     ).resolves.toBeTruthy();
     expect(screen.getByRole("button", { name: "Search: All" })).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Refresh records" })
-        .hasAttribute("disabled")
-    ).toBeTruthy();
+    const refresh = screen.getByRole("button", { name: "Refresh records" });
+    expect(refresh.getAttribute("aria-disabled")).toBe("true");
     await act(async () => {
       gate.resolve({ items: [], total: 0 });
       await gate.promise;
     });
     await expect(screen.findByText("No records found.")).resolves.toBeTruthy();
     await waitFor(() =>
-      expect(
-        screen
-          .getByRole("button", { name: "Refresh records" })
-          .hasAttribute("disabled")
-      ).toBeFalsy()
+      expect(refresh.getAttribute("aria-disabled")).toBeNull()
     );
   });
 
