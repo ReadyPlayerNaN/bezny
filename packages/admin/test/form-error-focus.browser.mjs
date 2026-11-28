@@ -148,6 +148,23 @@ for (const theme of ["light", "dark"]) {
           await expect(title).toBeFocused();
           await expect(title).toHaveValue("Retained draft");
           await expect(title).toHaveAttribute("aria-invalid", "true");
+          const control = title.locator("..");
+          const hasErrorBorderAndFocusRing = () =>
+            control.evaluate((element) => {
+              const styles = getComputedStyle(element);
+              const probe = document.createElement("span");
+              probe.style.color = styles.getPropertyValue(
+                "--bezny-control-input-border-error"
+              );
+              element.append(probe);
+              const errorColor = getComputedStyle(probe).color;
+              probe.remove();
+              return (
+                styles.borderTopColor === errorColor &&
+                styles.boxShadow !== "none"
+              );
+            });
+          await expect.poll(hasErrorBorderAndFocusRing).toBe(true);
           const notes = page.getByRole("textbox", {
             exact: true,
             name: "Notes",

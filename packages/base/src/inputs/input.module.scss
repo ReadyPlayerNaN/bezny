@@ -25,7 +25,8 @@
   }
 }
 
-.invalid {
+.invalid,
+.invalid:focus-within {
   border-color: input-appearance.$border-error;
 }
 
