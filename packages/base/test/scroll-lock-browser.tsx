@@ -6,6 +6,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  ChoiceFilter,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -27,6 +28,8 @@ import {
   PopoverArrow,
   PopoverContent,
   PopoverTrigger,
+  RadioGroupInput,
+  RadioInput,
   Select,
   SelectContent,
   SelectItem,
@@ -65,6 +68,42 @@ const NestedMenu = ({ modal = true }: { modal?: boolean }) => (
     </ContextMenuContent>
   </ContextMenu>
 );
+const directionOptions = [
+  { label: "First option", value: "first" },
+  { label: "Second option", value: "second" },
+  { label: "Third option", value: "third" },
+];
+const DirectionFixture = () => {
+  const [choice, setChoice] = useState<string | null>("first");
+  return (
+    <>
+      <RadioGroupInput
+        aria-label="Document direction"
+        defaultValue="first"
+        loop={false}
+      >
+        <RadioInput aria-label="First option" value="first" />
+        <RadioInput aria-label="Second option" value="second" />
+      </RadioGroupInput>
+      <section id="direction-island" dir="ltr">
+        <RadioGroupInput
+          aria-label="Island direction"
+          defaultValue="first"
+          loop={false}
+        >
+          <RadioInput aria-label="First option" value="first" />
+          <RadioInput aria-label="Second option" value="second" />
+        </RadioGroupInput>
+        <ChoiceFilter
+          label="Category"
+          options={directionOptions}
+          value={choice}
+          onChange={setChoice}
+        />
+      </section>
+    </>
+  );
+};
 const Fixture = () => {
   const [selected, setSelected] = useState(false);
   const [actions, setActions] = useState(0);
@@ -187,4 +226,6 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Fixture root missing.");
 }
-createRoot(root).render(<Fixture />);
+createRoot(root).render(
+  parameters.has("radioDirection") ? <DirectionFixture /> : <Fixture />
+);

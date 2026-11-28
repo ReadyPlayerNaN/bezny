@@ -103,6 +103,49 @@ test("polymorphic Button activates once on Space release", async (context) => {
   await expect(completed).toHaveText("2");
 });
 
+test("radio keys follow HTML direction inside and outside filter portals", async (context) => {
+  const page = await browser.newPage();
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?radioDirection`);
+  await page.locator("html").evaluate((html) => {
+    html.dir = "rtl";
+  });
+  const documentGroup = page.getByRole("radiogroup", {
+    name: "Document direction",
+  });
+  const islandGroup = page.getByRole("radiogroup", {
+    name: "Island direction",
+  });
+  await expect(documentGroup).toHaveAttribute("dir", "rtl");
+  await expect(islandGroup).toHaveAttribute("dir", "ltr");
+  await documentGroup.getByRole("radio", { name: "First option" }).focus();
+  await page.keyboard.down("ArrowLeft");
+  await expect(
+    documentGroup.getByRole("radio", { name: "Second option" })
+  ).toBeChecked();
+  await page.keyboard.up("ArrowLeft");
+  await islandGroup.getByRole("radio", { name: "First option" }).focus();
+  await page.keyboard.down("ArrowRight");
+  await expect(
+    islandGroup.getByRole("radio", { name: "Second option" })
+  ).toBeChecked();
+  await page.keyboard.up("ArrowRight");
+  await page.getByRole("button", { name: /Category/u }).press("Enter");
+  const panel = page.getByRole("dialog");
+  await expect(panel).toHaveAttribute("dir", "ltr");
+  await page.locator("#direction-island").evaluate((island) => {
+    island.dir = "rtl";
+  });
+  await expect(panel).toHaveAttribute("dir", "rtl");
+  await expect(panel.getByRole("radiogroup")).toHaveAttribute("dir", "rtl");
+  await panel.getByRole("radio", { name: "First option" }).focus();
+  await page.keyboard.down("ArrowLeft");
+  await expect(
+    page.getByRole("button", { name: /Category: Second option/u })
+  ).toBeFocused();
+  await page.keyboard.up("ArrowLeft");
+});
+
 test("a short Popover scrolls long content without clipping its arrow", async (context) => {
   const page = await browser.newPage({ viewport: { height: 240, width: 320 } });
   context.after(() => page.close());

@@ -2,6 +2,7 @@ import { Root, Trigger, Content, Portal } from "@radix-ui/react-popover";
 import { useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
+import { useInheritedDirection } from "../layout/use-inherited-direction.js";
 import { FilterBadge } from "./filter-badge.js";
 
 import styles from "./filter.module.scss";
@@ -24,6 +25,7 @@ export const FilterPanel = ({
   suppressReturnFocus = false,
   children,
 }: FilterPanelProps) => {
+  const { direction, directionRef } = useInheritedDirection();
   const [open, setOpen] = useState(autoOpen);
   const [wasAutoOpen, setWasAutoOpen] = useState(autoOpen);
   if (autoOpen !== wasAutoOpen) {
@@ -35,12 +37,18 @@ export const FilterPanel = ({
   return (
     <Root open={open} onOpenChange={setOpen}>
       <Trigger asChild>
-        <FilterBadge label={label} selected={selected} disabled={disabled} />
+        <FilterBadge
+          ref={directionRef}
+          label={label}
+          selected={selected}
+          disabled={disabled}
+        />
       </Trigger>
       <Portal {...(container ? { container } : {})}>
         <Content
           className={styles.panel}
           align="start"
+          dir={direction}
           aria-label={`${label} filter`}
           onCloseAutoFocus={(event) => {
             if (suppressReturnFocus) {
