@@ -1,4 +1,5 @@
 @use "./input-appearance";
+@use "../tokens/forced-colors-focus";
 
 .control {
   @include input-appearance.declarations;
@@ -16,6 +17,7 @@
   &:focus-within {
     border-color: input-appearance.$border-focus;
     box-shadow: input-appearance.$focus-ring;
+    @include forced-colors-focus.visible;
   }
   &[data-disabled] {
     opacity: input-appearance.$opacity-disabled;
@@ -83,6 +85,7 @@
   &:focus-visible {
     outline: none;
     box-shadow: input-appearance.$focus-ring;
+    @include forced-colors-focus.visible;
   }
   &[data-state="checked"],
   &[data-state="indeterminate"] {

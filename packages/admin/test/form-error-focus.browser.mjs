@@ -12,6 +12,30 @@ const fixture = await startComponentBrowser("form-error-focus-browser", {
   spa: true,
 });
 test.after(fixture.close);
+
+test("forced colors show keyboard focus on the form and palette", async (context) => {
+  const page = await fixture.browser.newPage({ forcedColors: "active" });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents/create`);
+  const labels = await page.evaluate(() => window.formErrorFocus.labels);
+  const palette = page.getByRole("button", {
+    exact: true,
+    name: labels.palette,
+  });
+  await page.keyboard.press("Tab");
+  await expect(palette).toBeFocused();
+  await expect(palette).toHaveCSS("outline-style", "auto");
+  await page.keyboard.press("Tab");
+  const title = page.getByRole("textbox", { exact: true, name: "Title" });
+  await expect(title).toBeFocused();
+  await expect(title.locator("..")).toHaveCSS("outline-style", "auto");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  const search = page.getByRole("combobox");
+  await expect(search).toBeFocused();
+  await expect(search.locator("..")).toHaveCSS("outline-style", "auto");
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

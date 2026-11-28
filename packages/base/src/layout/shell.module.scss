@@ -1,4 +1,5 @@
 @use "./shell-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 @use "../tokens/viewports";
 
 .shell,
@@ -91,6 +92,7 @@
   &:focus-visible {
     outline: none;
     box-shadow: appearance.token("focus-ring");
+    @include forced-colors-focus.visible;
   }
 }
 .openLabel,
@@ -158,6 +160,7 @@
     &:focus-visible {
       outline: none;
       box-shadow: appearance.token("focus-ring");
+      @include forced-colors-focus.visible;
     }
   }
 }

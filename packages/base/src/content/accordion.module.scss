@@ -1,4 +1,5 @@
 @use "./accordion-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 
 .root {
   @include appearance.declarations;
@@ -52,6 +53,7 @@
   &:focus-visible {
     outline: none;
     box-shadow: appearance.token(focus-ring);
+    @include forced-colors-focus.visible;
   }
   &:disabled {
     cursor: not-allowed;

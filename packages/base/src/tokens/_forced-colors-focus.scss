@@ -1,0 +1,6 @@
+// Native system focus outline remains visible when forced colors remove shadows.
+@mixin visible {
+  @media (forced-colors: active) {
+    outline: auto;
+  }
+}
