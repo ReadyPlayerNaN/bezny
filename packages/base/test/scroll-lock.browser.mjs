@@ -341,7 +341,9 @@ for (const [direction, boundary] of [
     const trigger = page.getByRole("button", { name: "Open dropdown" });
     await trigger.press("Enter");
     const subTrigger = page.getByRole("menuitem", { name: "More actions" });
-    await subTrigger.press(direction === "ltr" ? "ArrowRight" : "ArrowLeft");
+    await page.keyboard.press("End");
+    await expect(subTrigger).toBeFocused();
+    await page.keyboard.press(direction === "ltr" ? "ArrowRight" : "ArrowLeft");
     const submenu = page.getByRole("menu", { name: "More actions" });
     const action = submenu.getByRole("menuitem", {
       name: "Apply additional changes",
