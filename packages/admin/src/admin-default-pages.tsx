@@ -62,20 +62,53 @@ const SaveStatus = ({ saving }: { saving: boolean }) => {
   return <output>{saving ? t("defaults.saving") : ""}</output>;
 };
 
-const CommandButton = ({ command }: { command: AdminCommand }) => {
+const CommandButton = ({
+  command,
+  focusDestination = false,
+}: {
+  command: AdminCommand;
+  focusDestination?: boolean;
+}) => {
   const { t } = useTranslation("beznyAdmin");
   const [failed, setFailed] = useState(false);
   return (
     <>
       <Button
         variant={command.destructive ? "critical" : "secondary"}
-        onClick={async () => {
+        onClick={async (event) => {
+          const button = event.currentTarget;
+          const document = button.ownerDocument;
+          const main =
+            focusDestination && document.activeElement === button
+              ? button.closest("main")
+              : null;
+          if (main) {
+            if (!main.hasAttribute("tabindex")) {
+              main.tabIndex = -1;
+            }
+            main.focus({ preventScroll: true });
+          }
           setFailed(false);
           try {
             await command.execute();
           } catch {
             setFailed(true);
           }
+          document.defaultView?.requestAnimationFrame(() => {
+            if (!main?.isConnected || document.activeElement !== main) {
+              return;
+            }
+            const destination = button.isConnected
+              ? button
+              : (main.querySelector("h1") ?? main);
+            if (
+              !destination.hasAttribute("tabindex") &&
+              destination !== button
+            ) {
+              destination.tabIndex = -1;
+            }
+            destination.focus();
+          });
         }}
       >
         {command.label}
@@ -90,7 +123,7 @@ export const AdminDefaultUnavailablePage = () => {
   return (
     <AdminPage
       heading={t("unavailable")}
-      actions={<CommandButton command={list} />}
+      actions={<CommandButton command={list} focusDestination />}
     />
   );
 };

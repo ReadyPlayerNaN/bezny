@@ -967,7 +967,14 @@ describe("registration-driven default pages", () => {
     await expect(
       screen.findByRole("heading", { name: "Entity unavailable." })
     ).resolves.toBeTruthy();
-    expect(screen.getByRole("button", { name: "List articles" })).toBeTruthy();
+    const list = screen.getByRole("button", { name: "List articles" });
+    list.focus();
+    await userEvent.setup().keyboard("{Enter}");
+    const heading = await screen.findByRole("heading", {
+      level: 1,
+      name: "Articles",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
   it("preserves registered deletion overrides without duplicate commands", () => {
