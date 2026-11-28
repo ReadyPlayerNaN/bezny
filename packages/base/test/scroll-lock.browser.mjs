@@ -162,6 +162,60 @@ for (const forcedColors of ["none", "active"]) {
 }
 
 for (const forcedColors of ["none", "active"]) {
+  for (const [
+    name,
+    triggerRole,
+    triggerName,
+    key,
+    panelRole,
+    itemRole,
+    itemName,
+  ] of [
+    [
+      "context",
+      "button",
+      "Context actions",
+      "Shift+F10",
+      "menu",
+      "menuitem",
+      "Second action",
+    ],
+    [
+      "select",
+      "combobox",
+      "Office",
+      "Space",
+      "listbox",
+      "option",
+      "Second office",
+    ],
+  ]) {
+    test(`${name} separator remains visible in ${forcedColors} forced colors`, async (context) => {
+      const page = await browser.newPage({ forcedColors });
+      context.after(() => page.close());
+      await page.goto(
+        `${origin}/test/scroll-lock-browser.html?groupSeparators`
+      );
+      await page.getByRole(triggerRole, { name: triggerName }).press(key);
+      const separator = page.getByTestId(`${name}-separator`);
+      await expect(separator).toHaveCSS("border-block-start-style", "solid");
+      await expect(separator).toHaveCSS("border-block-start-width", "1px");
+      const paint = await separator.evaluate(
+        (element, role) => ({
+          background: getComputedStyle(element.closest(`[role="${role}"]`))
+            .backgroundColor,
+          border: getComputedStyle(element).borderBlockStartColor,
+        }),
+        panelRole
+      );
+      assert.notEqual(paint.border, paint.background);
+      await page.keyboard.press("ArrowDown");
+      await expect(page.getByRole(itemRole, { name: itemName })).toBeFocused();
+    });
+  }
+}
+
+for (const forcedColors of ["none", "active"]) {
   test(`icon button keeps a pressed cue in ${forcedColors} forced colors`, async (context) => {
     const page = await browser.newPage({
       forcedColors,

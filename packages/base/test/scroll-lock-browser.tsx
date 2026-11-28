@@ -10,6 +10,7 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
@@ -37,7 +38,10 @@ import {
   RadioInput,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
   SelectableRow,
@@ -315,6 +319,36 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Fixture root missing.");
 }
+const SeparatorFixture = () => (
+  <>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <button type="button">Context actions</button>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem>First action</ContextMenuItem>
+        <ContextMenuSeparator data-testid="context-separator" />
+        <ContextMenuItem>Second action</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+    <Select defaultValue="first">
+      <SelectTrigger aria-label="Office">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper">
+        <SelectGroup>
+          <SelectLabel>North</SelectLabel>
+          <SelectItem value="first">First office</SelectItem>
+        </SelectGroup>
+        <SelectSeparator data-testid="select-separator" />
+        <SelectGroup>
+          <SelectLabel>South</SelectLabel>
+          <SelectItem value="second">Second office</SelectItem>
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  </>
+);
 const IconPressedFixture = () => {
   const [pressed, setPressed] = useState(false);
   return (
@@ -328,6 +362,7 @@ const IconPressedFixture = () => {
 };
 const fixtures = [
   ["iconPressed", IconPressedFixture],
+  ["groupSeparators", SeparatorFixture],
   ["contextTheme", ThemedContextMenuFixture],
   ["nestedDialogs", NestedDialogFixture],
   ["radioDirection", DirectionFixture],

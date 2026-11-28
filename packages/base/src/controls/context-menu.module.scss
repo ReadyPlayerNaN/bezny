@@ -62,8 +62,11 @@
   color: appearance.token("muted");
 }
 .separator {
-  height: appearance.token("border-width");
-  background: appearance.token("border");
+  border-block-start: appearance.token("border-width") solid
+    appearance.token("border");
+  @media (forced-colors: active) {
+    border-block-start-color: CanvasText;
+  }
 }
 .icon {
   flex: none;
