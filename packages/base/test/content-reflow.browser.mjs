@@ -10,6 +10,7 @@ import {
   CardTitle,
   EntityCard,
   Heading,
+  LoginScreen,
 } from "@bezny/base";
 import { chromium, expect } from "@playwright/test";
 import { createElement } from "react";
@@ -49,7 +50,43 @@ const content = renderToStaticMarkup(
   )
 );
 
+const loginMarkup = renderToStaticMarkup(
+  createElement(LoginScreen, {
+    description: longLabel,
+    labels: {
+      email: longLabel,
+      submit: "Mit dem vorhandenen Benutzerkonto und Passwort anmelden",
+    },
+    onLogin: () => {},
+    socialProviders: [{ id: "provider", label: longLabel, onLogin: () => {} }],
+  })
+);
+
 for (const direction of ["ltr", "rtl"]) {
+  test(`login actions and descriptions wrap at 320 CSS px (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    await page.setContent(
+      `<html dir="${direction}"><style>${css}</style>${loginMarkup}</html>`
+    );
+    const form = page.getByRole("form");
+    assert.equal(
+      await form.evaluate(
+        (element) =>
+          element.scrollWidth === element.clientWidth &&
+          document.documentElement.scrollWidth === innerWidth
+      ),
+      true
+    );
+    const provider = page.getByRole("button", { exact: true, name: longLabel });
+    await provider.focus();
+    await expect(provider).toBeFocused();
+  });
   test(`long headings, badges and cards stay within the viewport (${direction})`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
