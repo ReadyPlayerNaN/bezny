@@ -103,7 +103,11 @@ for (const direction of ["ltr", "rtl"]) {
       createElement(
         "main",
         null,
-        createElement(EntityRowList, { rows: [row], variant: "small" }),
+        createElement(EntityRowList, {
+          rows: [row],
+          selectable: true,
+          variant: "small",
+        }),
         createElement(EntityRowList, { rows: [row] })
       )
     );
@@ -123,6 +127,9 @@ for (const direction of ["ltr", "rtl"]) {
       page.getByRole("link", { exact: true, name: longLabel })
     ).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Review" })).toHaveCount(2);
+    const checkbox = page.getByRole("checkbox");
+    await expect(checkbox).toHaveCSS("opacity", "1");
+    await expect(checkbox).not.toBeFocused();
   });
   test(`long filter summaries remain fully readable (${direction})`, async (context) => {
     const browser = await chromium.launch({

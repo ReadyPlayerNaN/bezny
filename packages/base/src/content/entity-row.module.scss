@@ -37,19 +37,6 @@
     @include forced-colors-focus.visible;
   }
 }
-.row [data-selection-control] {
-  opacity: 0;
-}
-.row:hover [data-selection-control],
-.row:focus-within [data-selection-control],
-.row[data-selected="true"] [data-selection-control] {
-  opacity: 1;
-}
-@media (hover: none) {
-  .row [data-selection-control] {
-    opacity: 1;
-  }
-}
 .selection {
   display: flex;
   align-items: center;
