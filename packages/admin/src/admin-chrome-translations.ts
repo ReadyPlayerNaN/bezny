@@ -32,6 +32,7 @@ export const adminChromeTranslations = {
     searchError: "تعذر البحث.",
     searchLoading: "جارٍ البحث…",
     searchRetry: "إعادة محاولة {{source}}",
+    searchRetryAction: "إعادة محاولة",
     valueInvalid: "أدخل قيمة صالحة ضمن الحدود المسموحة.",
   },
   cs: {
@@ -67,6 +68,7 @@ export const adminChromeTranslations = {
     searchError: "Vyhledávání se nezdařilo.",
     searchLoading: "Vyhledávání…",
     searchRetry: "Zkusit znovu: {{source}}",
+    searchRetryAction: "Zkusit znovu",
     valueInvalid: "Zadejte platnou hodnotu v povolených mezích.",
   },
   en: {
@@ -102,6 +104,7 @@ export const adminChromeTranslations = {
     searchError: "Search failed.",
     searchLoading: "Searching…",
     searchRetry: "Retry {{source}}",
+    searchRetryAction: "Retry",
     valueInvalid: "Enter a valid value within the allowed bounds.",
   },
 };

@@ -92,6 +92,9 @@ const Root = () => (
   </AdminLayout>
 );
 const remoteAttempts: string[] = [];
+const sourceLabel = parameters.has("longSource")
+  ? `Directory${"LongSource".repeat(95)}`
+  : "Directory";
 const application = createAdminApplication({
   Root,
   entities: [entity],
@@ -99,7 +102,7 @@ const application = createAdminApplication({
   searchSources: [
     {
       id: "directory",
-      label: "Directory",
+      label: sourceLabel,
       search: ({ query, signal }) => {
         signal.throwIfAborted();
         remoteAttempts.push(query);
@@ -145,8 +148,9 @@ Object.assign(window, {
       done: translations.t("beznyAdmin:chrome.done"),
       palette: translations.t("beznyAdmin:chrome.palette"),
       remoteRetry: translations.t("beznyAdmin:chrome.searchRetry", {
-        source: "Directory",
+        source: sourceLabel,
       }),
+      remoteRetryAction: translations.t("beznyAdmin:chrome.searchRetryAction"),
       retry: translations.t("beznyAdmin:retry"),
       save: translations.t("beznyAdmin:defaults.save"),
       search: translations.t("beznyAdmin:chrome.searchCommands"),

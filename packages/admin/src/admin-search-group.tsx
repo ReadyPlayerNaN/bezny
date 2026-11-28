@@ -129,6 +129,7 @@ export const AdminSearchGroup = ({
           <p role="alert">{t("searchError")}</p>
           <Button
             variant="secondary"
+            aria-label={t("searchRetry", { source: source.label })}
             onKeyDown={(event) => {
               // Portals still bubble to cmdk in React. Let the button own Enter.
               if (event.key === "Enter") {
@@ -145,7 +146,7 @@ export const AdminSearchGroup = ({
               setAttempt((value) => value + 1);
             }}
           >
-            {t("searchRetry", { source: source.label })}
+            {t("searchRetryAction")}
           </Button>
         </>
       ) : (

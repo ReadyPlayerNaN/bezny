@@ -17,12 +17,13 @@ for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`remote retry keeps keyboard workflow ${theme} ${direction}`, async (context) => {
       const page = await fixture.browser.newPage({
+        forcedColors: theme === "dark" ? "active" : "none",
         reducedMotion: "reduce",
         viewport: { height: 320, width: 390 },
       });
       context.after(() => page.close());
       await page.goto(
-        `${new URL(fixture.url).origin}/documents?theme=${theme}&language=${direction === "rtl" ? "ar" : "en"}`
+        `${new URL(fixture.url).origin}/documents?theme=${theme}&language=${direction === "rtl" ? "ar" : "en"}&longSource`
       );
       await expect(page.getByText("Alpha", { exact: true })).toBeVisible();
       const labels = await page.evaluate(() => window.capabilities.labels);
@@ -46,6 +47,20 @@ for (const theme of ["light", "dark"]) {
       await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await expect(retry).toBeFocused();
+      await expect(retry).toHaveText(labels.remoteRetryAction);
+      assert.ok(
+        await retry.evaluate((button) => {
+          const feedback = button.closest("section").parentElement;
+          const bounds = feedback.getBoundingClientRect();
+          const rect = button.getBoundingClientRect();
+          return (
+            rect.left >= bounds.left &&
+            rect.right <= bounds.right &&
+            rect.top >= bounds.top &&
+            rect.bottom <= bounds.bottom
+          );
+        })
+      );
       await page.keyboard.press("Enter");
       await expect(input).toBeFocused();
       await expect(retry).toBeVisible();
