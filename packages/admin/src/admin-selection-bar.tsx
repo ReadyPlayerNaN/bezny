@@ -37,8 +37,10 @@ export const AdminSelectionBar = () => {
     setFailed(false);
     try {
       await command.execute();
+      return true;
     } catch {
       setFailed(true);
+      return false;
     }
   };
   if (selectedIds.length === 0 || !clear) {
@@ -100,12 +102,20 @@ export const AdminSelectionBar = () => {
         variant="secondary"
         icon={X}
         aria-label={clear.label}
-        onClick={async () => {
-          const row = container?.querySelector<HTMLElement>(
-            "[data-selection-id]"
-          );
-          await execute(clear);
-          row?.focus();
+        onClick={async ({ currentTarget: button }) => {
+          const scope = button.closest("main") ?? container;
+          const selected = new Set(selectedIds);
+          const row = [
+            ...(scope?.querySelectorAll<HTMLElement>("[data-selection-id]") ??
+              []),
+          ].find(({ dataset }) => selected.has(dataset.selectionId ?? ""));
+          if (!(await execute(clear))) {
+            return;
+          }
+          const { activeElement, body } = button.ownerDocument;
+          if (activeElement === button || activeElement === body) {
+            row?.focus();
+          }
         }}
       />
       {failed && <span role="alert">{t("error")}</span>}

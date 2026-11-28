@@ -83,8 +83,13 @@ const entity = defineAdminEntity({
   adapter: {
     create: mutate,
     get: () => Promise.resolve({ id: "1", label: "Document" }),
-    list: () =>
-      Promise.resolve({ items: [{ id: "1", label: "Document" }], total: 1 }),
+    list: () => {
+      const items = [{ id: "1", label: "Document" }];
+      if (parameters.has("clearSelectionFocus")) {
+        items.push({ id: "2", label: "Second document" });
+      }
+      return Promise.resolve({ items, total: items.length });
+    },
     update: mutate,
     ...(parameters.has("deleteRetry") && { remove }),
   },

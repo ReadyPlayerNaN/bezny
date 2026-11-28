@@ -251,6 +251,32 @@ test("a tall selection bar does not cover keyboard targets at 320px", async (con
   );
 });
 
+test("clearing a selection returns keyboard focus to a previously selected row", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 700, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents?clearSelectionFocus`
+  );
+  await page
+    .getByRole("checkbox", { exact: true, name: "Select Second document" })
+    .press("Space");
+  const bar = page.getByRole("group", {
+    exact: true,
+    name: "Selected records",
+  });
+  await bar.getByRole("button", { name: "Clear selection" }).press("Enter");
+  await expect(bar).toHaveCount(0);
+  await assertUnobscured(
+    page.getByRole("group", { exact: true, name: "Item 2" })
+  );
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("checkbox", { exact: true, name: "Select Second document" })
+  ).toBeFocused();
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {
