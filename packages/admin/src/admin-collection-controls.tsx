@@ -160,9 +160,14 @@ const visiblePageNumbers = (page: number, pageCount: number | null) => {
   return [...pages].toSorted((first, second) => first - second);
 };
 export const AdminCollectionPagination = () => {
-  const { paginationCommands, query, pageCount, total } =
-    useAdminListControls();
-  const { entity } = useAdminEntityContext();
+  const controls = useAdminListControls();
+  const { paginationCommands } = controls;
+  const { entity, data } = useAdminEntityContext();
+  const retained = data?.retainedPage;
+  const query = retained?.query ?? controls.query;
+  const total = retained?.total ?? controls.total;
+  const pageCount =
+    total === null ? null : Math.max(1, Math.ceil(total / query.pageSize));
   const bindings = useAdminRouteBindings();
   const { t, i18n } = useTranslation("beznyAdmin");
   const { execute, failed } = useCollectionExecution();
@@ -200,7 +205,7 @@ export const AdminCollectionPagination = () => {
           variant="secondary"
           icon={isRtl ? ChevronRight : ChevronLeft}
           aria-label={t("previous")}
-          disabled={!previous}
+          disabled={Boolean(retained) || !previous}
           onClick={() => {
             if (previous) {
               void execute(previous);
@@ -233,7 +238,7 @@ export const AdminCollectionPagination = () => {
           variant="secondary"
           icon={isRtl ? ChevronLeft : ChevronRight}
           aria-label={t("next")}
-          disabled={!next}
+          disabled={Boolean(retained) || !next}
           onClick={() => {
             if (next) {
               void execute(next);
@@ -245,6 +250,7 @@ export const AdminCollectionPagination = () => {
         <div className={styles.pageSize}>
           <label htmlFor={pageSizeId}>{size.input.label}</label>
           <Select
+            disabled={Boolean(retained)}
             value={String(query.pageSize)}
             onValueChange={(value) => {
               void execute(size, value);

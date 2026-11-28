@@ -13,6 +13,57 @@ const fixture = await startComponentBrowser("capabilities-browser", {
   spa: true,
 });
 test.after(fixture.close);
+
+test("pagination retains the committed page through failure, retry and superseding requests", async (context) => {
+  const page = await fixture.browser.newPage();
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents?holdPages`);
+  const alpha = page.getByText("Alpha", { exact: true });
+  const bravo = page.getByText("Bravo", { exact: true });
+  const charlie = page.getByText("Charlie", { exact: true });
+  const pageLink = (number) =>
+    page.getByRole("link", { exact: true, name: `Page ${number}` });
+  const isPending = (number) =>
+    page.evaluate((value) => window.paginationProbe.pending(value), number);
+  const finish = (number, succeeds) =>
+    page.evaluate(
+      ([value, ok]) => window.paginationProbe.finish(value, ok),
+      [number, succeeds]
+    );
+  await expect(alpha).toBeVisible();
+  await pageLink(2).press("Enter");
+  await expect.poll(() => isPending(2)).toBe(true);
+  await expect(alpha).toBeVisible();
+  await expect(pageLink(1)).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Loading page 2…")).toBeVisible();
+  await finish(2, false);
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(alpha).toBeVisible();
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Retry" })
+    .press("Enter");
+  await expect.poll(() => isPending(2)).toBe(true);
+  await pageLink(3).press("Enter");
+  await expect.poll(() => isPending(3)).toBe(true);
+  await finish(2, true);
+  await expect(alpha).toBeVisible();
+  await expect(bravo).toHaveCount(0);
+  await finish(3, true);
+  await expect(charlie).toBeVisible();
+  await expect(alpha).toHaveCount(0);
+  await expect(pageLink(3)).toHaveAttribute("aria-current", "page");
+  await page.goBack();
+  await expect.poll(() => isPending(2)).toBe(true);
+  await expect(charlie).toBeVisible();
+  await expect(pageLink(3)).toHaveAttribute("aria-current", "page");
+  await finish(2, true);
+  await expect(bravo).toBeVisible();
+  await expect(pageLink(2)).toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(charlie).toBeVisible();
+  await expect(pageLink(3)).toHaveAttribute("aria-current", "page");
+});
 for (const width of [320, 1440]) {
   test(`default form has a readable measure and stacked Select at ${width}px`, async (context) => {
     const page = await fixture.browser.newPage({

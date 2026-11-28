@@ -56,6 +56,8 @@ export interface AdminDataSnapshot {
   total: number;
   error: string | null;
   query: AdminListQuery;
+  /** Last accepted page while another page of the same collection is requested. */
+  retainedPage?: AdminDataSnapshot;
 }
 export const defaultAdminListQuery: AdminListQuery = {
   filters: {},
@@ -100,6 +102,28 @@ export const adminDataRequestKey = (request: AdminDataRequest) =>
       first.localeCompare(second)
     ),
   ]);
+
+const sameCollection = (first: AdminDataRequest, second: AdminDataRequest) =>
+  first.view === "list" &&
+  second.view === "list" &&
+  adminDataRequestKey({ ...first, query: { ...first.query, page: 1 } }) ===
+    adminDataRequestKey({ ...second, query: { ...second.query, page: 1 } });
+
+const previousCollectionPage = (
+  active: AdminDataRequest | null,
+  request: AdminDataRequest | null,
+  current: AdminDataSnapshot
+) => {
+  if (!active || !request || !sameCollection(active, request)) {
+    return;
+  }
+  return (
+    current.retainedPage ??
+    (current.status === "ready" && current.query.page !== request.query.page
+      ? current
+      : undefined)
+  );
+};
 
 /** Race cancellation even for an adapter that forgets to honor its signal. */
 const abortable = async <T>(
@@ -306,7 +330,8 @@ export const createAdminDataSession = (
     entity: AdminEntity,
     request: AdminDataRequest,
     key: string,
-    background: boolean
+    background: boolean,
+    retainedPage: AdminDataSnapshot | undefined
   ) => {
     const { query } = request;
     realtime.reading();
@@ -318,6 +343,7 @@ export const createAdminDataSession = (
         key,
         query,
         status: "loading",
+        ...(retainedPage && { retainedPage }),
       });
     }
     const requestGeneration = generation;
@@ -362,6 +388,7 @@ export const createAdminDataSession = (
         key,
         query,
         status: "error",
+        ...(retainedPage && { retainedPage }),
       });
     } finally {
       if (controller === pending) {
@@ -391,6 +418,11 @@ export const createAdminDataSession = (
     if (!force && active && key === adminDataRequestKey(active)) {
       return;
     }
+    const retainedPage = previousCollectionPage(
+      active,
+      request,
+      store.get(snapshotAtom)
+    );
     cancelRead();
     if (active && adminDataRequestKey(active) !== key) {
       store.set(adminSelectionAtom, null);
@@ -436,7 +468,7 @@ export const createAdminDataSession = (
       return;
     }
     cache.delete(key);
-    await fetchSnapshot(entity, request, key, background);
+    await fetchSnapshot(entity, request, key, background, retainedPage);
   };
   const activate = async (request: AdminDataRequest | null, force = false) => {
     await activateRequest(request, force, false);

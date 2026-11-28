@@ -354,7 +354,14 @@ export const createAdminRuntime = ({
           once: true,
         });
         try {
-          await select(next);
+          const read = select(next);
+          // A page-only navigation already has a usable collection on screen.
+          // Commit the route without activating its pending boundary; the
+          // session still owns cancellation and the eventual atomic row swap.
+          if (store.get(session.snapshotAtom).retainedPage) {
+            return;
+          }
+          await read;
           // A response can clamp a now-empty last page and start another read.
           // Do not finish the loader until the current navigation has settled.
           let observed: Promise<void>;

@@ -25,6 +25,13 @@ const writes: unknown[] = [];
 let fail = true;
 let failure = false;
 const records = [{ email: "alpha@example.test", id: "1", label: "Alpha" }];
+const paginated = parameters.has("holdPages");
+const pendingPages = new Map<number, (succeeds: boolean) => void>();
+const pageRecords = [
+  ...records,
+  { email: "bravo@example.test", id: "2", label: "Bravo" },
+  { email: "charlie@example.test", id: "3", label: "Charlie" },
+];
 const entity = defineAdminEntity({
   actions: [
     {
@@ -54,10 +61,31 @@ const entity = defineAdminEntity({
         label: "Created",
       });
     },
-    list: () =>
-      failure
-        ? Promise.reject(new Error("private failure"))
-        : Promise.resolve({ items: records, total: records.length }),
+    list: ({ page }) => {
+      if (!paginated) {
+        return failure
+          ? Promise.reject(new Error("private failure"))
+          : Promise.resolve({ items: records, total: records.length });
+      }
+      const result = {
+        items: pageRecords.slice(page - 1, page),
+        total: pageRecords.length,
+      };
+      if (page === 1) {
+        return Promise.resolve(result);
+      }
+      const { promise, resolve, reject } =
+        Promise.withResolvers<typeof result>();
+      pendingPages.set(page, (succeeds) => {
+        pendingPages.delete(page);
+        if (succeeds) {
+          resolve(result);
+        } else {
+          reject(new Error("private pagination failure"));
+        }
+      });
+      return promise;
+    },
   },
   filters: [
     { before: "until", key: "from", label: "From", type: "date" },
@@ -91,6 +119,7 @@ const entity = defineAdminEntity({
   },
   key: "documents",
   label: "Documents",
+  ...(paginated && { pageSize: 1 }),
   parseValues: (value: unknown) => value,
   reference: (record: { id: string; label: string; email: string }) => record,
   singularLabel: "Document",
@@ -174,6 +203,11 @@ Object.assign(window, {
     },
     remoteAttempts,
     writes,
+  },
+  paginationProbe: {
+    finish: (page: number, succeeds: boolean) =>
+      pendingPages.get(page)?.(succeeds),
+    pending: (page: number) => pendingPages.has(page),
   },
 });
 window.addEventListener(

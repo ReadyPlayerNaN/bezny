@@ -129,7 +129,14 @@ export const AdminDefaultUnavailablePage = () => {
 };
 
 export const AdminDefaultListPage = () => {
-  const { entity, data, kind, selectedIds } = useAdminEntityContext();
+  const {
+    entity,
+    data: requestData,
+    kind,
+    selectedIds,
+  } = useAdminEntityContext();
+  const retained = requestData?.retainedPage;
+  const data = retained ?? requestData;
   const bindings = useAdminRouteBindings();
   const commands = useAdminEntityCommands();
   const store = useStore();
@@ -154,71 +161,83 @@ export const AdminDefaultListPage = () => {
     >
       <AdminCollectionFilters />
       <AdminCollectionSorting />
-      {kind === "loading" && <AdminDefaultLoadingPage collection />}
+      {kind === "loading" && !retained && (
+        <AdminDefaultLoadingPage collection />
+      )}
+      {retained && kind === "loading" && (
+        <output>
+          {t("defaults.loadingPage", { page: requestData?.query.page })}
+        </output>
+      )}
       {kind === "error" && <AdminDefaultErrorPage />}
       <AdminSelectionBar />
-      {data?.status === "ready" &&
-        (data.items.length === 0 ? (
-          <p>{t("defaults.empty", { defaultValue: "No records found." })}</p>
-        ) : (
-          <EntityRowList
-            selectable
-            selectedIds={selectedIds}
-            onSelectedIdsChange={(ids) =>
-              store.set(adminSelectionAtom, { entity: entity.key, ids })
-            }
-            groupLabel={(row) => t("defaults.item", { id: row.id })}
-            menuLabel={(row) =>
-              t("defaults.actions", {
-                record:
-                  data.items.find((item) => item.id === row.id)?.label ??
-                  row.id,
-              })
-            }
-            selectLabel={(row) => commands.forSelection(row.id).label}
-            selectionActions={commands.selectionCommands.map((command) => ({
-              key: command.id,
-              label: command.menuLabel ?? command.label,
-              onSelect: command.execute,
-              tone: command.destructive ? "critical" : "secondary",
-            }))}
-            rows={data.items.map((record) => ({
-              actions: commands.forRecord(record.id).map((command) => ({
-                bulkable: false,
+      <div
+        aria-busy={kind === "loading" || undefined}
+        inert={Boolean(retained)}
+      >
+        {data?.status === "ready" &&
+          (data.items.length === 0 ? (
+            <p>{t("defaults.empty", { defaultValue: "No records found." })}</p>
+          ) : (
+            <EntityRowList
+              selectable
+              selectedIds={selectedIds}
+              onSelectedIdsChange={(ids) =>
+                store.set(adminSelectionAtom, { entity: entity.key, ids })
+              }
+              groupLabel={(row) => t("defaults.item", { id: row.id })}
+              menuLabel={(row) =>
+                t("defaults.actions", {
+                  record:
+                    data.items.find((item) => item.id === row.id)?.label ??
+                    row.id,
+                })
+              }
+              selectLabel={(row) => commands.forSelection(row.id).label}
+              selectionActions={commands.selectionCommands.map((command) => ({
                 key: command.id,
                 label: command.menuLabel ?? command.label,
                 onSelect: command.execute,
                 tone: command.destructive ? "critical" : "secondary",
-              })),
-              description: entity.columns?.length ? (
-                <dl className={collectionStyles.recordSummary}>
-                  {entity.columns.map((column) => (
-                    <div key={column.key}>
-                      <dt>
-                        {t(column.labelKey ?? column.label, {
-                          defaultValue: column.label,
-                        })}
-                        :
-                      </dt>
-                      <dd>{column.render(record.data, "list")}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : undefined,
-              id: record.id,
-              title: entity.screens.detail ? (
-                <Link
-                  to={bindings.detail.path}
-                  params={{ entity: entity.key, recordId: record.id }}
-                >
-                  {record.label}
-                </Link>
-              ) : (
-                record.label
-              ),
-            }))}
-          />
-        ))}
+              }))}
+              rows={data.items.map((record) => ({
+                actions: commands.forRecord(record.id).map((command) => ({
+                  bulkable: false,
+                  key: command.id,
+                  label: command.menuLabel ?? command.label,
+                  onSelect: command.execute,
+                  tone: command.destructive ? "critical" : "secondary",
+                })),
+                description: entity.columns?.length ? (
+                  <dl className={collectionStyles.recordSummary}>
+                    {entity.columns.map((column) => (
+                      <div key={column.key}>
+                        <dt>
+                          {t(column.labelKey ?? column.label, {
+                            defaultValue: column.label,
+                          })}
+                          :
+                        </dt>
+                        <dd>{column.render(record.data, "list")}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : undefined,
+                id: record.id,
+                title: entity.screens.detail ? (
+                  <Link
+                    to={bindings.detail.path}
+                    params={{ entity: entity.key, recordId: record.id }}
+                  >
+                    {record.label}
+                  </Link>
+                ) : (
+                  record.label
+                ),
+              }))}
+            />
+          ))}
+      </div>
       <AdminCollectionPagination />
     </AdminPage>
   );
