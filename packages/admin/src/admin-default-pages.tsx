@@ -202,7 +202,7 @@ export const AdminDefaultDetailPage = () => {
         />
       }
     >
-      <dl>
+      <dl className={collectionStyles.recordDetails}>
         {entity.columns
           ? entity.columns.map((column) => (
               <div key={column.key}>

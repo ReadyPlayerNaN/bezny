@@ -43,6 +43,16 @@ describe("admin collection styling", () => {
     expect(css).toMatch(/\.pageSize label \{[^}]*overflow-wrap: anywhere;/u);
   });
 
+  it("contains long detail metadata and removes the default value indent", () => {
+    const { css } = compile(path.resolve("src/admin-collection.module.scss"));
+    expect(css).toMatch(
+      /\.recordDetails \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/u
+    );
+    expect(css).toMatch(
+      /\.recordDetails dd \{[^}]*margin: 0;[^}]*margin-block-start:/u
+    );
+  });
+
   it("distinguishes the current page without relying on hover color", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(

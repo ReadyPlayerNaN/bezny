@@ -29,6 +29,24 @@
   }
 }
 
+.recordDetails {
+  @include appearance.declarations;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: appearance.token("padding");
+  margin: 0;
+  margin-block-start: appearance.token("padding");
+  overflow-wrap: anywhere;
+  dt {
+    color: appearance.token("muted");
+  }
+  dd {
+    margin: 0;
+    margin-block-start: appearance.token("compact");
+    color: appearance.token("text");
+  }
+}
+
 .choiceEditor {
   @include appearance.declarations;
   display: grid;
