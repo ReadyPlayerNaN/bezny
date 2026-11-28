@@ -2,6 +2,7 @@
 export const editorialTranslations = {
   ar: {
     editorial: {
+      active: "نشط",
       assignment: {
         contributorId: "المساهم",
         relatedPageId: "الصفحة المرتبطة",
@@ -12,9 +13,11 @@ export const editorialTranslations = {
       closeNavigation: "إغلاق قائمة الكيانات",
       contentLanguage: "لغة المحتوى",
       context: "السياق: {{label}}",
+      contributorRole: "الدور التحريري",
       created: "تم إنشاء {{entity}}.",
       currentContext: "السياق الحالي",
       deleted: "تم حذف {{count}} من {{entity}}.",
+      deskDescription: "وصف القسم",
       draft: "مسودة",
       entities: {
         articles: { plural: "المقالات", singular: "مقالة" },
@@ -22,6 +25,7 @@ export const editorialTranslations = {
         pages: { plural: "الصفحات", singular: "صفحة" },
         sections: { plural: "الأقسام", singular: "قسم" },
       },
+      inactive: "غير نشط",
       keyboardNavigation: "التنقل بلوحة المفاتيح (F)",
       navigation: "الكيانات",
       noAssignedArticles: "لا توجد مقالات مرتبطة بعد.",
@@ -41,6 +45,7 @@ export const editorialTranslations = {
   },
   cs: {
     editorial: {
+      active: "Aktivní",
       assignment: {
         contributorId: "Přispěvatel",
         relatedPageId: "Související stránka",
@@ -51,9 +56,11 @@ export const editorialTranslations = {
       closeNavigation: "Zavřít seznam entit",
       contentLanguage: "Jazyk obsahu",
       context: "Kontext: {{label}}",
+      contributorRole: "Redakční role",
       created: "Vytvořeno: {{entity}}.",
       currentContext: "Aktuální kontext",
       deleted: "Smazáno: {{count}} {{entity}}.",
+      deskDescription: "Popis rubriky",
       draft: "Koncept",
       entities: {
         articles: { plural: "Články", singular: "Článek" },
@@ -61,6 +68,7 @@ export const editorialTranslations = {
         pages: { plural: "Stránky", singular: "Stránka" },
         sections: { plural: "Rubriky", singular: "Rubrika" },
       },
+      inactive: "Neaktivní",
       keyboardNavigation: "Navigace klávesnicí (F)",
       navigation: "Entity",
       noAssignedArticles: "Zatím nejsou přiřazeny žádné články.",
@@ -80,6 +88,7 @@ export const editorialTranslations = {
   },
   en: {
     editorial: {
+      active: "Active",
       assignment: {
         contributorId: "Contributor",
         relatedPageId: "Related page",
@@ -90,9 +99,11 @@ export const editorialTranslations = {
       closeNavigation: "Close entities",
       contentLanguage: "Content language",
       context: "Context: {{label}}",
+      contributorRole: "Editorial role",
       created: "{{entity}} created.",
       currentContext: "Current context",
       deleted: "{{count}} {{entity}} deleted.",
+      deskDescription: "Desk description",
       draft: "Draft",
       entities: {
         articles: { plural: "Articles", singular: "Article" },
@@ -100,6 +111,7 @@ export const editorialTranslations = {
         pages: { plural: "Pages", singular: "Page" },
         sections: { plural: "Sections", singular: "Section" },
       },
+      inactive: "Inactive",
       keyboardNavigation: "Keyboard navigation (F)",
       navigation: "Entities",
       noAssignedArticles: "No articles are assigned yet.",

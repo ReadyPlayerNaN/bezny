@@ -51,6 +51,11 @@ const editorialRecordLink = ({ entity, id, label }: EditorialRelationship) =>
     label
   );
 
+const narrativeLabels: Partial<Record<string, string>> = {
+  contributors: "editorial:contributorRole",
+  sections: "editorial:deskDescription",
+};
+
 /** All CRUD pages, fields, commands and confirmation UI come from registration. */
 export const createEditorialEntities = (
   repository: EditorialRepositoryClient,
@@ -73,8 +78,13 @@ export const createEditorialEntities = (
       labelKey: `editorial:assignment.${key}`,
     })
   );
-  return editorialResources.map((resource) =>
-    defineAdminEntity({
+  return editorialResources.map((resource) => {
+    const directory =
+      resource.key === "contributors" || resource.key === "sections";
+    const activeLabel = directory ? "editorial:active" : "editorial:published";
+    const inactiveLabel = directory ? "editorial:inactive" : "editorial:draft";
+    const narrativeLabel = narrativeLabels[resource.key];
+    return defineAdminEntity({
       adapter: repository.adapter(resource.key),
       category:
         resource.key === "pages"
@@ -84,7 +94,7 @@ export const createEditorialEntities = (
         {
           key: "body",
           label: "Summary",
-          labelKey: "editorial:summary",
+          labelKey: narrativeLabel ?? "editorial:summary",
           render: (data, view) => {
             const { body } = parseEditorialRecord(data);
             return view === "list" ? editorialSummary(body) : body;
@@ -99,9 +109,7 @@ export const createEditorialEntities = (
             return createElement(
               Badge,
               { type: published ? "success" : "neutral" },
-              translations.t(
-                published ? "editorial:published" : "editorial:draft"
-              )
+              translations.t(published ? activeLabel : inactiveLabel)
             );
           },
         },
@@ -158,10 +166,10 @@ export const createEditorialEntities = (
           label: "Status",
           labelKey: "editorial:status",
           options: [
-            { label: "Draft", labelKey: "editorial:draft", value: "draft" },
+            { label: "Draft", labelKey: inactiveLabel, value: "draft" },
             {
               label: "Published",
-              labelKey: "editorial:published",
+              labelKey: activeLabel,
               value: "published",
             },
           ],
@@ -214,7 +222,7 @@ export const createEditorialEntities = (
           {
             key: "body",
             label: "Body",
-            labelKey: "editorial:body",
+            labelKey: narrativeLabel ?? "editorial:body",
             maxLength: editorialTextLimits.body,
             required: true,
             type: "textarea",
@@ -222,7 +230,7 @@ export const createEditorialEntities = (
           {
             key: "published",
             label: "Published",
-            labelKey: "editorial:published",
+            labelKey: activeLabel,
             type: "checkbox",
           },
           ...(resource.key === "articles" ? assignmentFields : []),
@@ -250,6 +258,6 @@ export const createEditorialEntities = (
       reference: (record) => ({ id: record.id, label: record.title }),
       singularLabel: resource.singularLabel,
       singularLabelKey: `editorial:entities.${resource.key}.singular`,
-    })
-  );
+    });
+  });
 };
