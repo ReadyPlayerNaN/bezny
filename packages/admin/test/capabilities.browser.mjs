@@ -13,6 +13,37 @@ const fixture = await startComponentBrowser("capabilities-browser", {
   spa: true,
 });
 test.after(fixture.close);
+for (const width of [320, 1440]) {
+  test(`default form has a readable measure and stacked Select at ${width}px`, async (context) => {
+    const page = await fixture.browser.newPage({
+      viewport: { height: 900, width },
+    });
+    context.after(() => page.close());
+    await page.goto(`${new URL(fixture.url).origin}/documents/create`);
+    const state = page.getByRole("combobox", { name: "State" });
+    await expect(state).toBeVisible();
+    const geometry = await state.evaluate((trigger) => {
+      const label = trigger.labels?.item(0);
+      const form = trigger.closest("form");
+      return {
+        formWidth: form?.getBoundingClientRect().width,
+        labelBottom: label?.getBoundingClientRect().bottom,
+        labelLeft: label?.getBoundingClientRect().left,
+        triggerLeft: trigger.getBoundingClientRect().left,
+        triggerTop: trigger.getBoundingClientRect().top,
+        triggerWidth: trigger.getBoundingClientRect().width,
+      };
+    });
+    assert.ok(geometry.formWidth <= Math.min(672, width));
+    assert.ok(geometry.labelBottom < geometry.triggerTop);
+    assert.equal(geometry.labelLeft, geometry.triggerLeft);
+    assert.ok(geometry.triggerWidth > geometry.formWidth * 0.9);
+    await page.getByText("State", { exact: true }).click();
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(state).toBeFocused();
+  });
+}
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`registered field portals inherit nested theme and locale ${theme} ${direction}`, async (context) => {

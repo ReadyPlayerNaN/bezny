@@ -94,7 +94,7 @@ export const AdminRegisteredField = ({
         name={field.key}
         rules={rules}
         render={({ field: binding, fieldState }) => (
-          <div>
+          <div className={styles.registeredSelect}>
             <FieldLabel htmlFor={id} required={field.required ?? false}>
               {label}
             </FieldLabel>
@@ -111,6 +111,7 @@ export const AdminRegisteredField = ({
               }
             >
               <SelectTrigger
+                className={styles.registeredSelectTrigger}
                 id={id}
                 ref={binding.ref}
                 onBlur={() => binding.onBlur()}

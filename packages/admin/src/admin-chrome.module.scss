@@ -87,7 +87,21 @@
 }
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  max-inline-size: appearance.token("form-measure");
+  min-inline-size: 0;
+  justify-self: start;
   gap: appearance.token("padding-large");
+}
+.registeredSelect {
+  @include appearance.declarations;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: appearance.token("field-gap");
+}
+.registeredSelectTrigger {
+  inline-size: 100%;
 }
 .bulkDeleteDialog[role="alertdialog"] {
   @include appearance.declarations;

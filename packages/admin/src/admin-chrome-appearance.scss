@@ -7,6 +7,8 @@
 $-definitions: (
   "palette-list-max-height": structural.token("command-list-max-height"),
   "header-height": structural.token("shell-header-height"),
+  "form-measure": structural.token("admin-form-measure"),
+  "field-gap": structural.token("field-gap"),
 );
 @each $name
     in (
