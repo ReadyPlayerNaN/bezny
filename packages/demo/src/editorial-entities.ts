@@ -14,6 +14,7 @@ import {
   isEditorialContentLocale,
   readEditorialContent,
 } from "./editorial-content.js";
+import type { EditorialRelationship } from "./editorial-records.js";
 import {
   editorialAssignments,
   editorialResources,
@@ -42,6 +43,13 @@ const siteCategory = {
   label: "Site",
   labelKey: "editorial:categories.site",
 };
+
+const editorialRecordLink = ({ entity, id, label }: EditorialRelationship) =>
+  createElement(
+    Link,
+    { to: `/${encodeURIComponent(entity)}/${encodeURIComponent(id)}` },
+    label
+  );
 
 /** All CRUD pages, fields, commands and confirmation UI come from registration. */
 export const createEditorialEntities = (
@@ -97,38 +105,51 @@ export const createEditorialEntities = (
             );
           },
         },
-        {
-          key: "relationships",
-          label: "Related records",
-          labelKey: "editorial:relatedRecords",
-          render: (data, view) => {
-            if (view !== "detail") {
-              return null;
-            }
-            const relationships =
-              parseEditorialRecord(data).relationships ?? [];
-            if (relationships.length === 0) {
-              return "—";
-            }
-            return createElement(
-              "ul",
-              null,
-              relationships.map(({ entity, id, label }) =>
-                createElement(
-                  "li",
-                  { key: `${entity}:${id}` },
-                  createElement(
-                    Link,
-                    {
-                      to: `/${encodeURIComponent(entity)}/${encodeURIComponent(id)}`,
-                    },
-                    label
-                  )
-                )
-              )
-            );
-          },
-        },
+        ...(resource.key === "articles"
+          ? Object.entries(editorialAssignments).map(([key, target]) => ({
+              key,
+              label: key,
+              labelKey: `editorial:assignment.${key}`,
+              render: (data: unknown, view?: "list" | "detail") => {
+                if (view !== "detail") {
+                  return null;
+                }
+                const relation = parseEditorialRecord(data).relationships?.find(
+                  ({ entity }) => entity === target
+                );
+                return relation
+                  ? editorialRecordLink(relation)
+                  : translations.t("editorial:unassigned");
+              },
+            }))
+          : [
+              {
+                key: "relationships",
+                label: "Articles",
+                labelKey: "editorial:entities.articles.plural",
+                render: (data: unknown, view?: "list" | "detail") => {
+                  if (view !== "detail") {
+                    return null;
+                  }
+                  const relationships =
+                    parseEditorialRecord(data).relationships ?? [];
+                  if (relationships.length === 0) {
+                    return translations.t("editorial:noAssignedArticles");
+                  }
+                  return createElement(
+                    "ul",
+                    null,
+                    relationships.map(({ entity, id, label }) =>
+                      createElement(
+                        "li",
+                        { key: `${entity}:${id}` },
+                        editorialRecordLink({ entity, id, label })
+                      )
+                    )
+                  );
+                },
+              },
+            ]),
       ],
       filters: [
         { key: "search", label: "Search", labelKey: "editorial:search" },
