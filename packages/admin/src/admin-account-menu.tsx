@@ -154,6 +154,23 @@ export const AdminAccountMenu = ({
           align="end"
           container={container}
           aria-label={t("accountMenu")}
+          onKeyDownCapture={(event) => {
+            const menu = event.currentTarget;
+            if (
+              !logoutError ||
+              !(event.target instanceof Element) ||
+              event.target.closest('[role="menu"]') !== menu ||
+              event.defaultPrevented ||
+              menu.scrollHeight <= menu.clientHeight ||
+              (event.key !== "PageDown" && event.key !== "PageUp")
+            ) {
+              return;
+            }
+            // Page through long feedback without moving the Radix item focus.
+            event.preventDefault();
+            menu.scrollTop +=
+              event.key === "PageDown" ? menu.clientHeight : -menu.clientHeight;
+          }}
           onCloseAutoFocus={(event) => {
             if (editing) {
               event.preventDefault();

@@ -326,9 +326,9 @@ test("clearing a selection returns keyboard focus to a previously selected row",
   ).toBeFocused();
 });
 
-test("logout failure stays in the account menu without resizing the header", async (context) => {
+test("a long logout failure can be read by keyboard without resizing the header", async (context) => {
   const page = await fixture.browser.newPage({
-    viewport: { height: 700, width: 660 },
+    viewport: { height: 360, width: 320 },
   });
   context.after(() => page.close());
   await page.goto(
@@ -352,9 +352,41 @@ test("logout failure stays in the account menu without resizing the header", asy
     1
   );
   await page.evaluate(() => window.formErrorFocus.rejectLogout());
-  await expect(menu.getByRole("alert")).toHaveText(labels.logoutError);
+  const alert = menu.getByRole("alert");
+  await expect(alert).toHaveText(labels.logoutError);
   await expect(logout).toBeFocused();
   assert.deepEqual(await banner.boundingBox(), before);
+  await alert.locator(":scope > *").evaluate((element) => {
+    element.textContent = `${element.textContent} `.repeat(15);
+  });
+  assert.ok(
+    await menu.evaluate(
+      (element) => element.scrollHeight > element.clientHeight
+    )
+  );
+  await page.keyboard.press("PageDown");
+  await expect
+    .poll(() => menu.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("PageDown");
+  await expect
+    .poll(() =>
+      alert.evaluate((element) => {
+        const bounds = element
+          .closest('[role="menu"]')
+          ?.getBoundingClientRect();
+        return Boolean(
+          bounds && element.getBoundingClientRect().bottom <= bounds.bottom
+        );
+      })
+    )
+    .toBe(true);
+  await page.keyboard.press("PageUp");
+  await page.keyboard.press("PageUp");
+  await expect
+    .poll(() => menu.evaluate((element) => element.scrollTop))
+    .toBe(0);
+  await expect(logout).toBeFocused();
   await page.keyboard.press("Enter");
   assert.equal(
     await page.evaluate(() => window.formErrorFocus.logoutAttempts()),
