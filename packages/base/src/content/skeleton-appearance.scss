@@ -7,6 +7,7 @@ $-definitions: (
   "duration": structural.token("skeleton-duration"),
   "opacity-min": structural.token("skeleton-opacity-min"),
   "radius": surfaces.token("radius"),
+  "outline-width": surfaces.token("border-width"),
   "text-height": surfaces.token("line-height"),
   "heading-height": surfaces.token("row-title-line-height"),
   "circle-size": structural.token("avatar-size-normal"),

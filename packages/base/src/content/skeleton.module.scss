@@ -13,6 +13,12 @@
   background: appearance.token("background");
   animation: pulse appearance.token("duration") ease-in-out infinite;
 
+  @media (forced-colors: active) {
+    outline: appearance.token("outline-width") solid CanvasText;
+    outline-offset: calc(-1 * appearance.token("outline-width"));
+    animation: none;
+  }
+
   &[data-variant="heading"] {
     block-size: appearance.token("heading-height");
   }

@@ -86,6 +86,45 @@ after(async () => {
   await browser.close();
 });
 
+test("forced colors keep decorative skeleton silhouettes visible", async (context) => {
+  const page = await browser.newPage({
+    forcedColors: "active",
+    viewport: { height: 600, width: 320 },
+  });
+  context.after(() => page.close());
+  const markup = renderToStaticMarkup(
+    createElement(
+      "main",
+      null,
+      ...["text", "heading", "circle", "block"].map((variant) =>
+        createElement(Skeleton, { key: variant, variant })
+      ),
+      createElement(EntityRowListSkeleton, {
+        label: "Loading rows",
+        leading: true,
+        rows: 1,
+      })
+    )
+  );
+  await page.setContent(`<style>${css}</style>${markup}`);
+  const outlines = await page
+    .locator("span[data-variant]")
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const style = getComputedStyle(node);
+        return (
+          style.outlineStyle === "solid" &&
+          style.outlineColor !== style.backgroundColor &&
+          style.outlineWidth !== "0px" &&
+          style.animationName === "none"
+        );
+      })
+    );
+  assert.equal(outlines.length, 7);
+  assert.ok(outlines.every(Boolean));
+  await expect(page.getByRole("status")).toHaveCount(1);
+});
+
 for (const theme of ["light", "dark"]) {
   for (const width of [390, 1280]) {
     for (const direction of ["ltr", "rtl"]) {
