@@ -7,7 +7,7 @@ import {
 } from "@bezny/base";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AdminEntityCategory } from "./admin-data-adapter.js";
@@ -115,12 +115,16 @@ const EntityNavigationLevel = ({
     }
   }
   const list = (
-    <ul className={styles.list}>
+    <ul
+      className={styles.list}
+      style={{ "--admin-nav-depth": depth } as CSSProperties}
+    >
       {[...nodes].map(([key, node]) => {
         if (node.kind === "entity") {
           return (
             <li key={key}>
               <Link
+                className={styles.link}
                 to={listPath}
                 params={{ entity: node.entity.key }}
                 activeOptions={{ exact: true, includeSearch: false }}

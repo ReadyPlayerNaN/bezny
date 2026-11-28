@@ -120,7 +120,8 @@
   height: 100dvh;
   max-height: 100dvh;
   overflow-y: auto;
-  padding: appearance.token("padding");
+  padding-block: appearance.token("padding");
+  padding-inline: 0;
   border: 0;
   background: appearance.token("background");
   color: appearance.token("text");
@@ -170,8 +171,8 @@
     }
     &:focus-visible {
       outline: none;
-      box-shadow: appearance.token("focus-ring");
-      outline-offset: 0;
+      box-shadow: inset appearance.token("focus-ring");
+      outline-offset: calc(-1 * appearance.token("border-width"));
       @include forced-colors-focus.visible;
     }
   }
@@ -182,6 +183,7 @@
   justify-content: space-between;
   gap: appearance.token("gap");
   margin-block-end: appearance.token("padding");
+  padding-inline: appearance.token("padding");
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
