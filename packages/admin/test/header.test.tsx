@@ -179,6 +179,38 @@ describe("admin header chrome", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("retains the rejected command draft and clears its error on Back", async () => {
+    const user = userEvent.setup();
+    const execute = vi
+      .fn<(value: string) => Promise<void>>()
+      .mockRejectedValue(new Error("Command failed"));
+    const command: AdminCommand = {
+      execute: vi.fn<() => void>(),
+      id: "rename",
+      input: { execute, label: "Name", value: "Original" },
+      label: "Rename record",
+    };
+    mount(<AdminCommandPalette commands={[command]} shortcut={false} />);
+    await user.click(screen.getByRole("button", { name: "Command palette" }));
+    await user.click(screen.getByRole("option", { name: "Rename record" }));
+    const name = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Name",
+    });
+    await user.clear(name);
+    await user.type(name, "Edited");
+    await user.click(screen.getByRole("button", { name: "Apply command" }));
+    await screen.findByRole("alert");
+    expect(execute).toHaveBeenCalledExactlyOnceWith("Edited");
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value
+    ).toBe("Edited");
+    await user.click(screen.getByRole("button", { name: /back/iu }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Search commands" })
+    );
+  });
+
   it("rejects invalid command textarea values before execution", async () => {
     const user = userEvent.setup();
     const execute = vi.fn<(value: string) => void>();

@@ -172,11 +172,21 @@ const CommandPalette = ({
             <AdminCommandInput
               key={editing.id}
               command={editing}
-              cancel={() => setEditing(null)}
+              cancel={() => {
+                setFailure(false);
+                setEditing(null);
+              }}
               apply={(value) => {
+                const { input } = editing;
+                if (!input) {
+                  return;
+                }
+                // A rejected command remounts the editor with the submitted draft.
+                setEditing({ ...editing, input: { ...input, value } });
+                setFailure(false);
                 pendingCommand.current = {
                   ...editing,
-                  execute: () => editing.input?.execute(value),
+                  execute: () => input.execute(value),
                 };
                 setOpen(false);
               }}
