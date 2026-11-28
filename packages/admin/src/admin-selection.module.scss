@@ -3,6 +3,7 @@
 .selectionBar {
   @include appearance.declarations;
   margin: 0;
+  box-sizing: border-box;
   min-inline-size: 0;
   position: fixed;
   inset-block-end: calc(
@@ -13,7 +14,7 @@
   z-index: appearance.token("z-index");
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: appearance.token("gap");
   max-inline-size: calc(100% - 2 * #{appearance.token("padding")});
   padding: appearance.token("gap");
@@ -26,6 +27,10 @@
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
   > span {
-    white-space: nowrap;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  > [role="alert"] {
+    flex-basis: 100%;
   }
 }

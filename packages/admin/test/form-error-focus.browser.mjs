@@ -187,6 +187,36 @@ test("a rejected keyboard deletion restores focus for one retry", async (context
   await expect(dialog.getByRole("alert")).toBeVisible();
 });
 
+test("selection actions fit at 320px with a long count label", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 700, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents?deleteRetry`);
+  await page.getByRole("checkbox", { name: "Select Document" }).click();
+  const bar = page.getByRole("group", {
+    exact: true,
+    name: "Selected records",
+  });
+  await bar.locator("[aria-live]").evaluate((element) => {
+    element.textContent = "LocalizedSelectionCount".repeat(15);
+  });
+  const actions = bar.getByRole("button", { name: "Selection actions" });
+  await actions.focus();
+  await expect(actions).toBeFocused();
+  assert.equal(
+    await bar.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return (
+        element.scrollWidth === element.clientWidth &&
+        rect.left >= 0 &&
+        rect.right <= innerWidth
+      );
+    }),
+    true
+  );
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {
