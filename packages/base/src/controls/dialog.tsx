@@ -14,18 +14,21 @@ export {
   Trigger as DialogTrigger,
   Close as DialogClose,
 } from "@radix-ui/react-dialog";
-export type DialogContentProps = ComponentPropsWithRef<typeof Content> & {
+export type DialogContentProps = Omit<
+  ComponentPropsWithRef<typeof Content>,
+  "forceMount"
+> & {
   container?: ComponentPropsWithRef<typeof Portal>["container"];
+  /** @deprecated The styled dialog manages presence; closed modals cannot be force-mounted. */
+  forceMount?: true;
 };
 export const DialogContent = ({
   className,
   container,
+  forceMount: _forceMount,
   ...props
 }: DialogContentProps) => (
-  <Portal
-    {...(container ? { container } : {})}
-    {...(props.forceMount ? { forceMount: true as const } : {})}
-  >
+  <Portal {...(container ? { container } : {})}>
     <Overlay className={styles.overlay} />
     <Content
       {...props}

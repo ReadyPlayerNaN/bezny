@@ -15,18 +15,21 @@ export {
   Action as AlertDialogAction,
   Cancel as AlertDialogCancel,
 } from "@radix-ui/react-alert-dialog";
-export type AlertDialogContentProps = ComponentPropsWithRef<typeof Content> & {
+export type AlertDialogContentProps = Omit<
+  ComponentPropsWithRef<typeof Content>,
+  "forceMount"
+> & {
   container?: ComponentPropsWithRef<typeof Portal>["container"];
+  /** @deprecated The styled dialog manages presence; closed modals cannot be force-mounted. */
+  forceMount?: true;
 };
 export const AlertDialogContent = ({
   className,
   container,
+  forceMount: _forceMount,
   ...props
 }: AlertDialogContentProps) => (
-  <Portal
-    {...(container ? { container } : {})}
-    {...(props.forceMount ? { forceMount: true as const } : {})}
-  >
+  <Portal {...(container ? { container } : {})}>
     <Overlay className={styles.overlay} />
     <Content
       {...props}

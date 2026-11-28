@@ -1,4 +1,10 @@
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -33,7 +39,9 @@ const menuLabels = Array.from(
   { length: 20 },
   (_, index) => `Action ${index + 1}`
 );
-const stressLabel = new URLSearchParams(location.search).has("longMenu")
+const parameters = new URLSearchParams(location.search);
+const persistModal = parameters.has("persistModal");
+const stressLabel = parameters.has("longMenu")
   ? "TranslatedIdentifier".repeat(12)
   : "";
 const NestedMenu = ({ modal = true }: { modal?: boolean }) => (
@@ -74,7 +82,7 @@ const Fixture = () => {
         <output aria-label="Completed actions">{actions}</output>
         <Dialog>
           <DialogTrigger>Open dialog</DialogTrigger>
-          <DialogContent>
+          <DialogContent {...(persistModal && { forceMount: true })}>
             <DialogTitle>Nested lock</DialogTitle>
             <DialogDescription>
               Parent stays locked until the dialog closes.
@@ -83,6 +91,18 @@ const Fixture = () => {
             <DialogClose>Close dialog</DialogClose>
           </DialogContent>
         </Dialog>
+        {persistModal && (
+          <AlertDialog>
+            <AlertDialogTrigger>Open alert</AlertDialogTrigger>
+            <AlertDialogContent forceMount>
+              <AlertDialogTitle>Confirm change</AlertDialogTitle>
+              <AlertDialogDescription>
+                Review the change before applying it.
+              </AlertDialogDescription>
+              <AlertDialogCancel>Cancel change</AlertDialogCancel>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
         <NestedMenu modal={false} />
         <DropdownMenu>
           <DropdownMenuTrigger>Open dropdown</DropdownMenuTrigger>

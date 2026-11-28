@@ -117,6 +117,37 @@ test("long menu items fit and retain keyboard highlight in forced colors", async
   await page.getByRole("button", { name: "Open dropdown" }).press("ArrowDown");
   await checkItem();
 });
+for (const reducedMotion of ["reduce", "no-preference"]) {
+  test(`legacy forceMount does not isolate closed dialogs (${reducedMotion})`, async (context) => {
+    const page = await browser.newPage({ reducedMotion });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html?persistModal`);
+    const dialog = page.getByRole("dialog", { includeHidden: true });
+    const alert = page.getByRole("alertdialog", { includeHidden: true });
+    await expect(dialog).toHaveCount(0);
+    await expect(alert).toHaveCount(0);
+    const openDialog = page.getByRole("button", { name: "Open dialog" });
+    await openDialog.press("Enter");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(openDialog).toBeFocused();
+    const openAlert = page.getByRole("button", { name: "Open alert" });
+    await openAlert.press("Enter");
+    await expect(alert).toBeVisible();
+    const cancel = page.getByRole("button", { name: "Cancel change" });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(alert).toHaveCount(0);
+    await expect(openAlert).toBeFocused();
+    assert.equal(
+      await page
+        .locator("body")
+        .evaluate((element) => getComputedStyle(element).overflowY),
+      "visible"
+    );
+  });
+}
 const sample = (page) =>
   page.evaluate(() => {
     const probe = document
