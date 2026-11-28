@@ -40,7 +40,16 @@ const form: AdminEntityForm = {
   }),
   fields: [
     { disabled: true, key: "locked", label: "Locked" },
-    { key: "title", label: "Title", required: true },
+    {
+      key: "title",
+      label: parameters.has("longField")
+        ? "DocumentIdentifier".repeat(15)
+        : "Title",
+      ...(parameters.has("longField") && {
+        help: "DocumentExplanation".repeat(15),
+      }),
+      required: true,
+    },
     { key: "notes", label: "Notes" },
   ],
 };

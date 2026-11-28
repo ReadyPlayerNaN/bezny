@@ -135,6 +135,30 @@ test("the palette shows full command labels and the selected option in forced co
   );
 });
 
+test("an RTL field wraps its label and help without losing the accessible description", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 720, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents/create?longField&language=ar`
+  );
+  const field = page.getByRole("textbox", {
+    name: "DocumentIdentifier".repeat(15),
+  });
+  await expect(field).toHaveAccessibleDescription(
+    "DocumentExplanation".repeat(15)
+  );
+  await field.focus();
+  await expect(field).toBeFocused();
+  assert.equal(
+    await page
+      .getByRole("main")
+      .evaluate((element) => element.scrollWidth === element.clientWidth),
+    true
+  );
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

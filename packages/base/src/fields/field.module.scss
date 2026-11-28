@@ -3,12 +3,16 @@
 .field {
   @include field-appearance.declarations;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   gap: field-appearance.$gap;
 }
 .label {
   @include field-appearance.declarations;
   display: inline-flex;
   align-items: baseline;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   gap: field-appearance.$gap;
   color: field-appearance.$label-color;
   font-family: field-appearance.$label-font-family;
@@ -17,11 +21,15 @@
   line-height: field-appearance.$label-line-height;
 }
 .required {
+  flex: none;
   color: field-appearance.$error-color;
 }
 .feedback {
   @include field-appearance.declarations;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   gap: field-appearance.$gap;
   font-family: field-appearance.$feedback-font-family;
   font-size: field-appearance.$feedback-font-size;
