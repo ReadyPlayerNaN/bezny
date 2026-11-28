@@ -48,7 +48,10 @@ const entity = defineAdminEntity({
   actions: [
     {
       id: "revise",
-      label: () => "Revise",
+      label: () =>
+        parameters.has("longCommand")
+          ? "CommandIdentifier".repeat(15)
+          : "Revise",
       operation: {
         execute: async () => {
           await mutate();

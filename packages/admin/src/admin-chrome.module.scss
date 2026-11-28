@@ -175,13 +175,15 @@
   line-height: appearance.token("line-height");
   cursor: pointer;
   > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   &[data-selected="true"] {
     background: appearance.token("hover");
+    @media (forced-colors: active) {
+      outline: appearance.token("border-width") solid Highlight;
+      outline-offset: calc(-1 * appearance.token("border-width"));
+    }
   }
   &[data-destructive="true"] {
     color: appearance.token("danger");

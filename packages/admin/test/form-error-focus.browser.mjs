@@ -109,6 +109,32 @@ for (const language of ["en", "ar"]) {
   });
 }
 
+test("the palette shows full command labels and the selected option in forced colors", async (context) => {
+  const page = await fixture.browser.newPage({
+    forcedColors: "active",
+    viewport: { height: 720, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents/1?longCommand`);
+  const labels = await page.evaluate(() => window.formErrorFocus.labels);
+  await page
+    .getByRole("button", { exact: true, name: labels.palette })
+    .press("Enter");
+  const search = page.getByRole("combobox");
+  await search.fill("CommandIdentifier");
+  const option = page.getByRole("option", {
+    name: "CommandIdentifier".repeat(15),
+  });
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await expect(option).toHaveCSS("outline-style", "solid");
+  assert.equal(
+    await option.evaluate(
+      (element) => element.scrollWidth === element.clientWidth
+    ),
+    true
+  );
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {
