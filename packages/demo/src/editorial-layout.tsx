@@ -1,12 +1,10 @@
 import {
   DefaultAdminLayout,
-  DefaultAdminPage,
   DefaultAdminPageHeader,
 } from "@bezny/admin/building-blocks";
 import type {
   AdminBuildingBlockOverrides,
   AdminLayoutProps,
-  AdminPageProps,
   AdminPageHeaderProps,
 } from "@bezny/admin/building-blocks";
 import {
@@ -38,12 +36,6 @@ const EditorialLayout = ({ className, ...props }: AdminLayoutProps) => (
     className={[styles.application, className].filter(Boolean).join(" ")}
   />
 );
-const EditorialPage = ({ className, ...props }: AdminPageProps) => (
-  <DefaultAdminPage
-    {...props}
-    className={[styles.page, className].filter(Boolean).join(" ")}
-  />
-);
 const EditorialPageHeader = (props: AdminPageHeaderProps) => (
   <div className={styles.pageHeader}>
     <DefaultAdminPageHeader {...props} />
@@ -52,7 +44,6 @@ const EditorialPageHeader = (props: AdminPageHeaderProps) => (
 
 export const editorialComponents = {
   Layout: EditorialLayout,
-  Page: EditorialPage,
   PageHeader: EditorialPageHeader,
 } satisfies AdminBuildingBlockOverrides;
 

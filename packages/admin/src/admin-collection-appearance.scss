@@ -1,8 +1,11 @@
 @use "../../base/src/tokens/css-properties";
 @use "../../base/src/tokens/surfaces";
+@use "../../base/src/tokens/structural";
 
 $-definitions: (
   "gap": surfaces.token("gap"),
+  "metadata-size": structural.token("admin-chrome-font-size"),
+  "metadata-line": structural.token("admin-chrome-line-height"),
   "compact": surfaces.token("compact"),
   "muted": surfaces.token("muted"),
   "padding": surfaces.token("padding"),

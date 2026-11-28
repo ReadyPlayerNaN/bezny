@@ -20,14 +20,14 @@
     display: grid;
     min-block-size: appearance.token("header-height");
     box-sizing: border-box;
-    padding-inline: appearance.token("padding");
+    padding-inline: var(--shell-content-gutter, #{appearance.token("padding")});
     background: appearance.token("background");
     border-block-end: appearance.token("border-width") solid
       appearance.token("border");
   }
   > footer {
     grid-area: footer;
-    padding: appearance.token("padding");
+    padding: var(--shell-content-gutter, #{appearance.token("padding")});
   }
   &:has(> .navigation:popover-open) {
     > header,
@@ -54,7 +54,7 @@
 }
 .mainScrollport > main {
   min-inline-size: 0;
-  padding: appearance.token("padding");
+  padding: var(--shell-content-gutter, #{appearance.token("padding")});
 }
 .toolbar {
   display: flex;

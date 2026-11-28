@@ -1,12 +1,30 @@
 @use "admin-collection-appearance" as appearance;
 @use "../../base/src/tokens/forced-colors-focus";
+@use "../../base/src/tokens/viewports";
+
+.collectionTools {
+  @include appearance.declarations;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: appearance.token("gap");
+  &:empty {
+    display: none;
+  }
+}
 
 .recordSummary {
   @include appearance.declarations;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
   gap: appearance.token("compact") appearance.token("padding");
+  font-size: appearance.token("metadata-size");
+  line-height: appearance.token("metadata-line");
+  @include viewports.at-least(compact) {
+    flex-direction: row;
+  }
   margin: 0;
   margin-block-start: appearance.token("gap");
   > div {
@@ -36,8 +54,10 @@
   grid-template-columns: minmax(0, 1fr);
   gap: appearance.token("padding");
   margin: 0;
-  margin-block-start: appearance.token("padding");
   overflow-wrap: anywhere;
+  @include viewports.at-least(compact) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   dt {
     color: appearance.token("muted");
   }
@@ -82,10 +102,13 @@
   gap: appearance.token("gap");
 }
 .pagination {
-  justify-content: space-between;
-  padding-block-start: appearance.token("padding");
-  border-block-start: appearance.token("border-width") solid
-    appearance.token("border");
+  flex-direction: column;
+  align-items: flex-start;
+  @include viewports.at-least(compact) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
   color: appearance.token("text");
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");

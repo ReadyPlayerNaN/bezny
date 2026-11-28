@@ -64,6 +64,32 @@ test("pagination retains the committed page through failure, retry and supersedi
   await expect(charlie).toBeVisible();
   await expect(pageLink(3)).toHaveAttribute("aria-current", "page");
 });
+for (const [width, gutter, titleSize, axis] of [
+  [639, "12px", "28px", "column"],
+  [640, "16px", "32px", "row"],
+  [1024, "24px", "32px", "row"],
+]) {
+  test(`admin workspace hierarchy adapts at ${width}px`, async (context) => {
+    const page = await fixture.browser.newPage({
+      viewport: { height: 900, width },
+    });
+    context.after(() => page.close());
+    await page.goto(`${new URL(fixture.url).origin}/documents`);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toHaveCSS(
+      "font-size",
+      titleSize
+    );
+    await expect(main).toHaveCSS("padding-inline-start", gutter);
+    await expect(main.locator("[data-admin-page-heading-row]")).toHaveCSS(
+      "flex-direction",
+      axis
+    );
+    await expect(
+      main.getByRole("navigation", { name: "Pagination" })
+    ).toHaveCSS("flex-direction", axis);
+  });
+}
 for (const width of [320, 1440]) {
   test(`default form has a readable measure and stacked Select at ${width}px`, async (context) => {
     const page = await fixture.browser.newPage({

@@ -159,8 +159,10 @@ export const AdminDefaultListPage = () => {
         )
       }
     >
-      <AdminCollectionFilters />
-      <AdminCollectionSorting />
+      <div className={collectionStyles.collectionTools}>
+        <AdminCollectionFilters />
+        <AdminCollectionSorting />
+      </div>
       {kind === "loading" && !retained && (
         <AdminDefaultLoadingPage collection />
       )}

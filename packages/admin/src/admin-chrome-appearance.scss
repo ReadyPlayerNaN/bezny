@@ -9,6 +9,15 @@ $-definitions: (
   "header-height": structural.token("shell-header-height"),
   "form-measure": structural.token("admin-form-measure"),
   "field-gap": structural.token("field-gap"),
+  "gutter-mobile": structural.token("admin-gutter-mobile"),
+  "gutter-compact": structural.token("admin-gutter-compact"),
+  "gutter-wide": structural.token("admin-gutter-wide"),
+  "title-mobile": structural.token("admin-title-mobile"),
+  "title-wide": structural.token("admin-title-wide"),
+  "title-line-mobile": structural.token("admin-title-line-mobile"),
+  "title-line-wide": structural.token("admin-title-line-wide"),
+  "chrome-font-size": structural.token("admin-chrome-font-size"),
+  "chrome-line-height": structural.token("admin-chrome-line-height"),
 );
 @each $name
     in (

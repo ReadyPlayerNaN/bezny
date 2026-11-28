@@ -1,5 +1,8 @@
 @use "./admin-chrome-appearance" as appearance;
 @use "../../base/src/tokens/forced-colors-focus";
+@use "../../base/src/tokens/viewports";
+.layout,
+.page,
 .header,
 .palette,
 .commands,
@@ -7,6 +10,27 @@
 .actions,
 .pageHeader {
   @include appearance.declarations;
+}
+.layout {
+  --shell-content-gutter: #{appearance.token("gutter-mobile")};
+  @include viewports.at-least(compact) {
+    --shell-content-gutter: #{appearance.token("gutter-compact")};
+  }
+  @include viewports.at-least(wide) {
+    --shell-content-gutter: #{appearance.token("gutter-wide")};
+  }
+}
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: appearance.token("gutter-compact");
+  @include viewports.at-least(compact) {
+    gap: appearance.token("gutter-wide");
+  }
+}
+.pageHeader {
+  display: grid;
+  gap: appearance.token("gap");
 }
 .header {
   display: flex;
@@ -50,18 +74,32 @@
   gap: appearance.token("gap");
 }
 .pageHeadingRow {
-  justify-content: space-between;
+  align-items: flex-start;
+  flex-direction: column;
+  @include viewports.at-least(compact) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }
 .pageHeadingRow > .pageHeading {
   min-inline-size: 0;
   margin: 0;
+  font-size: appearance.token("title-mobile");
+  line-height: appearance.token("title-line-mobile");
   overflow-wrap: anywhere;
+  @include viewports.at-least(compact) {
+    font-size: appearance.token("title-wide");
+    line-height: appearance.token("title-line-wide");
+  }
 }
 .pageActions {
   min-inline-size: 0;
   max-inline-size: 100%;
-  margin-inline-start: auto;
   overflow-wrap: anywhere;
+  @include viewports.at-least(compact) {
+    margin-inline-start: auto;
+  }
 }
 .createLink {
   display: inline-flex;
@@ -83,6 +121,7 @@
   }
 }
 .pageDescription {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 .form {

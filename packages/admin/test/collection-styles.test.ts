@@ -68,7 +68,7 @@ describe("admin collection styling", () => {
   it("removes browser definition-list spacing and wraps compact metadata without overflow", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(
-      /\.recordSummary \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*margin: 0;/u
+      /\.recordSummary \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*flex-direction: column;/u
     );
     expect(css).toMatch(
       /\.recordSummary dd \{[^}]*margin: 0;[^}]*overflow-wrap: anywhere;/u

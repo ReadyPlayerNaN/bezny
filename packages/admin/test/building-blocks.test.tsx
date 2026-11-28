@@ -166,7 +166,7 @@ describe("admin building blocks", () => {
     expect(pageRef.current).toBe(
       screen.getByRole("region", { name: "Editorial" })
     );
-    expect(pageRef.current?.className).toBe("page");
+    expect(pageRef.current?.classList.contains("page")).toBeTruthy();
     pageRef.current?.focus();
     expect(document.activeElement).toBe(pageRef.current);
   });

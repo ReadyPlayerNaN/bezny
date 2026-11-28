@@ -33,8 +33,15 @@ const AdminBuildingBlocksContext = createContext<AdminBuildingBlocks | null>(
 /** Responsive framework shell. Supply entity links, not a second nav landmark. */
 export const DefaultAdminLayout = ({
   navigationLabel = "Administration",
+  className,
   ...props
-}: AdminLayoutProps) => <Shell {...props} navigationLabel={navigationLabel} />;
+}: AdminLayoutProps) => (
+  <Shell
+    {...props}
+    className={[styles.layout, className].filter(Boolean).join(" ")}
+    navigationLabel={navigationLabel}
+  />
+);
 
 export const DefaultAdminPageHeader = ({
   heading,
@@ -71,6 +78,7 @@ export const DefaultAdminPage = ({
   children,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  className,
   ...sectionProps
 }: AdminPageProps) => {
   const headingId = useId();
@@ -84,6 +92,7 @@ export const DefaultAdminPage = ({
         ariaLabelledBy ?? (ariaLabel === undefined ? headingId : undefined)
       }
       {...sectionProps}
+      className={[styles.page, className].filter(Boolean).join(" ")}
     >
       <PageHeader
         heading={heading}

@@ -8,9 +8,6 @@
 }
 .application {
   color: appearance.token("text");
-  > nav {
-    padding: appearance.token("padding-large");
-  }
   > header,
   > nav {
     background: appearance.token("background");
@@ -22,10 +19,6 @@
       appearance.token("border");
     background: appearance.token("background");
   }
-}
-.page {
-  display: grid;
-  gap: appearance.token("padding-large");
 }
 .pageHeader {
   padding-block-end: appearance.token("padding");
