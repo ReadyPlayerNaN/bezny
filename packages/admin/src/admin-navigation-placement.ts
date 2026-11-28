@@ -29,11 +29,20 @@ export const navigationPagerLabel = (
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(value, max));
 
+const inside = (
+  point: HintPoint,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) => point[0] <= x + width && point[1] <= y + height;
+
 const fitHint = (
   { x, y, points }: HintAnchor,
   { width, height }: { width: number; height: number },
   viewport: { width: number; height: number },
-  pagerHeight: number
+  pagerHeight: number,
+  dotExtent: number
 ) => {
   const preferredEdge =
     (points[0]?.[1] ?? y) < viewport.height / 2 ? "bottom" : "top";
@@ -42,22 +51,28 @@ const fitHint = (
       ? ["top"]
       : [preferredEdge, preferredEdge === "top" ? "bottom" : "top"];
   const maxLeft = viewport.width - width;
+  const clearance = pagerHeight > 0 ? dotExtent : 0;
   for (const edge of edges) {
     const minY = edge === "top" ? pagerHeight : 0;
     const maxY = viewport.height - (edge === "bottom" ? pagerHeight : 0);
     const maxTop = maxY - height;
     const left = clamp(x, 0, maxLeft);
     const top = clamp(y, minY, maxTop);
-    for (const [px, py] of points) {
-      if (py < minY || py > maxY) {
+    for (const point of points) {
+      const [px, py] = point;
+      if (clamp(py, minY, maxY) !== py) {
         continue;
       }
       if (
         width === 0 ||
         height === 0 ||
-        (left === x && top === y && px <= left + width && py <= top + height)
+        (left === x && top === y && inside(point, x, y, width, height))
       ) {
         return { edge, leader: undefined, left, top };
+      }
+      const pagerClearance = edge === "top" ? py - minY : maxY - py;
+      if (pagerClearance < clearance) {
+        continue;
       }
       const candidates = [
         [px + leaderGap, top],
@@ -67,7 +82,8 @@ const fitHint = (
       ] as const;
       const [nearest] = candidates
         .filter(
-          ([cx, cy]) => cx >= 0 && cx <= maxLeft && cy >= minY && cy <= maxTop
+          ([cx, cy]) =>
+            clamp(cx, 0, maxLeft) === cx && clamp(cy, minY, maxTop) === cy
         )
         .toSorted(
           ([ax, ay], [bx, by]) =>
@@ -103,11 +119,18 @@ export const placeNavigationHints = (
   for (const size of sizes) {
     tallest = Math.max(tallest, size.height);
   }
-  const pack = (pagerHeight: number) => {
+  const [firstHint] = hints;
+  const border = firstHint
+    ? getComputedStyle(firstHint.badge).borderTopWidth
+    : "0";
+  const borderWidth = Number(border.replace(/px$/u, "")) || 0;
+  const pack = (pagerHeight: number, compactDot = false) => {
+    // Match the marker radius and half its outline in the navigation stylesheet.
+    const dotExtent = (compactDot ? 2 : 3.5) * borderWidth;
     const pages: { edge: PagerEdge; bounds: HintBounds[] }[] = [];
     const placements = hints.map((hint, index) => {
       const size = sizes[index] ?? { height: 0, width: 0 };
-      const position = fitHint(hint, size, viewport, pagerHeight);
+      const position = fitHint(hint, size, viewport, pagerHeight, dotExtent);
       if (!position) {
         return null;
       }
@@ -163,7 +186,7 @@ export const placeNavigationHints = (
       // Do not enter a mode whose instructions and codes cannot both be shown.
       return;
     }
-    layout = pack(height);
+    layout = pack(height, compact);
   }
   if (layout.placements.some((position) => !position)) {
     // Never show an ambiguous badge if no readable, anchored layout fits.

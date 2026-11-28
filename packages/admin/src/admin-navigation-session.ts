@@ -115,6 +115,7 @@ const createNavigationOverlay = (
   const svgNamespace = "http://www.w3.org/2000/svg";
   const leaders = document.createElementNS(svgNamespace, "svg");
   leaders.setAttribute("class", styles.leaders ?? "");
+  leaders.toggleAttribute("data-compact", layout.compact);
   overlay.prepend(leaders);
   const connectors = markers.map(({ code }, index) => {
     const leader = layout.placements[index]?.leader;

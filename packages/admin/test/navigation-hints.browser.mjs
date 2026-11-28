@@ -59,6 +59,9 @@ for (const direction of ["ltr", "rtl"]) {
           const allBadges = [
             ...document.querySelectorAll("[data-bezny-hint-code]"),
           ];
+          const header = document
+            .querySelector("[data-bezny-hint-pager]")
+            .getBoundingClientRect();
           const associated = nodes.every((node, badgeIndex) => {
             const target = controls[allBadges.indexOf(node)];
             const anchor = target.getBoundingClientRect();
@@ -72,8 +75,16 @@ for (const direction of ["ltr", "rtl"]) {
             const point = document.querySelector(
               `[data-bezny-hint-leader="${node.dataset.beznyHintCode}"]:not([data-hidden]) circle`
             );
+            if (!point) {
+              return false;
+            }
+            const paint = getComputedStyle(point);
+            const extent =
+              Number(paint.r.replace(/px$/u, "")) +
+              Number(paint.strokeWidth.replace(/px$/u, "")) / 2;
+            const y = point.cy.baseVal.value;
             return (
-              point &&
+              (y + extent <= header.top || y - extent >= header.bottom) &&
               target.contains(
                 document.elementFromPoint(
                   point.cx.baseVal.value,
@@ -82,9 +93,6 @@ for (const direction of ["ltr", "rtl"]) {
               )
             );
           });
-          const header = document
-            .querySelector("[data-bezny-hint-pager]")
-            .getBoundingClientRect();
           return {
             associated,
             codes: nodes.map((node) => node.dataset.beznyHintCode),
