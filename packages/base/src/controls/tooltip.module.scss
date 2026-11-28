@@ -2,6 +2,7 @@
 .content {
   @include appearance.declarations;
   z-index: appearance.token("z-index");
+  box-sizing: border-box;
   max-width: min(
     appearance.token("width"),
     var(--radix-tooltip-content-available-width)
@@ -16,7 +17,17 @@
   line-height: appearance.token("line-height");
   box-shadow: appearance.token("shadow");
   overflow-wrap: anywhere;
+
+  &[data-state="closed"] {
+    visibility: hidden;
+  }
 }
 .arrow {
   fill: appearance.token("background");
+
+  @media (forced-colors: active) {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: appearance.token("border-width");
+  }
 }
