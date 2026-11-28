@@ -30,6 +30,18 @@ export interface AdminCommandPaletteProps {
   shortcut?: boolean;
   container?: DialogContentProps["container"];
 }
+const focusPaletteFailure = (message: HTMLParagraphElement | null) => {
+  if (!message) {
+    return;
+  }
+  // Run after the portaled editor's autofocus, and cancel if the alert unmounts.
+  const frame = requestAnimationFrame(() => {
+    message.focus({ preventScroll: true });
+    message.scrollIntoView?.({ block: "start" });
+  });
+  return () => cancelAnimationFrame(frame);
+};
+
 const CommandPalette = ({
   commands,
   triggerId = adminCommandPaletteTriggerId,
@@ -136,7 +148,11 @@ const CommandPalette = ({
         <DialogTitle className={styles.paletteTitle}>
           {t("palette")}
         </DialogTitle>
-        {failure && <p role="alert">{t("commandError")}</p>}
+        {failure && (
+          <p ref={focusPaletteFailure} role="alert" tabIndex={-1}>
+            {t("commandError")}
+          </p>
+        )}
         {editing ? (
           <div className={styles.paletteEditor}>
             <AdminCommandInput

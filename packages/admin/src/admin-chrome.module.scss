@@ -232,6 +232,9 @@
 .paletteEditor {
   box-sizing: border-box;
   padding: appearance.token("padding");
+  textarea {
+    block-size: min(4lh, 35dvh);
+  }
   form {
     display: flex;
     flex-wrap: wrap;

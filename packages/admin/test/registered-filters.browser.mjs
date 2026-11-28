@@ -118,6 +118,44 @@ for (const language of ["en", "ar"]) {
   });
 }
 
+test("short palette reveals rejection before returning to the textarea", async (context) => {
+  const page = await fixture.browser.newPage({
+    reducedMotion: "reduce",
+    viewport: { height: 240, width: 568 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/articles?shortFailure&language=ar`
+  );
+  await page.locator("html").evaluate((html) => {
+    html.style.fontSize = "200%";
+  });
+  const labels = await page.evaluate(() => window.collectionLabels);
+  const trigger = page.getByRole("button", {
+    exact: true,
+    name: labels.palette,
+  });
+  await trigger.press("Enter");
+  await expect(
+    page.getByRole("option", { name: "Write notes" })
+  ).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  const notes = dialog.getByRole("textbox", { name: "Notes" });
+  await expect(notes).toBeFocused();
+  await expect(notes).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: labels.apply }).press("Enter");
+  const alert = dialog.getByRole("alert");
+  await expect(alert).toBeFocused();
+  await expect(alert).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(notes).toBeFocused();
+  await expect(notes).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: labels.apply }).press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`registered multi-choice ${theme} ${direction}`, async (context) => {

@@ -122,8 +122,35 @@ const entities = [
     singularLabel: "Article",
   }),
 ];
+let attempts = 0;
+const failureCommands = [
+  {
+    execute: () => Promise.resolve(),
+    id: "notes",
+    input: {
+      execute: () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new Error("Offline");
+        }
+      },
+      label: "Notes",
+      type: "textarea" as const,
+      value: "Draft",
+    },
+    label: "Write notes",
+  },
+];
+const shortFailure = new URLSearchParams(location.search).has("shortFailure");
 const Root = () => (
-  <AdminLayout header={<AdminHeader title="Editorial" />}>
+  <AdminLayout
+    header={
+      <AdminHeader
+        title="Editorial"
+        {...(shortFailure && { commandPalette: { commands: failureCommands } })}
+      />
+    }
+  >
     <Outlet />
   </AdminLayout>
 );
