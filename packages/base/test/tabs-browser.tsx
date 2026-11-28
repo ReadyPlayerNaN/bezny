@@ -10,13 +10,23 @@ import { createRoot } from "react-dom/client";
 
 import "@bezny/base/style.css";
 
-const direction =
-  new URLSearchParams(location.search).get("dir") === "rtl" ? "rtl" : "ltr";
+const parameters = new URLSearchParams(location.search);
+const direction = parameters.get("dir") === "rtl" ? "rtl" : "ltr";
+const orientation = parameters.has("vertical") ? "vertical" : "horizontal";
 const App = () => (
   <main>
-    <Tabs defaultValue="english" dir={direction}>
+    <Tabs
+      defaultValue="english"
+      dir={direction}
+      orientation={orientation}
+      activationMode={parameters.has("long") ? "manual" : "automatic"}
+    >
       <TabsList aria-label="Locale">
-        <TabsTrigger value="english">English content</TabsTrigger>
+        <TabsTrigger value="english">
+          {parameters.has("long")
+            ? "TranslatedTabLabel".repeat(12)
+            : "English content"}
+        </TabsTrigger>
         <TabsTrigger value="czech">Czech content</TabsTrigger>
         <TabsTrigger value="german" disabled>
           German content

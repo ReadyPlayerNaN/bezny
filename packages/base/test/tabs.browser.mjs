@@ -29,6 +29,54 @@ test("tabs and their panels keep keyboard focus visible in forced colors", async
   await expect(panel).toHaveCSS("outline-style", "auto");
 });
 
+for (const orientation of ["horizontal", "vertical"]) {
+  test(`long RTL labels wrap without obscuring focused ${orientation} tabs`, async (context) => {
+    const page = await fixture.browser.newPage({
+      forcedColors: "active",
+      viewport: { height: 720, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(`${fixture.url}?dir=rtl&long&${orientation}`);
+    await page.locator("html").evaluate((html) => {
+      html.style.fontSize = "200%";
+    });
+    await page.keyboard.press("Tab");
+    const first = page.getByRole("tab", {
+      name: "TranslatedTabLabel".repeat(12),
+    });
+    await expect(first).toBeFocused();
+    await expect(first).toHaveCSS("outline-style", "auto");
+    const geometry = await first.evaluate((tab) => {
+      const bounds = tab.getBoundingClientRect();
+      const list = tab.closest('[role="tablist"]');
+      const range = document.createRange();
+      range.selectNodeContents(tab);
+      const lines = [...range.getClientRects()];
+      return {
+        fits:
+          bounds.left >= 0 &&
+          bounds.right <= innerWidth &&
+          lines.length > 1 &&
+          lines.every(
+            (line) =>
+              line.left >= bounds.left - 1 && line.right <= bounds.right + 1
+          ),
+        overflow: list?.scrollWidth !== list?.clientWidth,
+      };
+    });
+    assert.ok(geometry.fits);
+    assert.equal(geometry.overflow, orientation === "horizontal");
+    await page.keyboard.press("End");
+    const last = page.getByRole("tab", { name: "Other language content" });
+    await expect(last).toBeFocused();
+    await expect(first).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(last).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Home");
+    await expect(first).toBeFocused();
+  });
+}
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`tabs ${theme} ${direction}`, async (context) => {
