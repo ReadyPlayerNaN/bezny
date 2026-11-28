@@ -362,7 +362,16 @@ const IconPressedFixture = () => {
   );
 };
 const ShellFocusFixture = () => (
-  <Shell navigation={<a href="#destination">Destination</a>}>
+  <Shell
+    navigation={
+      <>
+        <a href="#destination">Destination</a>
+        <a href="#current" aria-current="page">
+          Current destination
+        </a>
+      </>
+    }
+  >
     <button type="button">Main action</button>
   </Shell>
 );

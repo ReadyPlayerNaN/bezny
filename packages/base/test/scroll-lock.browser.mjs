@@ -255,11 +255,43 @@ for (const width of [320, 640]) {
     });
     await expect(close).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(nav.getByRole("link", { name: "Destination" })).toBeFocused();
+    await expect(
+      nav.getByRole("link", { exact: true, name: "Destination" })
+    ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(trigger).toBeFocused();
   });
 }
+
+test("Shell preserves hover, current page and keyboard focus cues in forced colors", async (context) => {
+  const page = await browser.newPage({
+    forcedColors: "active",
+    reducedMotion: "reduce",
+    viewport: { height: 220, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?shellDrawerFocus`);
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await trigger.hover();
+  await expect(trigger).toHaveCSS("border-top-style", "dashed");
+  await trigger.press("Enter");
+  const nav = page.getByRole("navigation");
+  const close = nav.getByRole("button", { name: "Close navigation" });
+  await close.hover();
+  await expect(close).toHaveCSS("border-top-style", "dashed");
+  const destination = nav.getByRole("link", {
+    exact: true,
+    name: "Destination",
+  });
+  const current = nav.getByRole("link", { name: "Current destination" });
+  await destination.hover();
+  await expect(destination).toHaveCSS("outline-style", "dashed");
+  await expect(destination).toHaveCSS("text-decoration-line", "none");
+  await expect(current).toHaveCSS("text-decoration-line", "underline");
+  await page.keyboard.press("Tab");
+  await expect(destination).toBeFocused();
+  await expect(destination).toHaveCSS("outline-style", "auto");
+});
 
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });

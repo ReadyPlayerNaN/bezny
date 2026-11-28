@@ -87,6 +87,10 @@
   }
   &:hover {
     background: appearance.token("hover");
+    @media (forced-colors: active) {
+      border-color: Highlight;
+      border-style: dashed;
+    }
   }
   &:focus-visible {
     outline: none;
@@ -155,10 +159,20 @@
     &[aria-current="page"] {
       color: appearance.token("accent-text");
       font-weight: appearance.token("font-weight");
+      @media (forced-colors: active) {
+        text-decoration: underline;
+      }
+    }
+    &:hover {
+      @media (forced-colors: active) {
+        outline: appearance.token("border-width") dashed Highlight;
+        outline-offset: calc(-1 * appearance.token("border-width"));
+      }
     }
     &:focus-visible {
       outline: none;
       box-shadow: appearance.token("focus-ring");
+      outline-offset: 0;
       @include forced-colors-focus.visible;
     }
   }
