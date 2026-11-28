@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ModeFilter } from "../src/filters/mode-filter.js";
 
@@ -25,6 +25,41 @@ const Filter = ({ multiple }: { multiple: boolean }) => {
 
 describe("mode filter label associations", () => {
   afterEach(cleanup);
+
+  it("keeps an empty option distinct from the localized All action", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(value: string | string[] | null) => void>();
+    const options = [{ label: "Uncategorized", value: "" }];
+    const { rerender } = render(
+      <ModeFilter
+        label="Category"
+        value={null}
+        options={options}
+        onChange={onChange}
+        allLabel="Vše"
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Category: Vše" }));
+    await user.click(screen.getByRole("radio", { name: "Uncategorized" }));
+    expect(onChange).toHaveBeenNthCalledWith(1, "");
+    rerender(
+      <ModeFilter
+        label="Category"
+        value=""
+        options={options}
+        onChange={onChange}
+        allLabel="Vše"
+      />
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Category: Uncategorized" })
+    );
+    expect(
+      screen.getByRole("radio", { checked: true, name: "Uncategorized" })
+    ).toBeTruthy();
+    await user.click(screen.getByRole("radio", { name: "Vše" }));
+    expect(onChange).toHaveBeenNthCalledWith(2, null);
+  });
 
   it.each([true, false])(
     "keeps the All control distinct from opaque option IDs (multiple=%s)",

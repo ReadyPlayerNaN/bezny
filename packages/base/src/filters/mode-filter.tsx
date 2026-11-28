@@ -36,6 +36,8 @@ const selectedFilterValues = <TValue extends string>(
   }
   return Array.isArray(value) ? value : [value];
 };
+// Namespace real option values so even an empty string cannot mean “All”.
+const radioOptionValue = (value: string) => `option:${value}`;
 const ModeFilterEditor = <TValue extends string>({
   label,
   value,
@@ -91,7 +93,7 @@ const ModeFilterEditor = <TValue extends string>({
           ) : (
             <RadioInput
               id={`${id}-option-${index}`}
-              value={option.value}
+              value={radioOptionValue(option.value)}
               disabled={option.disabled ?? false}
             />
           )}
@@ -118,10 +120,11 @@ const ModeFilterEditor = <TValue extends string>({
       ) : (
         <RadioGroupInput
           aria-label={label}
-          value={typeof value === "string" ? value : ""}
+          value={typeof value === "string" ? radioOptionValue(value) : ""}
           onValueChange={(next) => {
             onChange(
-              options.find((option) => option.value === next)?.value ?? null
+              options.find((option) => radioOptionValue(option.value) === next)
+                ?.value ?? null
             );
             close();
           }}
@@ -132,10 +135,8 @@ const ModeFilterEditor = <TValue extends string>({
     </>
   );
 };
-const defaultSummary = (label: string, selectedLabels: readonly string[]) =>
-  `${label}: ${selectedLabels.length > 0 ? selectedLabels.join(", ") : "All"}`;
 export const ModeFilter = <TValue extends string = string>({
-  summarize = defaultSummary,
+  summarize,
   ...props
 }: ModeFilterProps<TValue>) => {
   const selectedValues = selectedFilterValues(props.value);
@@ -146,9 +147,15 @@ export const ModeFilter = <TValue extends string = string>({
       selectedLabels.push(option.label);
     }
   }
+  const summary =
+    selectedLabels.length > 0
+      ? selectedLabels.join(", ")
+      : (props.allLabel ?? "All");
   return (
     <FilterPanel
-      label={summarize(props.label, selectedLabels)}
+      label={
+        summarize?.(props.label, selectedLabels) ?? `${props.label}: ${summary}`
+      }
       selected={selectedValues.length > 0}
       {...(props.autoOpen === undefined ? {} : { autoOpen: props.autoOpen })}
       {...(props.container ? { container: props.container } : {})}
