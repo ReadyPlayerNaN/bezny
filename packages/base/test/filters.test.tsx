@@ -188,6 +188,23 @@ describe(Filters, () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("uses the provided clear label in the empty tag summary", async () => {
+    const user = userEvent.setup();
+    render(
+      <TagFilter
+        allLabel="Everything"
+        label="Tags"
+        value={[]}
+        onChange={vi.fn<(value: string[]) => void>()}
+        options={options}
+      />
+    );
+    await user.click(screen.getByRole("button", { name: "Tags: Everything" }));
+    await expect(
+      screen.findByRole("button", { name: "Everything" })
+    ).resolves.toBeTruthy();
+  });
+
   it("stages inactive filters, transfers focus, and persists active filters", async () => {
     const user = userEvent.setup();
     render(<FiltersExample />);

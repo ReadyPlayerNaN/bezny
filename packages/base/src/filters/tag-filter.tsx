@@ -5,9 +5,13 @@ export type TagFilterProps<TValue extends string = string> = Omit<
   ModeFilterProps<TValue>,
   "value" | "onChange" | "multiple" | "allowAll"
 > & { value: TValue[]; onChange: (value: TValue[]) => void };
-const tagSummary = (label: string, labels: readonly string[]) => {
+const tagSummary = (
+  label: string,
+  labels: readonly string[],
+  allLabel: string
+) => {
   if (labels.length === 0) {
-    return `${label}: All`;
+    return `${label}: ${allLabel}`;
   }
   if (labels.length === 1) {
     return `${label}: ${labels[0]}`;
@@ -19,7 +23,9 @@ export const TagFilter = <TValue extends string = string>({
   ...props
 }: TagFilterProps<TValue>) => (
   <ModeFilter
-    summarize={tagSummary}
+    summarize={(label, labels) =>
+      tagSummary(label, labels, props.allLabel ?? "All")
+    }
     {...props}
     multiple
     allowAll
