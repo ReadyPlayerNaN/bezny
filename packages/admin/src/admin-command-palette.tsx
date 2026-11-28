@@ -153,7 +153,12 @@ const CommandPalette = ({
             />
           </div>
         ) : (
-          <CommandMenu label={t("searchCommands")} loop vimBindings={false}>
+          <CommandMenu
+            className={styles.paletteResults}
+            label={t("searchCommands")}
+            loop
+            vimBindings={false}
+          >
             <div className={styles.paletteSearch}>
               <Search aria-hidden="true" className={styles.paletteIcon} />
               <CommandMenu.Input

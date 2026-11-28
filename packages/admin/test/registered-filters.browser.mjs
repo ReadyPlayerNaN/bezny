@@ -15,6 +15,49 @@ const fixture = await startComponentBrowser("registered-filters-browser", {
 test.after(fixture.close);
 
 for (const language of ["en", "ar"]) {
+  test(`palette search stays visible when results scroll (${language})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      reducedMotion: "reduce",
+      viewport: { height: 240, width: 568 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${new URL(fixture.url).origin}/articles?manyCommands&language=${language}`
+    );
+    await page.locator("html").evaluate((html) => {
+      html.style.fontSize = "200%";
+    });
+    const { palette } = await page.evaluate(() => window.collectionLabels);
+    await page
+      .getByRole("button", { exact: true, name: palette })
+      .press("Enter");
+    const search = page.getByRole("combobox");
+    await search.fill("Sample");
+    await expect(page.getByRole("option")).toHaveCount(12);
+    await search.press("End");
+    const selected = page.getByRole("option", { selected: true });
+    const list = page.getByRole("listbox");
+    await expect(selected).toContainText("Sample 11");
+    await expect(search).toBeFocused();
+    await expect
+      .poll(() => list.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    const [inputBox, optionBox, listBox, dialogBox] = await Promise.all([
+      search.boundingBox(),
+      selected.boundingBox(),
+      list.boundingBox(),
+      page.getByRole("dialog").boundingBox(),
+    ]);
+    assert.ok(inputBox && optionBox && listBox && dialogBox);
+    assert.ok(
+      inputBox.y >= dialogBox.y && inputBox.y + inputBox.height <= listBox.y
+    );
+    assert.ok(optionBox.y + optionBox.height <= listBox.y + listBox.height + 1);
+    await search.press("Home");
+    await expect(selected).toContainText("Sample 0");
+    await expect(search).toBeFocused();
+  });
+
   test(`palette editor actions remain reachable in short landscape (${language})`, async (context) => {
     const page = await fixture.browser.newPage({
       reducedMotion: "reduce",

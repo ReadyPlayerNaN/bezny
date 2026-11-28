@@ -98,7 +98,8 @@
     100dvh - var(--palette-top) - #{appearance.token("padding-small")}
   );
   transform: translateX(-50%);
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   overflow-y: auto;
   scroll-padding-block: appearance.token("padding-small");
@@ -119,8 +120,14 @@
   white-space: nowrap;
   border: 0;
 }
+.paletteResults {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
 .paletteSearch {
   display: flex;
+  flex: none;
   align-items: center;
   gap: appearance.token("gap");
   padding: appearance.token("padding-small") appearance.token("padding");
@@ -169,6 +176,7 @@
 }
 .commands {
   box-sizing: border-box;
+  min-block-size: 0;
   max-height: min(50dvh, appearance.token("palette-list-max-height"));
   overflow-y: auto;
   padding: appearance.token("padding-small");

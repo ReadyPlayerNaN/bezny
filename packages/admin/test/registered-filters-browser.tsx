@@ -67,6 +67,13 @@ const entities = [
       },
     },
     filters: [
+      ...(new URLSearchParams(location.search).has("manyCommands")
+        ? Array.from({ length: 12 }, (_, index) => ({
+            key: `sample-${index}`,
+            label: `Sample ${index}`,
+            options: [{ label: "Example", value: "example" }],
+          }))
+        : []),
       {
         key: "related",
         label: "Related category",
