@@ -1,6 +1,7 @@
 import { defineAdminEntity } from "@bezny/admin/adapters";
 import type { AdminEntityDefinition } from "@bezny/admin/adapters";
 import { Badge } from "@bezny/base";
+import { Link } from "@tanstack/react-router";
 import type { i18n } from "i18next";
 import { createElement } from "react";
 
@@ -74,6 +75,38 @@ export const createEditorialEntities = (
               { type: published ? "success" : "neutral" },
               translations.t(
                 published ? "editorial:published" : "editorial:draft"
+              )
+            );
+          },
+        },
+        {
+          key: "relationships",
+          label: "Related records",
+          labelKey: "editorial:relatedRecords",
+          render: (data, view) => {
+            if (view !== "detail") {
+              return null;
+            }
+            const relationships =
+              parseEditorialRecord(data).relationships ?? [];
+            if (relationships.length === 0) {
+              return "—";
+            }
+            return createElement(
+              "ul",
+              null,
+              relationships.map(({ entity, id, label }) =>
+                createElement(
+                  "li",
+                  { key: `${entity}:${id}` },
+                  createElement(
+                    Link,
+                    {
+                      to: `/${encodeURIComponent(entity)}/${encodeURIComponent(id)}`,
+                    },
+                    label
+                  )
+                )
               )
             );
           },

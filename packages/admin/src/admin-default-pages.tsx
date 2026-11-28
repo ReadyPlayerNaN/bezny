@@ -225,17 +225,23 @@ export const AdminDefaultListPage = () => {
                 })),
                 description: entity.columns?.length ? (
                   <dl className={collectionStyles.recordSummary}>
-                    {entity.columns.map((column) => (
-                      <div key={column.key}>
-                        <dt>
-                          {t(column.labelKey ?? column.label, {
-                            defaultValue: column.label,
-                          })}
-                          :
-                        </dt>
-                        <dd>{column.render(record.data, "list")}</dd>
-                      </div>
-                    ))}
+                    {entity.columns.map((column) => {
+                      const value = column.render(record.data, "list");
+                      if (value === null || value === undefined) {
+                        return null;
+                      }
+                      return (
+                        <div key={column.key}>
+                          <dt>
+                            {t(column.labelKey ?? column.label, {
+                              defaultValue: column.label,
+                            })}
+                            :
+                          </dt>
+                          <dd>{value}</dd>
+                        </div>
+                      );
+                    })}
                   </dl>
                 ) : undefined,
                 id: record.id,

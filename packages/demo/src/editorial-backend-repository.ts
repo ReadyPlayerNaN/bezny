@@ -1,8 +1,16 @@
 import type { AdminDataAdapter, AdminListQuery } from "@bezny/admin/adapters";
 
 import { readEditorialContent } from "./editorial-content.js";
-import { parseEditorialValues } from "./editorial-records.js";
-import type { EditorialRecord, EditorialValues } from "./editorial-records.js";
+import { contributorSeeds, sectionSeeds } from "./editorial-newsroom-seeds.js";
+import {
+  editorialAssignments,
+  parseEditorialValues,
+} from "./editorial-records.js";
+import type {
+  EditorialAssignment,
+  EditorialRecord,
+  EditorialValues,
+} from "./editorial-records.js";
 
 const articleSeeds: EditorialRecord[] = [
   {
@@ -27,14 +35,19 @@ const articleSeeds: EditorialRecord[] = [
   },
   {
     body: "Draft release brief: confirm the rollout date with engineering, collect screenshots from support, and prepare the reader-facing changelog before sign-off.",
+    contributorId: "1",
     id: "2",
     published: false,
+    relatedPageId: "2",
+    sectionId: "1",
     title: "Planning the next release",
   },
   {
     body: "A newsroom guide to reviewing a batch of stories: verify headlines and links, check image captions, and leave a note for the assigning editor when a story is ready.",
+    contributorId: "3",
     id: "3",
     published: true,
+    sectionId: "2",
     title: "Working with articles",
   },
 ];
@@ -120,22 +133,21 @@ const matches = (record: EditorialRecord, query: AdminListQuery) => {
 
 /** Worker-owned bounded storage. Disconnecting a client must not dispose it. */
 export const createEditorialRepository = () => {
-  const datasets = new Map<string, Map<string, EditorialRecord>>([
-    [
-      "articles",
-      new Map(
-        articleSeeds.map((record) => [record.id, structuredClone(record)])
-      ),
-    ],
-    [
-      "pages",
-      new Map(pageSeeds.map((record) => [record.id, structuredClone(record)])),
-    ],
-  ]);
-  const nextIds = new Map([
-    ["articles", 4],
-    ["pages", pageSeeds.length + 1],
-  ]);
+  const seeds = {
+    articles: articleSeeds,
+    contributors: contributorSeeds,
+    pages: pageSeeds,
+    sections: sectionSeeds,
+  };
+  const datasets = new Map(
+    Object.entries(seeds).map(([key, rows]) => [
+      key,
+      new Map(rows.map((record) => [record.id, structuredClone(record)])),
+    ])
+  );
+  const nextIds = new Map(
+    Object.entries(seeds).map(([key, rows]) => [key, rows.length + 1])
+  );
   let disposed = false;
   const dataset = (key: string) => {
     if (disposed) {
@@ -146,6 +158,58 @@ export const createEditorialRepository = () => {
       throw new Error(`Unknown editorial dataset: ${key}`);
     }
     return records;
+  };
+  const assignmentKeys = Object.keys(
+    editorialAssignments
+  ) as EditorialAssignment[];
+  const assignments = (key: string, parsed: EditorialValues) => {
+    const result: Partial<Pick<EditorialRecord, EditorialAssignment>> = {};
+    for (const field of assignmentKeys) {
+      const id = parsed[field];
+      if (id !== undefined) {
+        if (
+          key !== "articles" ||
+          (id !== "" && !dataset(editorialAssignments[field]).has(id))
+        ) {
+          throw new Error("Choose an existing assignment for this article.");
+        }
+        result[field] = id;
+      }
+    }
+    return result;
+  };
+  const withRelationships = async (
+    key: string,
+    record: EditorialRecord,
+    locale: string
+  ) => {
+    const linked =
+      key === "articles"
+        ? assignmentKeys.flatMap((field) => {
+            const id = record[field];
+            const entity = editorialAssignments[field];
+            const target = id && dataset(entity).get(id);
+            return target ? [{ entity, target }] : [];
+          })
+        : [...dataset("articles").values()].flatMap((target) =>
+            assignmentKeys.some(
+              (field) =>
+                editorialAssignments[field] === key &&
+                target[field] === record.id
+            )
+              ? [{ entity: "articles", target }]
+              : []
+          );
+    const relationships = await Promise.all(
+      linked.map(async ({ entity, target }) => {
+        const translated = await project(target, locale);
+        return { entity, id: target.id, label: translated.title };
+      })
+    );
+    return {
+      ...(await project(record, locale)),
+      ...(relationships.length > 0 && { relationships }),
+    };
   };
   const dispose = () => {
     disposed = true;
@@ -175,6 +239,7 @@ export const createEditorialRepository = () => {
       const parsed = parseEditorialValues(values);
       const sourceLocale = parsed.contentLocale ?? "en";
       const record: EditorialRecord = {
+        ...assignments(key, parsed),
         body: parsed.body,
         content: { [sourceLocale]: { body: parsed.body, title: parsed.title } },
         id: String(nextId),
@@ -191,7 +256,7 @@ export const createEditorialRepository = () => {
       await Promise.resolve();
       signal.throwIfAborted();
       const record = dataset(key).get(id);
-      return record ? await project(record, locale) : null;
+      return record ? await withRelationships(key, record, locale) : null;
     },
     list: async (query, { signal }) => {
       await Promise.resolve();
@@ -212,6 +277,21 @@ export const createEditorialRepository = () => {
     remove: async (ids, { signal }) => {
       await Promise.resolve();
       signal.throwIfAborted();
+      const targets = new Set(ids);
+      if (
+        key !== "articles" &&
+        [...dataset("articles").values()].some((article) =>
+          assignmentKeys.some(
+            (field) =>
+              editorialAssignments[field] === key &&
+              targets.has(article[field] ?? "")
+          )
+        )
+      ) {
+        throw new Error(
+          "Remove this assignment from its articles before deleting the record."
+        );
+      }
       for (const id of ids) {
         dataset(key).delete(id);
       }
@@ -237,6 +317,7 @@ export const createEditorialRepository = () => {
       };
       const record: EditorialRecord = {
         ...existing,
+        ...assignments(key, parsed),
         content,
         published: parsed.published,
         sourceLocale,

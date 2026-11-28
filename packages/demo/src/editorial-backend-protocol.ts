@@ -2,7 +2,10 @@ import type { AdminListQuery, AdminListResult } from "@bezny/admin/adapters";
 
 import type { EditorialUser } from "./editorial-auth-contract.js";
 import { parseEditorialUser } from "./editorial-auth-contract.js";
-import { parseEditorialValues } from "./editorial-records.js";
+import {
+  isEditorialResource,
+  parseEditorialValues,
+} from "./editorial-records.js";
 import type { EditorialRecord, EditorialValues } from "./editorial-records.js";
 
 export interface EditorialSession {
@@ -77,7 +80,7 @@ const text = (value: unknown, maximum = 200): string => {
 const tokenValue = (value: unknown): string | null =>
   value === null ? null : text(value);
 const entityValue = (value: unknown): string => {
-  if (value !== "articles" && value !== "pages") {
+  if (!isEditorialResource(value)) {
     throw new Error("Unknown editorial dataset.");
   }
   return value;

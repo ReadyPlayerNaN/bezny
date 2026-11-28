@@ -123,7 +123,7 @@ describe("registration-driven editorial admin", () => {
     expect(
       application.registry.entities.map((entity) => entity.screens)
     ).toStrictEqual(
-      ["articles", "pages"].map(() => ({
+      ["articles", "pages", "contributors", "sections"].map(() => ({
         create: AdminDefaultFormPage,
         detail: AdminDefaultDetailPage,
         list: AdminDefaultListPage,
@@ -186,7 +186,7 @@ describe("registration-driven editorial admin", () => {
       const banner = within(screen.getByRole("banner"));
       const refresh = banner.getByRole("button", { name: "Refresh records" });
       const palette = banner.getByRole("button", { name: "Command palette" });
-      expect(refresh.nextElementSibling).toBe(palette);
+      expect(refresh.nextElementSibling?.nextElementSibling).toBe(palette);
       expect({
         className: refresh.className,
         icon: refresh.querySelector("svg") !== null,
@@ -723,6 +723,29 @@ describe("registration-driven editorial admin", () => {
     );
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
+  it("links a release brief to its desk, editor and policy page", async () => {
+    const { user, main } = await renderDemo("/articles/2");
+    await main.findByRole("heading", {
+      level: 1,
+      name: "Planning the next release",
+    });
+    expect(
+      main.getByRole("link", { name: "Maya Chen" }).getAttribute("href")
+    ).toBe("/contributors/1");
+    expect(
+      main
+        .getByRole("link", { name: "Editorial standards and corrections" })
+        .getAttribute("href")
+    ).toBe("/pages/2");
+    await user.click(main.getByRole("link", { name: "Releases" }));
+    await main.findByRole("heading", { level: 1, name: "Releases" });
+    expect(
+      main
+        .getByRole("link", { name: "Planning the next release" })
+        .getAttribute("href")
+    ).toBe("/articles/2");
   });
 
   it("routes and saves a second entity without entity-specific screens", async () => {
