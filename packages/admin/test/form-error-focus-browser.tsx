@@ -8,6 +8,7 @@ import {
 import { AdminHeader } from "@bezny/admin/header";
 import { createAdminI18n } from "@bezny/admin/i18n";
 import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
+import { AdminPage } from "@bezny/admin/page";
 import { Outlet } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 
@@ -94,7 +95,19 @@ const Root = () => (
     }
     navigation={crowdedHeader && <AdminEntityNavigation />}
   >
-    <Outlet />
+    {parameters.has("longHeading") ? (
+      <AdminPage
+        heading={"DocumentIdentifier".repeat(15)}
+        actions={
+          <>
+            <button type="button">{"ReviewIdentifier".repeat(15)}</button>
+            <button type="button">Publish</button>
+          </>
+        }
+      />
+    ) : (
+      <Outlet />
+    )}
   </AdminLayout>
 );
 const application = createAdminApplication({

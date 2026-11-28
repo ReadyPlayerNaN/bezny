@@ -3,6 +3,8 @@ import type { ShellProps } from "@bezny/base";
 import { createContext, useContext, useId, useMemo } from "react";
 import type { ComponentPropsWithRef, ComponentType, ReactNode } from "react";
 
+import styles from "./admin-chrome.module.scss";
+
 export type AdminLayoutProps = ShellProps;
 
 export interface AdminPageHeaderProps {
@@ -40,28 +42,20 @@ export const DefaultAdminPageHeader = ({
   description,
   actions,
 }: AdminPageHeaderProps) => (
-  <div>
-    <div
-      data-admin-page-heading-row
-      style={{
-        alignItems: "center",
-        display: "flex",
-        justifyContent: "space-between",
-      }}
-    >
-      <Heading level={1} id={headingId} style={{ margin: 0, minWidth: 0 }}>
+  <div className={styles.pageHeader}>
+    <div className={styles.pageHeadingRow} data-admin-page-heading-row>
+      <Heading level={1} id={headingId} className={styles.pageHeading}>
         {heading}
       </Heading>
       {actions !== null && actions !== undefined && (
-        <div
-          data-admin-page-actions
-          style={{ flexShrink: 0, marginInlineStart: "auto" }}
-        >
+        <div className={styles.pageActions} data-admin-page-actions>
           {actions}
         </div>
       )}
     </div>
-    {description !== null && description !== undefined && <p>{description}</p>}
+    {description !== null && description !== undefined && (
+      <p className={styles.pageDescription}>{description}</p>
+    )}
   </div>
 );
 

@@ -86,6 +86,29 @@ test("nested navigation uses compact disclosure rows in the RTL sidebar", async 
   );
 });
 
+for (const language of ["en", "ar"]) {
+  test(`page heading and actions reflow at 320 pixels (${language})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${new URL(fixture.url).origin}/documents?longHeading&language=${language}`
+    );
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+    const publish = main.getByRole("button", { name: "Publish" });
+    await publish.focus();
+    await expect(publish).toBeFocused();
+    assert.equal(
+      await main.evaluate(
+        (element) => element.scrollWidth === element.clientWidth
+      ),
+      true
+    );
+  });
+}
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

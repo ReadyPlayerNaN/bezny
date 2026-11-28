@@ -113,8 +113,7 @@ describe("admin building blocks", () => {
     const row = heading.parentElement;
     const action = screen.getByRole("button", { name: "Create article" });
     expect(row?.dataset.adminPageHeadingRow).toBe("true");
-    expect(row?.style.display).toBe("flex");
-    expect(row?.style.justifyContent).toBe("space-between");
+    expect(row?.firstElementChild).toBe(heading);
     expect(row?.lastElementChild?.contains(action)).toBeTruthy();
     expect(row?.nextElementSibling?.textContent).toBe("Manage articles");
   });

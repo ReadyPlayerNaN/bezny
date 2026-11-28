@@ -5,7 +5,8 @@
 .palette,
 .commands,
 .form,
-.actions {
+.actions,
+.pageHeader {
   @include appearance.declarations;
 }
 .header {
@@ -53,6 +54,30 @@
   align-items: center;
   flex-wrap: wrap;
   gap: appearance.token("gap");
+}
+.pageHeadingRow,
+.pageActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: appearance.token("gap");
+}
+.pageHeadingRow {
+  justify-content: space-between;
+}
+.pageHeadingRow > .pageHeading {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pageActions {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+}
+.pageDescription {
+  overflow-wrap: anywhere;
 }
 .form {
   display: grid;
