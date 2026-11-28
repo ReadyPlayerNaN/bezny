@@ -140,17 +140,23 @@ for (const direction of ["ltr", "rtl"]) {
   });
 }
 
-for (const direction of ["ltr", "rtl"]) {
-  test(`Select wraps long labels without horizontal clipping (${direction})`, async (context) => {
+for (const [direction, itemAligned] of [
+  ["ltr", false],
+  ["rtl", false],
+  ["ltr", true],
+  ["rtl", true],
+]) {
+  test(`Select wraps long labels without horizontal clipping (${direction}, item aligned: ${itemAligned})`, async (context) => {
     const page = await browser.newPage({
-      viewport: { height: 560, width: 320 },
+      viewport: { height: 720, width: 320 },
     });
     context.after(() => page.close());
     await page.goto(
-      `${origin}/test/scroll-lock-browser.html?longSelect&direction=${direction}`
+      `${origin}/test/scroll-lock-browser.html?longSelect&direction=${direction}${itemAligned ? "&itemAligned" : ""}`
     );
     await page.locator("html").evaluate((html, dir) => {
       html.dir = dir;
+      html.style.fontSize = "200%";
     }, direction);
     const trigger = page.getByRole("combobox", { name: "Choose item" });
     const text = "TranslatedChoice".repeat(16);
@@ -171,16 +177,41 @@ for (const direction of ["ltr", "rtl"]) {
     await expect(selected).toBeFocused();
     assert.ok(
       await list.evaluate((element) => {
-        const { left, right } = element.getBoundingClientRect();
+        const { left, right, top, bottom } = element.getBoundingClientRect();
         const option = element.querySelector('[role="option"]');
         return (
           left >= -1 &&
           right <= innerWidth + 1 &&
+          top >= -1 &&
+          bottom <= innerHeight + 1 &&
           option &&
           option.scrollWidth === option.clientWidth
         );
       })
     );
+    const viewport = list.locator("[data-radix-select-viewport]");
+    await viewport.hover();
+    await page.mouse.wheel(0, 1500);
+    await expect
+      .poll(() =>
+        selected.evaluate((element) => {
+          const scroller = element.closest("[data-radix-select-viewport]");
+          const label = element.querySelector("[id]");
+          if (!scroller || !label) {
+            return false;
+          }
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const lastLine = [...range.getClientRects()].at(-1);
+          const bounds = scroller.getBoundingClientRect();
+          return Boolean(
+            lastLine &&
+            lastLine.top >= bounds.top - 1 &&
+            lastLine.bottom <= bounds.bottom + 1
+          );
+        })
+      )
+      .toBe(true);
     await page.keyboard.press("ArrowDown");
     await expect(
       list.getByRole("option", { name: "Second choice" })

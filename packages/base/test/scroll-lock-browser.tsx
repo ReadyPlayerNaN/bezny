@@ -243,7 +243,9 @@ const Fixture = () => {
           <SelectTrigger aria-label="Choose item">
             <SelectValue placeholder="Choose item" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent
+            position={parameters.has("itemAligned") ? "item-aligned" : "popper"}
+          >
             <SelectItem value="one">
               {parameters.has("longSelect")
                 ? "TranslatedChoice".repeat(16)

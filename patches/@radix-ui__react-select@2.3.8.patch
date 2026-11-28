@@ -1,0 +1,82 @@
+diff --git a/dist/index.js b/dist/index.js
+index eeb641a912d232bc0a6bae32b46ed09cd55db34a..a8f30b43aad6dbdc5be822b79c8723fdb543283b 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -617,6 +617,9 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+   const position = React.useCallback(() => {
+     if (context.trigger && context.valueNode && contentWrapper && content && viewport && selectedItem && selectedItemText) {
+       const triggerRect = context.trigger.getBoundingClientRect();
++      // Bound the wrapper before measuring wrapped option text.
++      const availableWidth = Math.max(0, window.innerWidth - CONTENT_MARGIN * 2);
++      contentWrapper.style.maxWidth = availableWidth + "px";
+       const contentRect = content.getBoundingClientRect();
+       const valueNodeRect = context.valueNode.getBoundingClientRect();
+       const itemTextRect = selectedItemText.getBoundingClientRect();
+@@ -624,7 +627,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+         const itemTextOffset = itemTextRect.left - contentRect.left;
+         const left = valueNodeRect.left - itemTextOffset;
+         const leftDelta = triggerRect.left - left;
+-        const minContentWidth = triggerRect.width + leftDelta;
++        const minContentWidth = Math.min(availableWidth, triggerRect.width + leftDelta);
+         const contentWidth = Math.max(minContentWidth, contentRect.width);
+         const rightEdge = window.innerWidth - CONTENT_MARGIN;
+         const clampedLeft = (0, import_number.clamp)(left, [
+@@ -642,7 +645,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+         const itemTextOffset = contentRect.right - itemTextRect.right;
+         const right = window.innerWidth - valueNodeRect.right - itemTextOffset;
+         const rightDelta = window.innerWidth - triggerRect.right - right;
+-        const minContentWidth = triggerRect.width + rightDelta;
++        const minContentWidth = Math.min(availableWidth, triggerRect.width + rightDelta);
+         const contentWidth = Math.max(minContentWidth, contentRect.width);
+         const leftEdge = window.innerWidth - CONTENT_MARGIN;
+         const clampedRight = (0, import_number.clamp)(right, [
+@@ -661,7 +664,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+       const contentBorderBottomWidth = parseInt(contentStyles.borderBottomWidth, 10);
+       const contentPaddingBottom = parseInt(contentStyles.paddingBottom, 10);
+       const fullContentHeight = contentBorderTopWidth + contentPaddingTop + itemsHeight + contentPaddingBottom + contentBorderBottomWidth;
+-      const minContentHeight = Math.min(selectedItem.offsetHeight * 5, fullContentHeight);
++      const minContentHeight = Math.min(selectedItem.offsetHeight * 5, fullContentHeight, availableHeight);
+       const viewportStyles = window.getComputedStyle(viewport);
+       const viewportPaddingTop = parseInt(viewportStyles.paddingTop, 10);
+       const viewportPaddingBottom = parseInt(viewportStyles.paddingBottom, 10);
+diff --git a/dist/index.mjs b/dist/index.mjs
+index c646929cab85075584766e8ca76d3307abf8d3b2..d280a3d5cbaad8578dfa7b6d87e15e4c02bf1e34 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -547,6 +547,9 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+   const position = React.useCallback(() => {
+     if (context.trigger && context.valueNode && contentWrapper && content && viewport && selectedItem && selectedItemText) {
+       const triggerRect = context.trigger.getBoundingClientRect();
++      // Bound the wrapper before measuring wrapped option text.
++      const availableWidth = Math.max(0, window.innerWidth - CONTENT_MARGIN * 2);
++      contentWrapper.style.maxWidth = availableWidth + "px";
+       const contentRect = content.getBoundingClientRect();
+       const valueNodeRect = context.valueNode.getBoundingClientRect();
+       const itemTextRect = selectedItemText.getBoundingClientRect();
+@@ -554,7 +557,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+         const itemTextOffset = itemTextRect.left - contentRect.left;
+         const left = valueNodeRect.left - itemTextOffset;
+         const leftDelta = triggerRect.left - left;
+-        const minContentWidth = triggerRect.width + leftDelta;
++        const minContentWidth = Math.min(availableWidth, triggerRect.width + leftDelta);
+         const contentWidth = Math.max(minContentWidth, contentRect.width);
+         const rightEdge = window.innerWidth - CONTENT_MARGIN;
+         const clampedLeft = clamp(left, [
+@@ -572,7 +575,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+         const itemTextOffset = contentRect.right - itemTextRect.right;
+         const right = window.innerWidth - valueNodeRect.right - itemTextOffset;
+         const rightDelta = window.innerWidth - triggerRect.right - right;
+-        const minContentWidth = triggerRect.width + rightDelta;
++        const minContentWidth = Math.min(availableWidth, triggerRect.width + rightDelta);
+         const contentWidth = Math.max(minContentWidth, contentRect.width);
+         const leftEdge = window.innerWidth - CONTENT_MARGIN;
+         const clampedRight = clamp(right, [
+@@ -591,7 +594,7 @@ var SelectItemAlignedPosition = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */
+       const contentBorderBottomWidth = parseInt(contentStyles.borderBottomWidth, 10);
+       const contentPaddingBottom = parseInt(contentStyles.paddingBottom, 10);
+       const fullContentHeight = contentBorderTopWidth + contentPaddingTop + itemsHeight + contentPaddingBottom + contentBorderBottomWidth;
+-      const minContentHeight = Math.min(selectedItem.offsetHeight * 5, fullContentHeight);
++      const minContentHeight = Math.min(selectedItem.offsetHeight * 5, fullContentHeight, availableHeight);
+       const viewportStyles = window.getComputedStyle(viewport);
+       const viewportPaddingTop = parseInt(viewportStyles.paddingTop, 10);
+       const viewportPaddingBottom = parseInt(viewportStyles.paddingBottom, 10);
