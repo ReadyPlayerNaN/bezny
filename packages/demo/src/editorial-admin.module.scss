@@ -1,4 +1,5 @@
 @use "editorial-appearance" as appearance;
+@use "../../base/src/tokens/viewports";
 
 :global(body) {
   margin: 0;
@@ -26,6 +27,46 @@
     appearance.token("border");
   h1 {
     margin-block-start: 0;
+  }
+}
+.application [data-admin-collection-records] {
+  container: editorial-records / inline-size;
+}
+.application [data-admin-record-summary] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: appearance.token("field-gap");
+  > [data-admin-column="body"] {
+    display: block;
+  }
+  @container editorial-records (min-width: #{viewports.minimum-width(compact)}) {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: start;
+    column-gap: appearance.token("padding");
+    > [data-admin-column="published"] {
+      grid-column: 2;
+    }
+  }
+}
+.application [data-admin-record-details] {
+  > [data-admin-column="body"] {
+    grid-column: 1 / -1;
+    max-inline-size: appearance.token("reading-measure");
+    > dd {
+      line-height: appearance.token("reading-line-height");
+      white-space: pre-wrap;
+    }
+  }
+  ul {
+    display: grid;
+    gap: appearance.token("field-gap");
+    padding-inline-start: 0;
+    margin: 0;
+    list-style: none;
+  }
+  a {
+    color: appearance.token("accent-text");
+    text-underline-offset: 0.15em;
   }
 }
 .assignmentField {

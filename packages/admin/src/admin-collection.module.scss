@@ -2,6 +2,10 @@
 @use "../../base/src/tokens/forced-colors-focus";
 @use "../../base/src/tokens/viewports";
 
+.collectionRecords {
+  --entity-row-selection-alignment: flex-start;
+}
+
 .collectionTools {
   @include appearance.declarations;
   display: flex;

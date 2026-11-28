@@ -214,6 +214,38 @@ test(
       ),
       false
     );
+    await first.send("Emulation.setDeviceMetricsOverride", {
+      deviceScaleFactor: 1,
+      height: 900,
+      mobile: false,
+      width: 1440,
+    });
+    await first.waitFor(
+      "document.querySelectorAll('[data-admin-record-summary]').length >= 2"
+    );
+    assert.equal(
+      await first.evaluate(`(() => {
+      const positions = [...document.querySelectorAll('[data-admin-record-summary] [data-admin-column=published]')].map((cell) => Math.round(cell.getBoundingClientRect().right));
+      return positions.length >= 2 && new Set(positions).size === 1;
+    })()`),
+      true
+    );
+    await first.send("Emulation.setDeviceMetricsOverride", {
+      deviceScaleFactor: 1,
+      height: 900,
+      mobile: false,
+      width: 390,
+    });
+    await first.waitFor("innerWidth === 390");
+    const narrowLayout = await first.evaluate(`(() => {
+      const record = document.querySelector('[data-admin-record-summary]');
+      const selection = document.querySelector('button[data-selection-control]')?.parentElement;
+      const row = selection.closest('fieldset');
+      const selectionInset = selection.getBoundingClientRect().top - row.getBoundingClientRect().top;
+      return { columns: getComputedStyle(record).gridTemplateColumns, selectionAtTop: Math.abs(selectionInset - parseFloat(getComputedStyle(row).paddingTop)) < 1 };
+    })()`);
+    assert.equal(narrowLayout.columns.split(" ").length, 1);
+    assert.equal(narrowLayout.selectionAtTop, true);
     const second = await openPage(devtools);
     await second.send("Page.navigate", { url: `${origin}/articles/1` });
     await login(second);

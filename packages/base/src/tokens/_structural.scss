@@ -119,6 +119,8 @@ $-definitions: (
   "badge-font-weight": logical.token("font-weight-bold"),
   "field-gap": logical.token("field-gap"),
   "admin-form-measure": logical.token("form-measure"),
+  "editorial-reading-measure": logical.token("form-measure"),
+  "editorial-reading-line-height": logical.token("line-height-sm"),
   "admin-gutter-mobile": logical.token("spacing-comfortable"),
   "admin-gutter-compact": logical.token("spacing-normal"),
   "admin-gutter-wide": logical.token("spacing-large"),

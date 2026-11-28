@@ -42,6 +42,7 @@
 }
 .selection {
   display: flex;
+  align-self: var(--entity-row-selection-alignment, auto);
   align-items: center;
   gap: appearance.token("gap");
 }

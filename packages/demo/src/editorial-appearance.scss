@@ -6,9 +6,12 @@
 // Demo-owned control aliases consume structural purposes only.
 $-definitions: (
   "field-gap": structural.token("field-gap"),
+  "reading-measure": structural.token("editorial-reading-measure"),
+  "reading-line-height": structural.token("editorial-reading-line-height"),
 );
 @each $name
     in (
+      accent-text,
       background,
       text,
       border,

@@ -187,6 +187,8 @@ export const AdminDefaultListPage = () => {
       {kind === "error" && <AdminDefaultErrorPage />}
       <AdminSelectionBar />
       <div
+        data-admin-collection-records=""
+        className={collectionStyles.collectionRecords}
         aria-busy={kind === "loading" || undefined}
         inert={Boolean(retained)}
       >
@@ -224,14 +226,17 @@ export const AdminDefaultListPage = () => {
                   tone: command.destructive ? "critical" : "secondary",
                 })),
                 description: entity.columns?.length ? (
-                  <dl className={collectionStyles.recordSummary}>
+                  <dl
+                    className={collectionStyles.recordSummary}
+                    data-admin-record-summary=""
+                  >
                     {entity.columns.map((column) => {
                       const value = column.render(record.data, "list");
                       if (value === null || value === undefined) {
                         return null;
                       }
                       return (
-                        <div key={column.key}>
+                        <div key={column.key} data-admin-column={column.key}>
                           <dt>
                             {t(column.labelKey ?? column.label, {
                               defaultValue: column.label,
@@ -290,10 +295,13 @@ export const AdminDefaultDetailPage = () => {
         />
       }
     >
-      <dl className={collectionStyles.recordDetails}>
+      <dl
+        className={collectionStyles.recordDetails}
+        data-admin-record-details=""
+      >
         {entity.columns
           ? entity.columns.map((column) => (
-              <div key={column.key}>
+              <div key={column.key} data-admin-column={column.key}>
                 <dt>
                   {t(column.labelKey ?? column.label, {
                     defaultValue: column.label,
