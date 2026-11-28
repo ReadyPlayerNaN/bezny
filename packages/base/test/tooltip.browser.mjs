@@ -50,5 +50,14 @@ for (const direction of ["ltr", "rtl"]) {
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    const icon = page.locator('svg[aria-label="Icon details"]');
+    await icon.focus();
+    const iconTooltip = page.getByRole("tooltip");
+    await expect(iconTooltip).toHaveText("Icon details");
+    const scope = await iconTooltip.evaluate((element) => ({
+      direction: getComputedStyle(element).direction,
+      themed: Boolean(element.closest(".bezny-dark")),
+    }));
+    assert.deepEqual(scope, { direction, themed: true });
   });
 }

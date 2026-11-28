@@ -79,7 +79,7 @@ Control aliases use `--bezny-control-toast-*`, declared on roots and the viewpor
 
 `<TooltipProvider><Tooltip><TooltipTrigger asChild><Button>Details</Button></TooltipTrigger><TooltipContent>Additional information</TooltipContent></Tooltip></TooltipProvider>`
 
-Use a shared provider for delay/skip-delay policy. Root open state and hover, focus, Escape, and activation behavior remain Radix-owned. Tooltip content is noninteractive descriptive text, not a place for links/buttons. Trigger children using `asChild` must forward props/ref. Content includes its portal and arrow, accepts `container` for local themes, and uses `--bezny-control-tooltip-*`.
+Use a shared provider for delay/skip-delay policy. Root open state and hover, focus, Escape, and activation behavior remain Radix-owned. Tooltip content is noninteractive descriptive text, not a place for links/buttons. Trigger children using `asChild` must forward props/ref. Content includes its portal and arrow. By default it portals into the trigger’s nearest `.bezny-light` or `.bezny-dark` scope (or the document body when unscoped) and follows the trigger’s inherited direction. Pass `container` to override the portal target, for example to escape clipping in a theme scope, and `dir` to override direction. Content uses `--bezny-control-tooltip-*`.
 
 ## ContextMenu
 

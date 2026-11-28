@@ -4,7 +4,9 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  Icon,
 } from "@bezny/base";
+import { Info } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 const root = document.querySelector<HTMLElement>("#root");
@@ -18,10 +20,11 @@ createRoot(root).render(
   <TooltipProvider>
     <Tooltip>
       <TooltipTrigger>Details</TooltipTrigger>
-      <TooltipContent container={root} data-testid="panel">
+      <TooltipContent data-testid="panel">
         {"DetailedDescription".repeat(12)}
       </TooltipContent>
     </Tooltip>
+    <Icon icon={Info} aria-label="Icon details" />
     <Tooltip open={false}>
       <TooltipTrigger>Pinned trigger</TooltipTrigger>
       <TooltipContent container={root} data-testid="pinned" forceMount>
