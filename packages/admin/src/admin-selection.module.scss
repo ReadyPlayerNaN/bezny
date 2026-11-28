@@ -1,12 +1,30 @@
 @use "admin-selection-appearance" as appearance;
 
+:global(main):has(.selectionBar)::after {
+  @include appearance.declarations;
+  display: block;
+  block-size: calc(
+    var(--admin-selection-height, 0px) + appearance.token("padding")
+  );
+  content: "";
+}
+
 .selectionBar {
   @include appearance.declarations;
+  position: fixed;
+  z-index: 1;
+  inset-inline: appearance.token("padding");
+  inset-block-end: max(
+    appearance.token("padding"),
+    env(safe-area-inset-bottom)
+  );
   box-sizing: border-box;
   inline-size: fit-content;
   min-inline-size: 0;
-  max-inline-size: 100%;
-  margin-block: appearance.token("padding");
+  max-inline-size: calc(100% - 2 * appearance.token("padding"));
+  max-block-size: 40dvb;
+  overflow: auto;
+  margin-block: 0;
   margin-inline: auto;
   display: flex;
   align-items: center;

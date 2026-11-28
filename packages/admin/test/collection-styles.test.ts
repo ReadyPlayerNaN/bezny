@@ -78,7 +78,7 @@ describe("admin collection styling", () => {
     );
   });
 
-  it("keeps the centered selection bar in flow with complete control references", async () => {
+  it("fixes the centered selection bar to the viewport with complete control references", async () => {
     const { css } = compile(path.resolve("src/admin-selection.module.scss"));
     const base = await readFile(
       path.resolve("../base/dist/style.css"),
@@ -94,9 +94,9 @@ describe("admin collection styling", () => {
         declarations.has(match.groups?.token)
       )
     ).toBeTruthy();
-    expect(css).not.toMatch(/position: (?:fixed|sticky);/u);
+    expect(css).toMatch(/position: fixed;/u);
+    expect(css).toMatch(/inset-block-end:/u);
     expect(css).toMatch(/inline-size: fit-content;/u);
-    expect(css).toMatch(/max-inline-size: 100%;/u);
     expect(css).toMatch(/margin-inline: auto;/u);
   });
 

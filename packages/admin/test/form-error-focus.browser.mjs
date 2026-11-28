@@ -301,6 +301,18 @@ test("a tall selection bar does not cover keyboard targets at 320px", async (con
     exact: true,
     name: "Selected records",
   });
+  await expect(bar).toHaveCSS("position", "fixed");
+  assert.equal(
+    await bar.evaluate((element) => {
+      const { left, right, bottom } = element.getBoundingClientRect();
+      return (
+        Math.abs(left + right - innerWidth) < 1 &&
+        bottom <= innerHeight &&
+        bottom > innerHeight - 40
+      );
+    }),
+    true
+  );
   await bar.locator("[aria-live]").evaluate((element) => {
     element.textContent = "LocalizedSelectionCount".repeat(15);
     const alert = document.createElement("span");

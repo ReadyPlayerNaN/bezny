@@ -15,7 +15,41 @@ import type { AdminCommand } from "./admin-entity-model.js";
 
 import styles from "./admin-selection.module.scss";
 
-/** In-flow presentation of the shared row/palette selection command catalog. */
+const reserveSelectionSpace = (bar: HTMLFieldSetElement) => {
+  const main = bar.closest("main");
+  if (!main) {
+    return;
+  }
+  const sync = () => {
+    main.style.setProperty("--admin-selection-height", `${bar.offsetHeight}px`);
+  };
+  sync();
+  const observer = new ResizeObserver(sync);
+  observer.observe(bar, { box: "border-box" });
+  const revealFocus = ({ target }: FocusEvent) => {
+    if (!(target instanceof HTMLElement) || bar.contains(target)) {
+      return;
+    }
+    const focus = target.getBoundingClientRect();
+    const overlay = bar.getBoundingClientRect();
+    if (
+      focus.top < overlay.bottom &&
+      focus.bottom > overlay.top &&
+      focus.left < overlay.right &&
+      focus.right > overlay.left
+    ) {
+      target.scrollIntoView({ block: "center", inline: "nearest" });
+    }
+  };
+  main.addEventListener("focusin", revealFocus);
+  return () => {
+    observer.disconnect();
+    main.removeEventListener("focusin", revealFocus);
+    main.style.removeProperty("--admin-selection-height");
+  };
+};
+
+/** Viewport toolbar for the shared row/palette selection command catalog. */
 export const AdminSelectionBar = () => {
   const { entity, selectedIds } = useAdminEntityContext();
   const { selectionCommands } = useAdminEntityCommands();
@@ -28,6 +62,9 @@ export const AdminSelectionBar = () => {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const bindContainer = useCallback((element: HTMLFieldSetElement | null) => {
     setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
+    if (element && typeof ResizeObserver !== "undefined") {
+      return reserveSelectionSpace(element);
+    }
   }, []);
   const clear = selectionCommands.find(
     (command) => command.id === `${entity?.key}.selection.clear`
