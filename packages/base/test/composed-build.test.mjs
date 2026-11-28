@@ -67,12 +67,7 @@ test("modal primitives ship Radix behavior with the CSP adapter while shared int
   const sourceMap = JSON.parse(
     readFileSync(new URL("index.js.map", entry), "utf-8")
   );
-  for (const primitive of [
-    "toggle-group",
-    "tooltip",
-    "focus-scope",
-    "dismissable-layer",
-  ]) {
+  for (const primitive of ["toggle-group", "focus-scope"]) {
     assert.ok(
       javascript.includes(`from "@radix-ui/react-${primitive}"`),
       `Missing shared external ${primitive}`
@@ -86,6 +81,9 @@ test("modal primitives ship Radix behavior with the CSP adapter while shared int
     "dialog",
     "alert-dialog",
     "popover",
+    "toast",
+    "tooltip",
+    "dismissable-layer",
   ]) {
     assert.equal(
       javascript.includes(`from "@radix-ui/react-${primitive}"`),
@@ -103,6 +101,13 @@ test("modal primitives ship Radix behavior with the CSP adapter while shared int
     sourceMap.sources.some((source) =>
       source.endsWith("src/layout/scroll-lock.tsx")
     )
+  );
+  assert.equal(
+    sourceMap.sources.filter((source) =>
+      source.includes("/@radix-ui/react-dismissable-layer/dist/")
+    ).length,
+    1,
+    "Base overlays must share one bundled dismissal stack"
   );
   assert.ok(javascript.includes("data-bezny-scroll-locked"));
 });
