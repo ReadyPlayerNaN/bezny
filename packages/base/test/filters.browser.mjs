@@ -8,6 +8,32 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 const fixture = await startComponentBrowser("filters-browser");
 test.after(fixture.close);
 
+test("the unavailable ModeFilter All action stays focusable without enabled hover paint", async (context) => {
+  const page = await fixture.browser.newPage({ reducedMotion: "reduce" });
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?mode`);
+  await page.getByRole("button", { name: "Warehouse: All" }).press("Enter");
+  const all = page.getByRole("button", { exact: true, name: "All" });
+  await expect(all).toHaveAttribute("aria-disabled", "true");
+  const background = await all.evaluate(
+    (element) => getComputedStyle(element).backgroundColor
+  );
+  // Playwright's hover normally rejects aria-disabled controls.
+  await all.hover({ force: true });
+  await expect(all).toHaveCSS("background-color", background);
+  await all.focus();
+  await expect(all).toBeFocused();
+  await page.keyboard.press("Enter");
+  const option = page.getByRole("checkbox", { name: "Bravo" });
+  await expect(option).not.toBeChecked();
+  await option.press("Space");
+  await expect(all).toBeEnabled();
+  await all.hover();
+  await expect(all).not.toHaveCSS("background-color", background);
+  await all.click();
+  await expect(option).not.toBeChecked();
+});
+
 test("clearing a staged tag after activation returns focus to Filter", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 480, width: 320 },

@@ -1,4 +1,4 @@
-import { Filters, TagFilter } from "@bezny/base";
+import { Filters, ModeFilter, TagFilter } from "@bezny/base";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -36,8 +36,23 @@ const App = () => {
     </main>
   );
 };
+const ModeFixture = () => {
+  const [value, setValue] = useState<string | string[] | null>(null);
+  return (
+    <ModeFilter
+      allowAll
+      multiple
+      label="Warehouse"
+      value={value}
+      options={options}
+      onChange={setValue}
+    />
+  );
+};
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Missing filter fixture root");
 }
-createRoot(root).render(<App />);
+createRoot(root).render(
+  new URLSearchParams(location.search).has("mode") ? <ModeFixture /> : <App />
+);

@@ -34,12 +34,12 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 
-  &:hover:not(.disabled):not(.loading) {
+  &:hover:not(.disabled):not(.loading):not([aria-disabled="true"]) {
     background: button-appearance.$background-hover;
     border-color: button-appearance.$background-hover;
   }
 
-  &:active:not(.disabled):not(.loading) {
+  &:active:not(.disabled):not(.loading):not([aria-disabled="true"]) {
     background: button-appearance.$background-active;
     border-color: button-appearance.$background-active;
   }
