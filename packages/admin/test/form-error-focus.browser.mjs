@@ -277,6 +277,45 @@ test("clearing a selection returns keyboard focus to a previously selected row",
   ).toBeFocused();
 });
 
+test("logout failure stays in the account menu without resizing the header", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 700, width: 660 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents?logoutRetry&crowdedHeader&language=ar`
+  );
+  const labels = await page.evaluate(() => window.formErrorFocus.labels);
+  const trigger = page.getByRole("button", {
+    exact: true,
+    name: labels.account,
+  });
+  const banner = page.getByRole("banner", { includeHidden: true });
+  const before = await banner.boundingBox();
+  await trigger.press("Enter");
+  const menu = page.getByRole("menu", { name: labels.account });
+  const logout = menu.getByRole("menuitem", { name: labels.logout });
+  await logout.press("Enter");
+  await expect(logout).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => window.formErrorFocus.logoutAttempts()),
+    1
+  );
+  await page.evaluate(() => window.formErrorFocus.rejectLogout());
+  await expect(menu.getByRole("alert")).toHaveText(labels.logoutError);
+  await expect(logout).toBeFocused();
+  assert.deepEqual(await banner.boundingBox(), before);
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.evaluate(() => window.formErrorFocus.logoutAttempts()),
+    2
+  );
+  await page.evaluate(() => window.formErrorFocus.resolveLogout());
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
 test("action progress and completion preserve a keyboard dismissal", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 700, width: 320 },

@@ -107,11 +107,22 @@ const entity = defineAdminEntity({
   reference: (record) => record,
   singularLabel: "Document",
 });
+let pendingLogout: ReturnType<typeof Promise.withResolvers<null>> | undefined;
+let logoutAttempts = 0;
+const account = {
+  onLogout: async () => {
+    logoutAttempts += 1;
+    pendingLogout = Promise.withResolvers<null>();
+    await pendingLogout.promise;
+  },
+  user: { email: "ada@example.test", name: "Ada Lovelace" },
+};
 const crowdedHeader = parameters.has("crowdedHeader");
 const Root = () => (
   <AdminLayout
     header={
       <AdminHeader
+        {...(parameters.has("logoutRetry") && { account })}
         title={crowdedHeader ? "Editorial document administration" : "Library"}
         tools={
           crowdedHeader && (
@@ -155,12 +166,18 @@ Object.assign(window, {
   formErrorFocus: {
     deletes: () => deletes,
     labels: {
+      account: translations.t("beznyAdmin:chrome.accountMenu"),
+      logout: translations.t("beznyAdmin:chrome.logout"),
+      logoutError: translations.t("beznyAdmin:chrome.logoutError"),
       palette: translations.t("beznyAdmin:chrome.palette"),
       save: translations.t("beznyAdmin:defaults.save"),
     },
+    logoutAttempts: () => logoutAttempts,
     reject: () => pending?.reject(new Error("conflict")),
     rejectDelete: () => pendingDelete?.reject(new Error("conflict")),
+    rejectLogout: () => pendingLogout?.reject(new Error("offline")),
     resolve: () => pending?.resolve({ id: "1", label: "Document" }),
+    resolveLogout: () => pendingLogout?.resolve(null),
     writes: () => writes,
   },
 });

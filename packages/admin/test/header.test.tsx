@@ -277,18 +277,27 @@ describe("admin header chrome", () => {
 
   it("delegates logout, reports rejection, and permits retry", async () => {
     const user = userEvent.setup();
+    const pending = Promise.withResolvers<undefined>();
     const logout = vi
       .fn<() => Promise<void>>()
-      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(pending.promise)
       .mockResolvedValue();
     mount(<AdminAccountMenu user={account} onLogout={logout} />);
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-    await user.click(screen.getByRole("menuitem", { name: "Log out" }));
-    await expect(
-      screen.findByText("Unable to log out. Please try again.")
-    ).resolves.toBeDefined();
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
-    await user.click(screen.getByRole("menuitem", { name: "Log out" }));
+    const trigger = screen.getByRole("button", { name: "Account menu" });
+    await user.click(trigger);
+    const menu = screen.getByRole("menu", { name: "Account menu" });
+    const item = within(menu).getByRole("menuitem", { name: "Log out" });
+    const alert = within(menu).getByRole("alert");
+    await user.click(item);
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    await user.keyboard("{Enter}");
+    expect(logout).toHaveBeenCalledOnce();
+    pending.reject(new Error("offline"));
+    await waitFor(() =>
+      expect(alert.textContent).toBe("Unable to log out. Please try again.")
+    );
+    await user.click(item);
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

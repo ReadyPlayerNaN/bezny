@@ -114,6 +114,7 @@ export const AdminAccountMenu = ({
 }: AdminAccountMenuProps) => {
   const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const [editing, setEditing] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -131,7 +132,7 @@ export const AdminAccountMenu = ({
   };
   return (
     <Dialog open={editing} onOpenChange={setEditing}>
-      <DropdownMenu dir={i18n.dir()}>
+      <DropdownMenu dir={i18n.dir()} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <IconButton
             variant="secondary"
@@ -180,11 +181,13 @@ export const AdminAccountMenu = ({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 disabled={loggingOut}
-                onSelect={async () => {
+                onSelect={async (event) => {
+                  event.preventDefault();
                   setLogoutError(false);
                   setLoggingOut(true);
                   try {
                     await onLogout();
+                    setMenuOpen(false);
                   } catch {
                     setLogoutError(true);
                   }
@@ -193,11 +196,15 @@ export const AdminAccountMenu = ({
               >
                 {t("logout")}
               </DropdownMenuItem>
+              <div role="alert">
+                {logoutError && (
+                  <DropdownMenuLabel>{t("logoutError")}</DropdownMenuLabel>
+                )}
+              </div>
             </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {logoutError && <span role="alert">{t("logoutError")}</span>}
       {onSave && (
         <DialogContent
           container={container}
