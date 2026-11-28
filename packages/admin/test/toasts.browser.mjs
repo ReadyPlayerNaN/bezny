@@ -14,7 +14,7 @@ test.after(fixture.close);
 const ringClearance = (toast) =>
   toast.evaluate((element) => {
     const item = element.getBoundingClientRect();
-    const clip = element.parentElement.getBoundingClientRect();
+    const clip = element.closest("ol").getBoundingClientRect();
     return Math.min(item.top - clip.top, clip.bottom - item.bottom);
   });
 
@@ -94,6 +94,81 @@ for (const direction of ["ltr", "rtl"]) {
         "outline-style",
         forcedColors === "active" ? "auto" : "solid"
       );
+    });
+
+    test(`oversized toast retains inset focus and readable content in ${direction}, forced colors ${forcedColors}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        forcedColors,
+        reducedMotion: "reduce",
+        viewport: { height: 200, width: 320 },
+      });
+      context.after(() => page.close());
+      await page.goto(`${fixture.url}?dir=${direction}`);
+      await page
+        .getByRole("button", { name: "Publish notices" })
+        .press("Enter");
+      const viewport = page
+        .getByRole("region", { name: /Notifications/u })
+        .locator("ol");
+      const fourth = viewport.locator("li").filter({ hasText: "Fourth" });
+      const close = fourth.getByRole("button", { name: "Dismiss" });
+      await page.keyboard.press("F8");
+      await page.keyboard.press("Tab");
+      await expect(fourth).toBeFocused();
+      await expect
+        .poll(() =>
+          fourth.evaluate((element) => {
+            const item = element.getBoundingClientRect();
+            const clip = element.parentElement.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return (
+              item.height > clip.height &&
+              item.left > clip.left &&
+              item.right < clip.right &&
+              Number(style.outlineOffset.replace("px", "")) < 0
+            );
+          })
+        )
+        .toBe(true);
+      await expect(fourth).toHaveCSS(
+        "outline-style",
+        forcedColors === "active" ? "auto" : "solid"
+      );
+      await page.keyboard.press("End");
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await expect
+        .poll(() =>
+          viewport.evaluate(
+            (element) =>
+              element.scrollHeight - element.clientHeight - element.scrollTop
+          )
+        )
+        .toBeLessThan(1);
+      const title = fourth.getByText("Fourth", { exact: true });
+      for (let step = 0; step < 8; step += 1) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Check each native scroll increment without skipping the title.
+        if ((await ringClearance(title)) >= 0) {
+          break;
+        }
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Record the scroll position before this key.
+        const previous = await viewport.evaluate(
+          (element) => element.scrollTop
+        );
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Arrow keys scroll in sequence.
+        await page.keyboard.press("ArrowUp");
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Wait for the native scroll increment before measuring.
+        await expect
+          .poll(() => viewport.evaluate((element) => element.scrollTop))
+          .toBeLessThanOrEqual(previous - 35);
+      }
+      await expect(title).toBeInViewport({ ratio: 1 });
+      await expect(fourth).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(close).toBeFocused();
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Enter");
+      await expect(fourth).toHaveCount(0);
+      await expect(viewport).toBeFocused();
     });
   }
 }

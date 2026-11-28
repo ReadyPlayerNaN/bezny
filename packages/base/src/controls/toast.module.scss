@@ -46,7 +46,9 @@
   overflow-wrap: anywhere;
 
   &:focus-visible {
-    outline: none;
+    // The inline sides remain visible when a tall toast spans the scrollport.
+    outline: appearance.token("border-width") solid appearance.token("text");
+    outline-offset: calc(-1 * appearance.token("border-width"));
     box-shadow: appearance.token("focus-ring"), appearance.token("shadow");
     @include forced-colors-focus.visible;
   }
