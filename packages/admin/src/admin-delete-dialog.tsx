@@ -19,6 +19,8 @@ import {
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionScope } from "./admin-entity-model.js";
 
+import styles from "./admin-chrome.module.scss";
+
 interface AdminDeletionRequest {
   scope: AdminActionScope;
   returnFocus: HTMLElement | null;
@@ -50,16 +52,29 @@ const DeleteDescription = ({
     );
   }
   const records = formatList.format(preview);
+  if (request?.target !== "selection") {
+    return (
+      <AlertDialogDescription>
+        {t("defaults.deleteDescription", { records })}
+      </AlertDialogDescription>
+    );
+  }
   return (
-    <AlertDialogDescription>
-      {request?.target === "selection"
-        ? t("defaults.deleteSelectionDescription", {
-            count: labels.length,
-            formattedCount: formatCount.format(labels.length),
-            records,
-          })
-        : t("defaults.deleteDescription", { records })}
-    </AlertDialogDescription>
+    <>
+      <AlertDialogDescription>
+        {t("defaults.deleteSelectionDescription", {
+          formattedCount: formatCount.format(labels.length),
+        })}
+      </AlertDialogDescription>
+      <section
+        className={styles.deletePreview}
+        aria-label={t("defaults.deletePreview")}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll the preview.
+        tabIndex={0}
+      >
+        {records}
+      </section>
+    </>
   );
 };
 
@@ -151,6 +166,9 @@ export const AdminDeleteDialog = () => {
     >
       <AlertDialogContent
         ref={dialogContent}
+        className={
+          request?.target === "selection" ? styles.bulkDeleteDialog : undefined
+        }
         dir={i18n.dir()}
         onEscapeKeyDown={(event) => {
           if (busy) {
@@ -180,24 +198,26 @@ export const AdminDeleteDialog = () => {
             })}
           </p>
         )}
-        <AlertDialogCancel asChild>
-          <Button disabled={busy} variant="secondary">
-            {t("defaults.cancel", { defaultValue: "Cancel" })}
-          </Button>
-        </AlertDialogCancel>
-        <AlertDialogAction asChild>
-          <Button
-            ref={confirmButton}
-            disabled={busy}
-            variant="critical"
-            onClick={async (event) => {
-              event.preventDefault();
-              await confirm();
-            }}
-          >
-            {t("defaults.confirmDelete", { defaultValue: "Delete" })}
-          </Button>
-        </AlertDialogAction>
+        <div className={styles.deleteActions}>
+          <AlertDialogCancel asChild>
+            <Button disabled={busy} variant="secondary">
+              {t("defaults.cancel", { defaultValue: "Cancel" })}
+            </Button>
+          </AlertDialogCancel>
+          <AlertDialogAction asChild>
+            <Button
+              ref={confirmButton}
+              disabled={busy}
+              variant="critical"
+              onClick={async (event) => {
+                event.preventDefault();
+                await confirm();
+              }}
+            >
+              {t("defaults.confirmDelete", { defaultValue: "Delete" })}
+            </Button>
+          </AlertDialogAction>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   );

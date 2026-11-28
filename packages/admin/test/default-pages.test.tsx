@@ -615,8 +615,14 @@ describe("registration-driven default pages", () => {
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog.getAttribute("aria-describedby")).toBe(
       within(dialog).getByText(
-        "Selected for deletion: 7. This cannot be undone: Preview record 1, Preview record 2, Preview record 3, Preview record 4, Preview record 5, and 2 more."
+        "Selected for deletion: 7. This cannot be undone."
       ).id
+    );
+    const preview = within(dialog).getByRole("region", {
+      name: "Selected records preview",
+    });
+    expect(preview.textContent).toBe(
+      "Preview record 1, Preview record 2, Preview record 3, Preview record 4, Preview record 5, and 2 more"
     );
     expect(adapter.remove).not.toHaveBeenCalled();
   });

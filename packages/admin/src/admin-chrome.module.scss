@@ -83,6 +83,32 @@
   display: grid;
   gap: appearance.token("padding-large");
 }
+.bulkDeleteDialog[role="alertdialog"] {
+  @include appearance.declarations;
+  padding: appearance.token("padding-small");
+  .deleteActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: appearance.token("gap");
+    > button {
+      padding-inline: appearance.token("padding-small");
+    }
+  }
+}
+.deleteActions {
+  display: contents;
+}
+.deletePreview {
+  @include appearance.declarations;
+  min-inline-size: 0;
+  max-block-size: 20dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  &:focus-visible {
+    box-shadow: appearance.token("focus-ring");
+    @include forced-colors-focus.visible;
+  }
+}
 .fields {
   border: 0;
   margin: 0;

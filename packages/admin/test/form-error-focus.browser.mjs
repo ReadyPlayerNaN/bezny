@@ -176,12 +176,18 @@ test("successful detail deletion focuses the collection heading", async (context
   await expect(page.getByText("No records found.")).toBeVisible();
 });
 
-test("successful bulk deletion focuses the collection heading after the toolbar disappears", async (context) => {
-  const page = await fixture.browser.newPage();
+test("bulk deletion keeps its warning visible while the keyboard scrolls the preview", async (context) => {
+  const page = await fixture.browser.newPage({
+    reducedMotion: "reduce",
+    viewport: { height: 700, width: 320 },
+  });
   context.after(() => page.close());
   await page.goto(
     `${new URL(fixture.url).origin}/documents?deleteRetry&clearSelectionFocus`
   );
+  await page.locator("html").evaluate((element) => {
+    element.style.fontSize = "200%";
+  });
   await page
     .getByRole("checkbox", { exact: true, name: "Select Second document" })
     .press("Space");
@@ -190,7 +196,33 @@ test("successful bulk deletion focuses the collection heading after the toolbar 
     .getByRole("menuitem", { name: "Delete selected (1)" })
     .press("Enter");
   const dialog = page.getByRole("alertdialog");
-  await dialog.getByRole("button", { name: "Delete" }).press("Enter");
+  const preview = dialog.getByRole("region", {
+    name: "Selected records preview",
+  });
+  const warning = dialog.getByText(
+    "Selected for deletion: 1. This cannot be undone."
+  );
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  const confirm = dialog.getByRole("button", { name: "Delete" });
+  await expect(preview).toHaveText("Second document");
+  await preview.evaluate((element) => {
+    element.textContent = "LongRecordName".repeat(150);
+  });
+  await expect(cancel).toBeFocused();
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Shift+Tab");
+  await expect(preview).toBeFocused();
+  await page.keyboard.press("End");
+  await expect
+    .poll(() => preview.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Tab");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(dialog.getByRole("status")).toHaveText("Deleting records…");
   await page.evaluate(() => window.formErrorFocus.resolveDelete());
   await expect(dialog).toHaveCount(0);
