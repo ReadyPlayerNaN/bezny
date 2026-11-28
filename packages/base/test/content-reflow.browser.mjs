@@ -9,6 +9,7 @@ import {
   Card,
   CardTitle,
   EntityCard,
+  EntityRowList,
   Heading,
   LoginScreen,
   ValueFilter,
@@ -80,6 +81,49 @@ const loginMarkup = renderToStaticMarkup(
 );
 
 for (const direction of ["ltr", "rtl"]) {
+  test(`record rows wrap titles and trailing content (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    const row = {
+      badge: longLabel,
+      description: longLabel,
+      id: "record",
+      meta: longLabel,
+      title: longLabel,
+      titleHref: "/record",
+      trailing: createElement(Button, null, "Review"),
+      versionNumber: 2,
+    };
+    const markup = renderToStaticMarkup(
+      createElement(
+        "main",
+        null,
+        createElement(EntityRowList, { rows: [row], variant: "small" }),
+        createElement(EntityRowList, { rows: [row] })
+      )
+    );
+    await page.setContent(
+      `<html dir="${direction}"><style>${css}</style>${markup}</html>`
+    );
+    const main = page.getByRole("main");
+    assert.equal(
+      await main.evaluate(
+        (element) =>
+          element.scrollWidth === element.clientWidth &&
+          document.documentElement.scrollWidth === innerWidth
+      ),
+      true
+    );
+    await expect(
+      page.getByRole("link", { exact: true, name: longLabel })
+    ).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Review" })).toHaveCount(2);
+  });
   test(`long filter summaries remain fully readable (${direction})`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",

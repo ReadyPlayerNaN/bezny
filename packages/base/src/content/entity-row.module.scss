@@ -58,19 +58,24 @@
 .content {
   display: flex;
   flex: 1;
-  min-width: 0;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: appearance.token("gap");
 }
 .main {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 max-content;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 .header,
 .trailing {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: appearance.token("gap");
 }
 .title {
@@ -78,21 +83,15 @@
   font-family: appearance.token("font-family");
 }
 .title[data-variant] {
-  min-width: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: appearance.token("title-font-size");
   line-height: appearance.token("title-line-height");
   font-weight: appearance.token("font-weight");
 }
 .title[data-variant="small"] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
-}
-.row[data-variant="small"] .header,
-.row[data-variant="small"] .trailing {
-  flex-wrap: nowrap;
 }
 .title a,
 .version {
