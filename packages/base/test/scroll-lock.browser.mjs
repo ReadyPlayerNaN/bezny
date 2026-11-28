@@ -141,6 +141,56 @@ test("a short Popover scrolls long content without clipping its arrow", async (c
   await expect(trigger).toBeFocused();
 });
 
+for (const direction of ["ltr", "rtl"]) {
+  test(`dropdown submenu stays readable beside a full-width menu (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      viewport: { height: 500, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${origin}/test/scroll-lock-browser.html?longSubmenu&direction=${direction}`
+    );
+    const trigger = page.getByRole("button", { name: "Open dropdown" });
+    await trigger.press("Enter");
+    const subTrigger = page.getByRole("menuitem", { name: "More actions" });
+    await subTrigger.press(direction === "ltr" ? "ArrowRight" : "ArrowLeft");
+    const submenu = page.getByRole("menu", { name: "More actions" });
+    const action = submenu.getByRole("menuitem", {
+      name: "Apply additional changes",
+    });
+    await expect(action).toBeFocused();
+    assert.ok(
+      await submenu.evaluate((element) => {
+        const { left, right, width } = element.getBoundingClientRect();
+        return (
+          width >= 100 &&
+          left >= -1 &&
+          right <= innerWidth + 1 &&
+          element.scrollWidth === element.clientWidth
+        );
+      })
+    );
+    await page.keyboard.press(direction === "ltr" ? "ArrowLeft" : "ArrowRight");
+    await expect(subTrigger).toBeFocused();
+    await page.keyboard.press(direction === "ltr" ? "ArrowRight" : "ArrowLeft");
+    await expect(action).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("status", { name: "Completed actions" })
+    ).toHaveText("1");
+    await expect(trigger).toBeFocused();
+    await page.reload();
+    await trigger.click();
+    await subTrigger.click();
+    await expect(subTrigger).toHaveAttribute("aria-expanded", "true");
+    await expect(action).toBeVisible();
+    await action.click({ timeout: 5000 });
+    await expect(
+      page.getByRole("status", { name: "Completed actions" })
+    ).toHaveText("1");
+  });
+}
+
 test("long menu items fit and retain keyboard highlight in forced colors", async (context) => {
   const page = await browser.newPage({
     forcedColors: "active",

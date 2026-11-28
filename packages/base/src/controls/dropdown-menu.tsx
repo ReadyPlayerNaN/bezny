@@ -67,7 +67,9 @@ export const DropdownMenuSubContent = ({
   >
     <SubContent
       {...props}
-      className={[styles.content, className].filter(Boolean).join(" ")}
+      className={[styles.content, styles.subContent, className]
+        .filter(Boolean)
+        .join(" ")}
     />
   </Portal>
 );
@@ -177,12 +179,27 @@ export const DropdownMenuSubTrigger = ({
   children,
   className,
   asChild,
+  onPointerLeave,
   ...props
 }: DropdownMenuSubTriggerProps) => {
   const labelId = useId();
   return (
     <SubTrigger
       {...props}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        const controlledId = event.currentTarget.getAttribute("aria-controls");
+        // An overlapping submenu can appear directly under the pointer.
+        // Do not let the parent menu reset focus as the pointer enters it.
+        if (
+          controlledId &&
+          event.relatedTarget instanceof Element &&
+          event.relatedTarget.closest(`.${styles.subContent}`)?.id ===
+            controlledId
+        ) {
+          event.preventDefault();
+        }
+      }}
       {...(asChild === undefined ? {} : { asChild })}
       className={[styles.item, className].filter(Boolean).join(" ")}
     >

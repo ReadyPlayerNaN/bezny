@@ -19,6 +19,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
   Popover,
   PopoverArrow,
@@ -119,12 +122,31 @@ const Fixture = () => {
           </AlertDialog>
         )}
         <NestedMenu modal={false} />
-        <DropdownMenu>
+        <DropdownMenu
+          dir={parameters.get("direction") === "rtl" ? "rtl" : "ltr"}
+        >
           <DropdownMenuTrigger>Open dropdown</DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem>
               {stressLabel || "Dropdown action"}
             </DropdownMenuItem>
+            {parameters.has("longSubmenu") && (
+              <>
+                <DropdownMenuItem>
+                  {"TranslatedMenuLabel".repeat(30)}
+                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>More actions</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem
+                      onSelect={() => setActions((count) => count + 1)}
+                    >
+                      Apply additional changes
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
         <Popover modal>

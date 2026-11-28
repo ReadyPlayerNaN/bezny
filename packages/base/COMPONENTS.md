@@ -214,7 +214,7 @@ Styles bind `--bezny-control-popover-*` to the shared structural surface palette
 
 ## Dropdown menu
 
-Compose `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, and `DropdownMenuItem` for button-triggered action menus. Content owns its portal. Pass `container` to both Content and SubContent for nested theme boundaries. Root preserves controlled/uncontrolled state, modal/non-modal behavior, and `dir`. Radix supplies roving focus, keyboard activation, typeahead, disabled-item handling, dismissal, and submenu direction keys.
+Compose `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, and `DropdownMenuItem` for button-triggered action menus. Content owns its portal. Pass `container` to both Content and SubContent for nested theme boundaries. Root preserves controlled/uncontrolled state, modal/non-modal behavior, and `dir`. Radix supplies roving focus, keyboard activation, typeahead, disabled-item handling, dismissal, and submenu direction keys. When the space beside the parent is too narrow, the submenu overlaps the parent rather than shrinking to an unreadable column.
 
 ```tsx
 <DropdownMenu>
