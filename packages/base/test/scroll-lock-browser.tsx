@@ -28,6 +28,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
+  IconButton,
   Popover,
   PopoverArrow,
   PopoverContent,
@@ -41,6 +42,7 @@ import {
   SelectValue,
   SelectableRow,
 } from "@bezny/base";
+import { Pin } from "lucide-react";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -313,7 +315,19 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Fixture root missing.");
 }
+const IconPressedFixture = () => {
+  const [pressed, setPressed] = useState(false);
+  return (
+    <IconButton
+      aria-label="Pin record"
+      aria-pressed={pressed}
+      icon={Pin}
+      onClick={() => setPressed((value) => !value)}
+    />
+  );
+};
 const fixtures = [
+  ["iconPressed", IconPressedFixture],
   ["contextTheme", ThemedContextMenuFixture],
   ["nestedDialogs", NestedDialogFixture],
   ["radioDirection", DirectionFixture],

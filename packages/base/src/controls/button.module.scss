@@ -97,6 +97,15 @@
   padding: 0;
   border-radius: button-appearance.$icon-button-radius;
 
+  &[aria-pressed="true"] {
+    border-color: currentColor;
+    border-style: dashed;
+
+    &:not(.disabled):not(.loading) {
+      background: button-appearance.$background-active;
+    }
+  }
+
   svg {
     width: button-appearance.$icon-button-icon-size;
     height: button-appearance.$icon-button-icon-size;

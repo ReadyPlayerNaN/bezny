@@ -161,6 +161,30 @@ for (const forcedColors of ["none", "active"]) {
   });
 }
 
+for (const forcedColors of ["none", "active"]) {
+  test(`icon button keeps a pressed cue in ${forcedColors} forced colors`, async (context) => {
+    const page = await browser.newPage({
+      forcedColors,
+      reducedMotion: "reduce",
+    });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html?iconPressed`);
+    const button = page.getByRole("button", {
+      exact: true,
+      name: "Pin record",
+    });
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(button).toHaveCSS("border-top-style", "solid");
+    await button.press("Space");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(button).toHaveCSS("border-top-style", "dashed");
+    await expect(button).toBeFocused();
+    await button.press("Space");
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(button).toHaveCSS("border-top-style", "solid");
+  });
+}
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());
