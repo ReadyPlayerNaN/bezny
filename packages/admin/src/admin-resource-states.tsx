@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAdminDataSession } from "./admin-entity-context.js";
+import { useAdminFormNavigationLifetime } from "./admin-form-lifetime.js";
 
 export const AdminDefaultLoadingPage = ({
   collection = false,
@@ -46,6 +47,7 @@ const focusRecoveryDestination = (destination: HTMLElement) => {
 export const AdminDefaultErrorPage = () => {
   const { t } = useTranslation("beznyAdmin");
   const session = useAdminDataSession();
+  const isNavigationAlive = useAdminFormNavigationLifetime();
   const [pending, setPending] = useState(false);
   return (
     <div>
@@ -76,6 +78,7 @@ export const AdminDefaultErrorPage = () => {
           }
           view.requestAnimationFrame(() => {
             if (
+              isNavigationAlive?.() === false ||
               !recoveryOwner.isConnected ||
               owner.activeElement !== recoveryOwner ||
               view.location.href !== location

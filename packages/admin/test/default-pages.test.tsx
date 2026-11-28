@@ -751,6 +751,33 @@ describe("registration-driven default pages", () => {
     await waitFor(() => expect(document.activeElement).toBe(nextRetry));
   });
 
+  it("does not focus a different memory-history route after retry is cancelled", async () => {
+    const { app, adapter } = fixture("/articles/1");
+    const pending = Promise.withResolvers<never>();
+    vi.spyOn(adapter, "get")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(pending.promise);
+    await mount(app);
+    const main = screen.getByRole("main");
+    const retry = await within(main).findByRole("button", {
+      name: "Retry loading records",
+    });
+    retry.focus();
+    await userEvent.setup().keyboard("{Enter}");
+    expect(document.activeElement).toBe(main);
+    await act(async () => {
+      await app.router.navigate({ to: "/articles" });
+    });
+    await screen.findByRole("heading", { level: 1, name: "Articles" });
+    await act(async () => {
+      pending.reject(new Error("still offline"));
+      const frame = Promise.withResolvers<number>();
+      requestAnimationFrame(frame.resolve);
+      await frame.promise;
+    });
+    expect(document.activeElement).toBe(main);
+  });
+
   it("shows retry errors while retaining filter controls", async () => {
     const list = vi
       .fn<AdminDataAdapter<Article, Values>["list"]>()
