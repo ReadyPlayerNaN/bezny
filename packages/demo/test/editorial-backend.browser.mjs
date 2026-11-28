@@ -214,22 +214,29 @@ test(
       ),
       false
     );
-    await first.send("Emulation.setDeviceMetricsOverride", {
-      deviceScaleFactor: 1,
-      height: 900,
-      mobile: false,
-      width: 1440,
-    });
     await first.waitFor(
       "document.querySelectorAll('[data-admin-record-summary]').length >= 2"
     );
-    assert.equal(
-      await first.evaluate(`(() => {
-      const positions = [...document.querySelectorAll('[data-admin-record-summary] [data-admin-column=published]')].map((cell) => Math.round(cell.getBoundingClientRect().right));
-      return positions.length >= 2 && new Set(positions).size === 1;
-    })()`),
-      true
-    );
+    for (const width of [800, 1023, 1024, 1440]) {
+      // oxlint-disable-next-line no-await-in-loop -- Resize and measure the same page sequentially.
+      await first.send("Emulation.setDeviceMetricsOverride", {
+        deviceScaleFactor: 1,
+        height: 900,
+        mobile: false,
+        width,
+      });
+      // oxlint-disable-next-line no-await-in-loop -- Wait for the resize before reading computed layout.
+      await first.waitFor(`innerWidth === ${width}`);
+      // oxlint-disable-next-line no-await-in-loop -- Capture each breakpoint before changing it.
+      const positions = await first.evaluate(`(() => {
+        document.querySelector('[data-selection-control]').focus({ preventScroll: true });
+        return [...document.querySelectorAll('[data-admin-record-summary] [data-admin-column=published]')].map((cell) => Math.round(cell.getBoundingClientRect().right));
+      })()`);
+      assert.ok(
+        positions.length >= 2 && new Set(positions).size === 1,
+        `${width}px: ${positions.join(", ")}`
+      );
+    }
     await first.send("Emulation.setDeviceMetricsOverride", {
       deviceScaleFactor: 1,
       height: 900,
