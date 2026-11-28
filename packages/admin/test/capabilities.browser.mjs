@@ -90,6 +90,20 @@ for (const [width, gutter, titleSize, axis] of [
     ).toHaveCSS("flex-direction", axis);
   });
 }
+for (const reducedMotion of ["no-preference", "reduce"]) {
+  test(`collection paint respects ${reducedMotion} motion preference`, async (context) => {
+    const page = await fixture.browser.newPage({ reducedMotion });
+    context.after(() => page.close());
+    await page.goto(`${new URL(fixture.url).origin}/documents?holdPages`);
+    const link = page.getByRole("link", { exact: true, name: "Page 2" });
+    await expect(link).toHaveCSS(
+      "transition-duration",
+      reducedMotion === "reduce" ? "0s" : "0.12s"
+    );
+    await link.focus();
+    await expect(link).toBeFocused();
+  });
+}
 for (const width of [320, 1440]) {
   test(`default form has a readable measure and stacked Select at ${width}px`, async (context) => {
     const page = await fixture.browser.newPage({

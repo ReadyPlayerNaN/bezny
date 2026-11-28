@@ -152,6 +152,9 @@
     font-size: appearance.token("font-size");
     line-height: appearance.token("line-height");
     overflow-wrap: anywhere;
+    @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+      transition: background-color appearance.token("duration-interaction") ease;
+    }
     &:hover,
     &[aria-current="page"] {
       background: appearance.token("hover");

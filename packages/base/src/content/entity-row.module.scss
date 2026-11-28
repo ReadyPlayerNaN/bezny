@@ -26,6 +26,9 @@
   &[data-variant="small"] {
     padding-block: appearance.token("padding-small");
   }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    transition: background-color appearance.token("duration-interaction") ease;
+  }
   &:hover,
   &:focus-within,
   &[data-selected="true"] {

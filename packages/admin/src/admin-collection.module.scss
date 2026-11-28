@@ -143,6 +143,9 @@
   background: appearance.token("background");
   color: appearance.token("text");
   text-decoration: none;
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    transition: background-color appearance.token("duration-interaction") ease;
+  }
   &:hover,
   &[aria-current="page"] {
     background: appearance.token("hover");

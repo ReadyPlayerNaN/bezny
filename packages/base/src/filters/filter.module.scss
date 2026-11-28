@@ -31,6 +31,9 @@
       text-decoration: underline;
     }
   }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    transition: background-color appearance.token("duration-interaction") ease;
+  }
   &:hover:not(:disabled) {
     background: appearance.token("hover");
     &[data-selected="true"] {
