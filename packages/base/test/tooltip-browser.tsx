@@ -1,5 +1,9 @@
 import "@bezny/base/style.css";
 import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -25,6 +29,21 @@ createRoot(root).render(
       </TooltipContent>
     </Tooltip>
     <Icon icon={Info} aria-label="Icon details" />
+    {new URLSearchParams(location.search).has("dialog") && (
+      <Dialog>
+        <DialogTrigger>Open dialog</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Tooltip dialog</DialogTitle>
+          <button type="button">First action</button>
+          <Tooltip>
+            <TooltipTrigger>Nested trigger</TooltipTrigger>
+            <TooltipContent data-testid="nested-tooltip" forceMount>
+              Nested description
+            </TooltipContent>
+          </Tooltip>
+        </DialogContent>
+      </Dialog>
+    )}
     <Tooltip
       open={
         new URLSearchParams(location.search).has("interactive")

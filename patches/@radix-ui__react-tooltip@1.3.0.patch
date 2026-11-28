@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 236b2cc662688d3567fdb9304f80e8651fccc228..63232441c39fba6c4d482143b5b93323a642f59c 100644
+index 236b2cc662688d3567fdb9304f80e8651fccc228..fa712c8e5baca34d835fdd222dc61f7404c5ac56 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -143,7 +143,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
@@ -39,8 +39,30 @@ index 236b2cc662688d3567fdb9304f80e8651fccc228..63232441c39fba6c4d482143b5b93323
      React.useEffect(() => {
        if (context.trigger) {
          const handleScroll = /* @__PURE__ */ __name((event) => {
+@@ -382,10 +387,10 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+       {
+         asChild: true,
+         disableOutsidePointerEvents: false,
+-        onEscapeKeyDown,
+-        onPointerDownOutside,
++        onEscapeKeyDown: context.open ? onEscapeKeyDown : void 0,
++        onPointerDownOutside: context.open ? onPointerDownOutside : void 0,
+         onFocusOutside: (event) => event.preventDefault(),
+-        onDismiss: onClose,
++        onDismiss: context.open ? onClose : void 0,
+         children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+           PopperPrimitive.Content,
+           {
+@@ -394,6 +399,7 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+             id: ariaLabel ? void 0 : context.contentId,
+             ...popperScope,
+             ...contentProps,
++            inert: !context.open || contentProps.inert,
+             ref: forwardedRef,
+             style: {
+               ...contentProps.style,
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 0df46bc4360f1731e0f8cfe810985d67d3eab4eb..335d8c64a97a2068c0a0831d1487f61a60364b80 100644
+index 0df46bc4360f1731e0f8cfe810985d67d3eab4eb..9f823a7329b2d8e0edd04a2cdbd5c619e5f784f3 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -97,7 +97,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
@@ -80,3 +102,25 @@ index 0df46bc4360f1731e0f8cfe810985d67d3eab4eb..335d8c64a97a2068c0a0831d1487f61a
      React.useEffect(() => {
        if (context.trigger) {
          const handleScroll = /* @__PURE__ */ __name((event) => {
+@@ -336,10 +341,10 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+       {
+         asChild: true,
+         disableOutsidePointerEvents: false,
+-        onEscapeKeyDown,
+-        onPointerDownOutside,
++        onEscapeKeyDown: context.open ? onEscapeKeyDown : void 0,
++        onPointerDownOutside: context.open ? onPointerDownOutside : void 0,
+         onFocusOutside: (event) => event.preventDefault(),
+-        onDismiss: onClose,
++        onDismiss: context.open ? onClose : void 0,
+         children: /* @__PURE__ */ jsxs(
+           PopperPrimitive.Content,
+           {
+@@ -348,6 +353,7 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+             id: ariaLabel ? void 0 : context.contentId,
+             ...popperScope,
+             ...contentProps,
++            inert: !context.open || contentProps.inert,
+             ref: forwardedRef,
+             style: {
+               ...contentProps.style,

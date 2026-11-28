@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 402fee19053394d5a404bc818d9dff4348cc1e21..708e188486e30d26aa913786cc366991fadc62da 100644
+index 402fee19053394d5a404bc818d9dff4348cc1e21..955d9a8234fae6fce540535bcc675cf0ead28313 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -125,9 +125,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
@@ -10,7 +10,7 @@ index 402fee19053394d5a404bc818d9dff4348cc1e21..708e188486e30d26aa913786cc366991
      const handleKeyDown = (0, import_react_use_callback_ref.useCallbackRef)((event) => {
 -      if (event.key !== "Escape") {
 +      // Read the live stack: registration can change before React updates effects.
-+      if (event.key !== "Escape" || event.defaultPrevented || !node || [...context.layers].filter((layer) => layer.ownerDocument === ownerDocument).at(-1) !== node) {
++      if (event.key !== "Escape" || event.defaultPrevented || !node || [...context.layers].filter((layer) => layer.ownerDocument === ownerDocument && !layer.closest("[inert]")).at(-1) !== node) {
          return;
        }
        onEscapeKeyDown?.(event);
@@ -30,7 +30,7 @@ index 402fee19053394d5a404bc818d9dff4348cc1e21..708e188486e30d26aa913786cc366991
        if (!node) return;
        if (disableOutsidePointerEvents) {
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 8b8b80f54b3b11264b3156f13a537e3d7d534490..3f612d432d088b661e33f6543d5026ad68fe1441 100644
+index 8b8b80f54b3b11264b3156f13a537e3d7d534490..28c2a0b7e18d4796af21de65f7963791d75fb3fc 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -87,9 +87,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
@@ -41,7 +41,7 @@ index 8b8b80f54b3b11264b3156f13a537e3d7d534490..3f612d432d088b661e33f6543d5026ad
      const handleKeyDown = useCallbackRef((event) => {
 -      if (event.key !== "Escape") {
 +      // Read the live stack: registration can change before React updates effects.
-+      if (event.key !== "Escape" || event.defaultPrevented || !node || [...context.layers].filter((layer) => layer.ownerDocument === ownerDocument).at(-1) !== node) {
++      if (event.key !== "Escape" || event.defaultPrevented || !node || [...context.layers].filter((layer) => layer.ownerDocument === ownerDocument && !layer.closest("[inert]")).at(-1) !== node) {
          return;
        }
        onEscapeKeyDown?.(event);

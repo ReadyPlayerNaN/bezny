@@ -28,6 +28,31 @@ test("force-mounted tooltip can open on keyboard focus and reopen after Escape",
   await expect(panel).toBeVisible();
 });
 
+test("closed nested tooltip does not intercept dialog Escape", async (context) => {
+  const page = await fixture.browser.newPage();
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?dialog`);
+  const opener = page.getByRole("button", { name: "Open dialog" });
+  const dialog = page.getByRole("dialog", { name: "Tooltip dialog" });
+  const panel = page.getByTestId("nested-tooltip");
+  await opener.press("Enter");
+  await expect(
+    dialog.getByRole("button", { name: "First action" })
+  ).toBeFocused();
+  await expect(panel).toHaveAttribute("inert", "");
+  await page.keyboard.press("Tab");
+  const trigger = dialog.getByRole("button", { name: "Nested trigger" });
+  await expect(trigger).toBeFocused();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 for (const direction of ["ltr", "rtl"]) {
   test(`tooltip containment and closed presence (${direction})`, async (context) => {
     const page = await fixture.browser.newPage({
