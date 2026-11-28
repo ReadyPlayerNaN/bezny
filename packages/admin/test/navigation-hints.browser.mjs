@@ -82,15 +82,15 @@ for (const direction of ["ltr", "rtl"]) {
             const extent =
               Number(paint.r.replace(/px$/u, "")) +
               Number(paint.strokeWidth.replace(/px$/u, "")) / 2;
+            const x = point.cx.baseVal.value;
             const y = point.cy.baseVal.value;
             return (
+              x - extent >= 0 &&
+              x + extent <= innerWidth &&
+              y - extent >= 0 &&
+              y + extent <= innerHeight &&
               (y + extent <= header.top || y - extent >= header.bottom) &&
-              target.contains(
-                document.elementFromPoint(
-                  point.cx.baseVal.value,
-                  point.cy.baseVal.value
-                )
-              )
+              target.contains(document.elementFromPoint(x, y))
             );
           });
           return {

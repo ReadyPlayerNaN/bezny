@@ -126,6 +126,12 @@ export const navigationPosition = (
       [left + insetX, top + insetY],
       [(left + right) / 2, (top + bottom) / 2],
       [right - insetX, bottom - insetY],
+      [(left + right) / 2, top + insetY],
+      [(left + right) / 2, bottom - insetY],
+      [left + insetX, (top + bottom) / 2],
+      [right - insetX, (top + bottom) / 2],
+      [(left + right) / 2, top + (bottom - top) / 4],
+      [(left + right) / 2, bottom - (bottom - top) / 4],
     ]);
     if (points.length > 0) {
       return { points, x: left, y: top };

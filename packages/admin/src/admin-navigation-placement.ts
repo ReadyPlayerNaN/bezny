@@ -51,7 +51,6 @@ const fitHint = (
       ? ["top"]
       : [preferredEdge, preferredEdge === "top" ? "bottom" : "top"];
   const maxLeft = viewport.width - width;
-  const clearance = pagerHeight > 0 ? dotExtent : 0;
   for (const edge of edges) {
     const minY = edge === "top" ? pagerHeight : 0;
     const maxY = viewport.height - (edge === "bottom" ? pagerHeight : 0);
@@ -71,7 +70,13 @@ const fitHint = (
         return { edge, leader: undefined, left, top };
       }
       const pagerClearance = edge === "top" ? py - minY : maxY - py;
-      if (pagerClearance < clearance) {
+      const viewportClearance = Math.min(
+        px,
+        py,
+        viewport.width - px,
+        viewport.height - py
+      );
+      if (Math.min(pagerClearance, viewportClearance) < dotExtent) {
         continue;
       }
       const candidates = [
