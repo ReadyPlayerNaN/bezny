@@ -77,7 +77,8 @@ test("nested navigation uses compact disclosure rows in the RTL sidebar", async 
     "0px"
   );
   const link = sidebar.getByRole("link", { name: "Documents" });
-  await expect(link).toHaveAttribute("aria-current", "page");
+  await expect(link).toHaveAttribute("data-current-collection", "");
+  await expect(link).not.toHaveAttribute("aria-current", "page");
   assert.equal(
     await sidebar.evaluate(
       (element) => element.scrollWidth === element.clientWidth
