@@ -604,10 +604,11 @@ describe("registration-driven editorial admin", () => {
     await runCommand(user, "Delete selected (3)");
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(
-      dialog.getByText(
-        /Welcome to Bezny, Planning the next release, Working with articles/u
-      )
-    ).toBeDefined();
+      dialog.getByRole("region", { name: "Selected records preview" })
+        .textContent
+    ).toBe(
+      "Welcome to Bezny, Planning the next release, and Working with articles"
+    );
     await user.click(dialog.getByRole("button", { name: "Delete" }));
     await main.findByText("No records found.");
     await expect(readRecords(application, "articles")).resolves.toStrictEqual(
