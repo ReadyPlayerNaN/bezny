@@ -14,7 +14,7 @@ interface HintBounds {
 
 type PagerEdge = "top" | "bottom";
 type HintPoint = readonly [number, number];
-const leaderGap = 6;
+const minimumLeaderGap = 6;
 
 const overlaps = (a: HintBounds, b: HintBounds) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -51,6 +51,7 @@ const fitHint = (
       ? ["top"]
       : [preferredEdge, preferredEdge === "top" ? "bottom" : "top"];
   const maxLeft = viewport.width - width;
+  const leaderGap = Math.max(minimumLeaderGap, dotExtent);
   for (const edge of edges) {
     const minY = edge === "top" ? pagerHeight : 0;
     const maxY = viewport.height - (edge === "bottom" ? pagerHeight : 0);

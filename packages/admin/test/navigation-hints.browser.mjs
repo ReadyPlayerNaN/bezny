@@ -90,6 +90,10 @@ for (const direction of ["ltr", "rtl"]) {
               y - extent >= 0 &&
               y + extent <= innerHeight &&
               (y + extent <= header.top || y - extent >= header.bottom) &&
+              (x + extent <= rect.left ||
+                x - extent >= rect.right ||
+                y + extent <= rect.top ||
+                y - extent >= rect.bottom) &&
               target.contains(document.elementFromPoint(x, y))
             );
           });
