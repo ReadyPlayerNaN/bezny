@@ -130,6 +130,14 @@ const CommandPalette = ({
         className={styles.palette}
         aria-describedby={undefined}
         dir={i18n.dir()}
+        onFocus={(event) => {
+          if (event.target instanceof HTMLTextAreaElement) {
+            event.target.scrollIntoView?.({
+              block: "nearest",
+              inline: "nearest",
+            });
+          }
+        }}
         onCloseAutoFocus={async (event) => {
           const command = pendingCommand.current;
           pendingCommand.current = null;
