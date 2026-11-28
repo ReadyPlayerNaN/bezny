@@ -719,12 +719,36 @@ describe("registration-driven default pages", () => {
       screen.getAllByRole("button", { name: "Retry loading records" })
     ).toHaveLength(2);
     await userEvent.setup().click(retry);
-    await expect(
-      screen.findByRole("heading", { name: "First" })
-    ).resolves.toBeTruthy();
+    const heading = await screen.findByRole("heading", { name: "First" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(
       screen.getByRole("button", { name: "Refresh records" })
     ).toBeTruthy();
+  });
+
+  it("keeps focus in main while retrying and returns it to Retry on failure", async () => {
+    const { app, adapter } = fixture("/articles/1");
+    const pending = Promise.withResolvers<never>();
+    vi.spyOn(adapter, "get")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockReturnValueOnce(pending.promise);
+    await mount(app);
+    const main = screen.getByRole("main");
+    const retry = await within(main).findByRole("button", {
+      name: "Retry loading records",
+    });
+    retry.focus();
+    const user = userEvent.setup();
+    await user.keyboard("{Enter}");
+    expect(document.activeElement).toBe(main);
+    expect(within(main).getByRole("status").textContent).toBe(
+      "Loading records…"
+    );
+    act(() => pending.reject(new Error("still offline")));
+    const nextRetry = await within(main).findByRole("button", {
+      name: "Retry loading records",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(nextRetry));
   });
 
   it("shows retry errors while retaining filter controls", async () => {
