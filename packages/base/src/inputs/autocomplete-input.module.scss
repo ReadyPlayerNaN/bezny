@@ -7,11 +7,15 @@
 }
 .field {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: appearance.token(gap);
   > :first-child {
-    flex: 1;
+    flex: 1 1 min(100%, calc(#{appearance.token(width)} / 2));
     min-inline-size: 0;
+  }
+  > button {
+    max-inline-size: 100%;
   }
 }
 .panel {

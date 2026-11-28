@@ -39,8 +39,9 @@ const key = (item: Item) => item.id;
 const label = (item: Item) => item.label;
 const detail = (item: Item) => item.detail;
 const isDisabled = (item: Item) => item.disabled ?? false;
-const direction =
-  new URLSearchParams(location.search).get("dir") === "rtl" ? "rtl" : "ltr";
+const parameters = new URLSearchParams(location.search);
+const direction = parameters.get("dir") === "rtl" ? "rtl" : "ltr";
+const longActions = parameters.get("longActions");
 const portal = document.querySelector<HTMLElement>("#portal");
 const optionProps = {
   dir: direction,
@@ -71,8 +72,12 @@ const NestedPicker = () => {
   );
 };
 const App = () => {
-  const [value, setValue] = useState<Item | null>(null);
-  const [query, setQuery] = useState("");
+  const [value, setValue] = useState<Item | null>(
+    longActions === "clear" || longActions === "both" ? alpha : null
+  );
+  const [query, setQuery] = useState(
+    longActions === "retry" || longActions === "both" ? "error" : ""
+  );
   const [selected, setSelected] = useState<Item[]>([alpha, longItem]);
   const [multiQuery, setMultiQuery] = useState("");
   const [disabled, setDisabled] = useState(false);
@@ -102,6 +107,11 @@ const App = () => {
         <AutocompleteInput
           {...optionProps}
           id="company"
+          {...(longActions && {
+            labels: { clear: "TranslatedClearAction".repeat(12) },
+            onRetry: () => setQuery(""),
+            retryLabel: "TranslatedRetryAction".repeat(12),
+          })}
           value={value}
           onValueChange={setValue}
           query={query}

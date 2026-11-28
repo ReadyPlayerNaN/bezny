@@ -11,6 +11,44 @@ const alphaOptionName = /^Alpha /u;
 const fixture = await startComponentBrowser("autocomplete-browser");
 test.after(fixture.close);
 
+for (const direction of ["ltr", "rtl"]) {
+  for (const actions of ["clear", "retry", "both"]) {
+    test(`long ${actions} actions leave room to type (${direction})`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 900, width: 320 },
+      });
+      context.after(() => page.close());
+      await page.goto(`${fixture.url}?dir=${direction}&longActions=${actions}`);
+      await page.locator("html").evaluate((element) => {
+        element.style.fontSize = "200%";
+      });
+      const input = page.getByRole("combobox", { name: "Company" });
+      const box = await input.boundingBox();
+      assert.ok(
+        box && box.width >= 150 && box.x >= 0 && box.x + box.width <= 320
+      );
+      await input.focus();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Tab");
+      if (actions !== "clear") {
+        await expect(
+          page.getByRole("button", { name: "TranslatedRetryAction".repeat(12) })
+        ).toBeFocused();
+      }
+      if (actions !== "retry") {
+        if (actions === "both") {
+          await page.keyboard.press("Tab");
+        }
+        await expect(
+          page.getByRole("button", { name: "TranslatedClearAction".repeat(12) })
+        ).toBeFocused();
+      }
+      await input.fill("visible typing");
+      await expect(input).toHaveValue("visible typing");
+    });
+  }
+}
+
 test("active suggestion has a visible outline in forced colors", async (context) => {
   const page = await fixture.browser.newPage({ forcedColors: "active" });
   context.after(() => page.close());
