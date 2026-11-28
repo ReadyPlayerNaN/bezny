@@ -7,7 +7,8 @@ import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 
-import { Badge, Button, EntityRowList } from "@bezny/base";
+import { Badge, Button, EntityRowList, FilterBadge } from "@bezny/base";
+import { chromium, expect } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -141,6 +142,33 @@ const requireContrast = (foreground, background, minimum, label) => {
     `${label}: ${ratio.toFixed(2)}:1, needs ${minimum}:1`
   );
 };
+test("filter badge distinguishes keyboard focus from selection in forced colors", async (context) => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+  });
+  context.after(() => browser.close());
+  const page = await browser.newPage({ forcedColors: "active" });
+  const badges = renderToStaticMarkup(
+    createElement(
+      "div",
+      null,
+      createElement(FilterBadge, { label: "Neutral filter", selected: false }),
+      createElement(FilterBadge, { label: "Active filter", selected: true })
+    )
+  );
+  await page.setContent(`<style>${stylesheet}</style>${badges}`);
+  const neutral = page.getByRole("button", { name: "Neutral filter" });
+  const active = page.getByRole("button", { name: "Active filter" });
+  await page.keyboard.press("Tab");
+  await expect(neutral).toBeFocused();
+  await expect(neutral).toHaveCSS("outline-style", "auto");
+  await expect(neutral).toHaveCSS("text-decoration-line", "none");
+  await page.keyboard.press("Tab");
+  await expect(active).toBeFocused();
+  await expect(active).toHaveCSS("outline-style", "auto");
+  await expect(active).toHaveCSS("text-decoration-line", "underline");
+});
+
 test("links, status badges, destructive labels and keyboard rings maintain contrast across interaction states", () => {
   const directory = mkdtempSync(
     path.join(tmpdir(), "bezny-interaction-contrast-")
