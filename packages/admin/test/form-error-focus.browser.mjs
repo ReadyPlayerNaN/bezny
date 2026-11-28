@@ -159,6 +159,55 @@ test("an RTL field wraps its label and help without losing the accessible descri
   );
 });
 
+test("successful detail deletion focuses the collection heading", async (context) => {
+  const page = await fixture.browser.newPage({ reducedMotion: "reduce" });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents/1?deleteRetry`);
+  await page.getByRole("button", { name: "Actions" }).press("Enter");
+  await page.getByRole("menuitem", { name: "Delete" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Delete" }).press("Enter");
+  await expect(dialog.getByRole("status")).toHaveText("Deleting records…");
+  await page.evaluate(() => window.formErrorFocus.resolveDelete());
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { exact: true, name: "Documents" })
+  ).toBeFocused();
+  await expect(page.getByText("No records found.")).toBeVisible();
+});
+
+test("successful bulk deletion focuses the collection heading after the toolbar disappears", async (context) => {
+  const page = await fixture.browser.newPage();
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents?deleteRetry&clearSelectionFocus`
+  );
+  await page
+    .getByRole("checkbox", { exact: true, name: "Select Second document" })
+    .press("Space");
+  await page.getByRole("button", { name: "Selection actions" }).press("Enter");
+  await page
+    .getByRole("menuitem", { name: "Delete selected (1)" })
+    .press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Delete" }).press("Enter");
+  await expect(dialog.getByRole("status")).toHaveText("Deleting records…");
+  await page.evaluate(() => window.formErrorFocus.resolveDelete());
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { exact: true, name: "Documents" })
+  ).toBeFocused();
+  await expect(
+    page.getByRole("group", { name: "Selected records" })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { exact: true, name: "Second document" })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { exact: true, name: "Document" })
+  ).toBeVisible();
+});
+
 test("a rejected keyboard deletion restores focus for one retry", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 700, width: 320 },

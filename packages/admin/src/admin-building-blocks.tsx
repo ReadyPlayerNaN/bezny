@@ -44,7 +44,12 @@ export const DefaultAdminPageHeader = ({
 }: AdminPageHeaderProps) => (
   <div className={styles.pageHeader}>
     <div className={styles.pageHeadingRow} data-admin-page-heading-row>
-      <Heading level={1} id={headingId} className={styles.pageHeading}>
+      <Heading
+        level={1}
+        id={headingId}
+        className={styles.pageHeading}
+        tabIndex={-1}
+      >
         {heading}
       </Heading>
       {actions !== null && actions !== undefined && (

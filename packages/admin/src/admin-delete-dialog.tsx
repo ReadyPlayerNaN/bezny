@@ -34,11 +34,13 @@ export const AdminDeleteDialog = () => {
   const [busy, setBusy] = useState(false);
   const [failureRequest, setFailureRequest] = useState<typeof request>(null);
   const focusTarget = useRef<HTMLElement | null>(null);
+  const collectionFocusScope = useRef<HTMLElement | null>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const dialogContent = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (request) {
       focusTarget.current = request.returnFocus;
+      collectionFocusScope.current = null;
     }
   }, [request]);
   useEffect(() => () => setRequest(null), [setRequest]);
@@ -75,14 +77,27 @@ export const AdminDeleteDialog = () => {
     }
     setBusy(true);
     setFailureRequest(null);
+    const origin = focusTarget.current;
+    const main =
+      origin?.closest("main") ??
+      origin?.closest("header")?.parentElement?.querySelector("main") ??
+      null;
     try {
       await session.remove(scope.entity.key, scope.ids);
-      store.set(adminSelectionAtom, null);
-      setRequest(null);
-      await navigate({ entity: scope.entity.key, view: "list" });
     } catch {
       setFailureRequest(request);
+      setBusy(false);
+      return;
     }
+    collectionFocusScope.current = main;
+    store.set(adminSelectionAtom, null);
+    try {
+      await navigate({ entity: scope.entity.key, view: "list" });
+    } catch {
+      // Deletion already succeeded; do not offer a retry for a routing failure.
+      collectionFocusScope.current = null;
+    }
+    setRequest(null);
     setBusy(false);
   };
   return (
@@ -104,7 +119,10 @@ export const AdminDeleteDialog = () => {
           }
         }}
         onCloseAutoFocus={(event) => {
-          const target = focusTarget.current;
+          const target =
+            collectionFocusScope.current?.querySelector<HTMLElement>(
+              "[data-admin-page-heading-row] > h1"
+            ) ?? focusTarget.current;
           if (target?.isConnected) {
             event.preventDefault();
             target.focus();

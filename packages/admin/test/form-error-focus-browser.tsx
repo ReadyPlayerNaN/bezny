@@ -26,14 +26,16 @@ let pending:
   | ReturnType<typeof Promise.withResolvers<{ id: string; label: string }>>
   | undefined;
 let writes = 0;
-let pendingDelete:
-  | ReturnType<typeof Promise.withResolvers<undefined>>
-  | undefined;
+let pendingDelete: ReturnType<typeof Promise.withResolvers<null>> | undefined;
 let deletes = 0;
-const remove = () => {
+const removedIds = new Set<string>();
+const remove = async (ids: readonly string[]) => {
   deletes += 1;
-  pendingDelete = Promise.withResolvers<undefined>();
-  return pendingDelete.promise;
+  pendingDelete = Promise.withResolvers<null>();
+  await pendingDelete.promise;
+  for (const id of ids) {
+    removedIds.add(id);
+  }
 };
 const mutate = () => {
   writes += 1;
@@ -86,8 +88,8 @@ const entity = defineAdminEntity({
     create: mutate,
     get: () => Promise.resolve({ id: "1", label: "Document" }),
     list: () => {
-      const items = [{ id: "1", label: "Document" }];
-      if (parameters.has("clearSelectionFocus")) {
+      const items = removedIds.has("1") ? [] : [{ id: "1", label: "Document" }];
+      if (parameters.has("clearSelectionFocus") && !removedIds.has("2")) {
         items.push({ id: "2", label: "Second document" });
       }
       return Promise.resolve({ items, total: items.length });
@@ -177,6 +179,7 @@ Object.assign(window, {
     rejectDelete: () => pendingDelete?.reject(new Error("conflict")),
     rejectLogout: () => pendingLogout?.reject(new Error("offline")),
     resolve: () => pending?.resolve({ id: "1", label: "Document" }),
+    resolveDelete: () => pendingDelete?.resolve(null),
     resolveLogout: () => pendingLogout?.resolve(null),
     writes: () => writes,
   },
