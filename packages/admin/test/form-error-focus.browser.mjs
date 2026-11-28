@@ -57,6 +57,35 @@ test("a crowded header keeps every tab stop in view at 320 pixels", async (conte
   /* oxlint-enable eslint/no-await-in-loop */
 });
 
+test("nested navigation uses compact disclosure rows in the RTL sidebar", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 720, width: 640 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents/create?crowdedHeader&language=ar`
+  );
+  await page.getByRole("banner").getByRole("button").first().click();
+  const sidebar = page.getByRole("navigation");
+  const group = sidebar.getByRole("button", {
+    name: "Internal reference documents",
+  });
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+  await expect(group).toHaveCSS("text-decoration-line", "underline");
+  await expect(sidebar.getByRole("list").first()).toHaveCSS(
+    "border-top-width",
+    "0px"
+  );
+  const link = sidebar.getByRole("link", { name: "Documents" });
+  await expect(link).toHaveAttribute("aria-current", "page");
+  assert.equal(
+    await sidebar.evaluate(
+      (element) => element.scrollWidth === element.clientWidth
+    ),
+    true
+  );
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

@@ -17,6 +17,8 @@ import {
   useAdminRouteBindings,
 } from "./admin-route-bindings.js";
 
+import styles from "./admin-entity-navigation.module.scss";
+
 type NavigationNode =
   | {
       category: AdminEntityCategory;
@@ -73,7 +75,7 @@ const EntityNavigationLevel = ({
     }
   }
   const list = (
-    <ul>
+    <ul className={styles.list}>
       {[...nodes].map(([key, node]) => {
         if (node.kind === "entity") {
           return (
@@ -90,17 +92,20 @@ const EntityNavigationLevel = ({
         }
         return (
           <AccordionItem asChild key={key} value={key}>
-            <li>
+            <li className={styles.item}>
               <AccordionHeader asChild>
                 <h2 aria-level={depth + 2}>
-                  <AccordionTrigger>
+                  <AccordionTrigger
+                    className={styles.trigger}
+                    data-current-branch={key === activeKey ? "" : undefined}
+                  >
                     {t(node.category.labelKey ?? node.category.label, {
                       defaultValue: node.category.label,
                     })}
                   </AccordionTrigger>
                 </h2>
               </AccordionHeader>
-              <AccordionContent>
+              <AccordionContent className={styles.panel}>
                 <EntityNavigationLevel
                   nodes={node.children}
                   activeEntity={key === activeKey ? activeEntity : undefined}
@@ -142,10 +147,14 @@ export const AdminEntityNavigation = () => {
     [registry]
   );
   return (
-    <EntityNavigationLevel
-      nodes={tree}
-      activeEntity={activeEntityKey ? registry.get(activeEntityKey) : undefined}
-      listPath={bindings.list.path}
-    />
+    <div className={styles.navigation}>
+      <EntityNavigationLevel
+        nodes={tree}
+        activeEntity={
+          activeEntityKey ? registry.get(activeEntityKey) : undefined
+        }
+        listPath={bindings.list.path}
+      />
+    </div>
   );
 };

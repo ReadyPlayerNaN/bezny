@@ -1,0 +1,25 @@
+@use "./admin-chrome-appearance" as appearance;
+
+// The sidebar uses disclosure rows, not the bordered cards of a content accordion.
+.navigation .list {
+  border: 0;
+  background: transparent;
+}
+.navigation .item {
+  border: 0;
+}
+.navigation .panel {
+  padding: 0;
+  padding-inline-start: appearance.token("gap");
+}
+.navigation .trigger {
+  padding: appearance.token("padding-small") appearance.token("padding");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+  &[data-current-branch] {
+    text-decoration: underline;
+  }
+}
+.navigation {
+  @include appearance.declarations;
+}

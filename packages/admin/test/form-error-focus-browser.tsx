@@ -7,7 +7,7 @@ import {
 } from "@bezny/admin/application";
 import { AdminHeader } from "@bezny/admin/header";
 import { createAdminI18n } from "@bezny/admin/i18n";
-import { AdminLayout } from "@bezny/admin/layout";
+import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
 import { Outlet } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 
@@ -64,6 +64,11 @@ const entity = defineAdminEntity({
       Promise.resolve({ items: [{ id: "1", label: "Document" }], total: 1 }),
     update: mutate,
   },
+  category: [
+    { key: "content", label: "Editorial content" },
+    { key: "publishing", label: "Publishing and documentation" },
+    { key: "internal", label: "Internal reference documents" },
+  ],
   form,
   key: "documents",
   label: "Documents",
@@ -87,7 +92,7 @@ const Root = () => (
         }
       />
     }
-    navigation={crowdedHeader && <a href="/documents">Documents</a>}
+    navigation={crowdedHeader && <AdminEntityNavigation />}
   >
     <Outlet />
   </AdminLayout>
