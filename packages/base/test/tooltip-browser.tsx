@@ -45,11 +45,9 @@ createRoot(root).render(
       </Dialog>
     )}
     <Tooltip
-      open={
-        new URLSearchParams(location.search).has("interactive")
-          ? undefined
-          : false
-      }
+      {...(new URLSearchParams(location.search).has("interactive")
+        ? {}
+        : { open: false })}
     >
       <TooltipTrigger>Pinned trigger</TooltipTrigger>
       <TooltipContent container={root} data-testid="pinned" forceMount>
