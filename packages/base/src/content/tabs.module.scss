@@ -1,4 +1,5 @@
 @use "./tabs-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 .root {
   @include appearance.declarations;
   min-inline-size: 0;
@@ -35,6 +36,9 @@
   &[data-state="active"] {
     color: appearance.token(on-accent);
     background: appearance.token(accent);
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
   }
   &:disabled {
     cursor: not-allowed;
@@ -45,6 +49,7 @@
 .content:focus-visible {
   outline: none;
   box-shadow: appearance.token(focus-ring);
+  @include forced-colors-focus.visible;
 }
 .content {
   min-inline-size: 0;

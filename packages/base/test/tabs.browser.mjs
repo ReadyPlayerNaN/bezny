@@ -9,6 +9,26 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 
 const fixture = await startComponentBrowser("tabs-browser");
 test.after(fixture.close);
+
+test("tabs and their panels keep keyboard focus visible in forced colors", async (context) => {
+  const page = await fixture.browser.newPage({ forcedColors: "active" });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  await page.keyboard.press("Tab");
+  const activeTab = page.getByRole("tab", { name: "English content" });
+  await expect(activeTab).toBeFocused();
+  await expect(activeTab).toHaveCSS("outline-style", "auto");
+  await expect(activeTab).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.getByRole("tab", { name: "Czech content" })).toHaveCSS(
+    "text-decoration-line",
+    "none"
+  );
+  await page.keyboard.press("Tab");
+  const panel = page.getByRole("tabpanel", { name: "English content" });
+  await expect(panel).toBeFocused();
+  await expect(panel).toHaveCSS("outline-style", "auto");
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`tabs ${theme} ${direction}`, async (context) => {

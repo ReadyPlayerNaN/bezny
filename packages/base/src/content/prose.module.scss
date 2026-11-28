@@ -1,4 +1,5 @@
 @use "./prose-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
 .prose {
   @include appearance.declarations;
   min-inline-size: 0;
@@ -41,6 +42,7 @@
   a:focus-visible {
     outline: none;
     box-shadow: appearance.token(focus-ring);
+    @include forced-colors-focus.visible;
   }
   blockquote {
     margin-inline: 0;
