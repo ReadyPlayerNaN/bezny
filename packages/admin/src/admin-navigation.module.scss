@@ -46,8 +46,49 @@
   }
 }
 
+.leaders {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  g[data-hidden] {
+    display: none;
+  }
+  line:first-child {
+    stroke: appearance.token("background");
+    stroke-width: calc(4 * appearance.token("border-width"));
+  }
+  line:nth-child(2) {
+    stroke: appearance.token("text");
+    stroke-width: calc(2 * appearance.token("border-width"));
+  }
+  circle {
+    r: calc(3 * appearance.token("border-width"));
+    fill: appearance.token("text");
+    stroke: appearance.token("background");
+    stroke-width: appearance.token("border-width");
+  }
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    line:first-child {
+      stroke: Canvas;
+    }
+    line:nth-child(2) {
+      stroke: CanvasText;
+    }
+    circle {
+      fill: CanvasText;
+      stroke: Canvas;
+    }
+  }
+}
+
 .pager {
   inset-block-start: 0;
+  &[data-edge="bottom"] {
+    inset-block: auto 0;
+  }
   inset-inline: 0;
   margin-inline: auto;
   text-align: center;

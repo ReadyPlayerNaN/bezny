@@ -1,5 +1,8 @@
 import { navigationHintCodes } from "./admin-navigation-hint-codes.js";
-import { placeNavigationHints } from "./admin-navigation-placement.js";
+import {
+  navigationPagerLabel,
+  placeNavigationHints,
+} from "./admin-navigation-placement.js";
 import {
   activateNavigationTarget,
   navigationEditor,
@@ -105,7 +108,34 @@ const createNavigationOverlay = (
     },
     pager
   );
-  return { layout, markers, overlay, pager };
+  if (!layout) {
+    overlay.remove();
+    return;
+  }
+  const svgNamespace = "http://www.w3.org/2000/svg";
+  const leaders = document.createElementNS(svgNamespace, "svg");
+  leaders.setAttribute("class", styles.leaders ?? "");
+  overlay.prepend(leaders);
+  const connectors = markers.map(({ code, point: [x, y] }, index) => {
+    const end = layout.placements[index]?.leader;
+    if (!end) {
+      return null;
+    }
+    const connector = document.createElementNS(svgNamespace, "g");
+    connector.dataset.beznyHintLeader = code;
+    const line = document.createElementNS(svgNamespace, "line");
+    line.setAttribute("x1", String(x));
+    line.setAttribute("y1", String(y));
+    line.setAttribute("x2", String(end[0]));
+    line.setAttribute("y2", String(end[1]));
+    const point = document.createElementNS(svgNamespace, "circle");
+    point.setAttribute("cx", String(x));
+    point.setAttribute("cy", String(y));
+    connector.append(line, line.cloneNode(), point);
+    leaders.append(connector);
+    return connector;
+  });
+  return { connectors, layout, markers, overlay, pager };
 };
 
 export const startNavigationSession = (
@@ -125,11 +155,11 @@ export const startNavigationSession = (
   if (targets.length === 0) {
     return;
   }
-  const { overlay, markers, pager, layout } = createNavigationOverlay(
-    targets,
-    alphabet,
-    scope
-  );
+  const session = createNavigationOverlay(targets, alphabet, scope);
+  if (!session) {
+    return;
+  }
+  const { connectors, overlay, markers, pager, layout } = session;
   let prefix = "";
   let page = 0;
   const renderPage = () => {
@@ -137,9 +167,15 @@ export const startNavigationSession = (
       marker.badge.hidden =
         layout.placements[index]?.page !== page ||
         !marker.code.startsWith(prefix);
+      connectors[index]?.toggleAttribute("data-hidden", marker.badge.hidden);
     }
-    if (layout.count > 1) {
-      pager.textContent = `${page + 1} / ${layout.count} · PgUp / PgDn`;
+    if (layout.pages.length > 1) {
+      pager.dataset.edge = layout.pages[page]?.edge;
+      pager.textContent = navigationPagerLabel(
+        page + 1,
+        layout.pages.length,
+        layout.compact
+      );
     }
   };
   renderPage();
@@ -197,12 +233,12 @@ export const startNavigationSession = (
       return;
     }
     if (
-      layout.count > 1 &&
+      layout.pages.length > 1 &&
       (event.key === "PageUp" || event.key === "PageDown")
     ) {
       consumeNavigationKey(event);
       const step = event.key === "PageDown" ? 1 : -1;
-      page = Math.max(0, Math.min(layout.count - 1, page + step));
+      page = Math.max(0, Math.min(layout.pages.length - 1, page + step));
       prefix = "";
       renderPage();
       return;
