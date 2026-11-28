@@ -247,7 +247,7 @@ export const AdminCommandInput = ({
     editor = <CommandReferenceField input={input} container={formElement} />;
   }
   if (input.sorting) {
-    editor = <AdminCommandSorting input={input} />;
+    editor = <AdminCommandSorting input={input} container={formElement} />;
   }
   return (
     <FormProvider {...form}>

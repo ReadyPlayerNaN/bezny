@@ -1,12 +1,13 @@
 import {
   Button,
+  FieldFeedback,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@bezny/base";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -16,15 +17,29 @@ import type { AdminSortRule } from "./admin-sort-model.js";
 
 import styles from "./admin-sorting.module.scss";
 
-/** One RHF draft editor for the standard collection and command palette. */
+/** RHF-bound sorting draft for command editors. */
 export const AdminCommandSorting = ({
   input,
+  container,
 }: {
   input: NonNullable<AdminCommand["input"]>;
+  container: HTMLFormElement | null;
 }) => {
-  const { field } = useController<{ value: string }>({ name: "value" });
-  const { t } = useTranslation("beznyAdmin", { keyPrefix: "sorting" });
+  const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "sorting" });
+  const { t: chrome } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const { sorting } = input;
+  const errorId = useId();
+  const { field, fieldState } = useController<{ value: string }>({
+    name: "value",
+    rules: {
+      validate: (value) =>
+        (sorting &&
+          readAdminSortInput(value, sorting) !== null &&
+          (input.validate?.(value) ?? true)) ||
+        chrome("valueInvalid"),
+    },
+  });
+  const describedBy = fieldState.error ? errorId : undefined;
   const editor = useRef<HTMLFieldSetElement>(null);
   const [focusRequest, setFocusRequest] = useState<{ selector: string }>();
   useLayoutEffect(() => {
@@ -61,7 +76,11 @@ export const AdminCommandSorting = ({
     }
   };
   return (
-    <fieldset className={styles.editor} ref={editor}>
+    <fieldset
+      className={styles.editor}
+      ref={editor}
+      aria-describedby={describedBy}
+    >
       <legend>{input.label}</legend>
       {rules.length === 0 && <p>{t("none")}</p>}
       <ol>
@@ -73,6 +92,7 @@ export const AdminCommandSorting = ({
             <li key={rule.key}>
               <span>{t("priority", { priority: index + 1 })}</span>
               <Select
+                dir={i18n.dir()}
                 value={rule.key}
                 onValueChange={(key) => {
                   if (
@@ -90,12 +110,15 @@ export const AdminCommandSorting = ({
               >
                 <SelectTrigger
                   ref={index === 0 ? field.ref : undefined}
+                  autoFocus={index === 0}
+                  aria-invalid={fieldState.invalid || undefined}
+                  aria-describedby={describedBy}
                   onBlur={() => field.onBlur()}
                   aria-label={t("field", { priority: index + 1 })}
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={container}>
                   {sorting.fields.flatMap((option) =>
                     option.key === rule.key || !selected.has(option.key)
                       ? [
@@ -108,6 +131,7 @@ export const AdminCommandSorting = ({
                 </SelectContent>
               </Select>
               <Select
+                dir={i18n.dir()}
                 value={rule.direction}
                 onValueChange={(direction) => {
                   if (direction === "asc" || direction === "desc") {
@@ -125,7 +149,7 @@ export const AdminCommandSorting = ({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent container={container}>
                   <SelectItem value="asc">{t("asc")}</SelectItem>
                   <SelectItem value="desc">{t("desc")}</SelectItem>
                 </SelectContent>
@@ -181,6 +205,8 @@ export const AdminCommandSorting = ({
           type="button"
           variant="secondary"
           ref={rules.length === 0 ? field.ref : undefined}
+          autoFocus={rules.length === 0}
+          aria-describedby={describedBy}
           onBlur={() => field.onBlur()}
           data-sort-focus="add"
           disabled={!next}
@@ -203,6 +229,7 @@ export const AdminCommandSorting = ({
           {t("reset")}
         </Button>
       </div>
+      <FieldFeedback error={fieldState.error?.message} errorId={errorId} />
     </fieldset>
   );
 };

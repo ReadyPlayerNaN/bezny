@@ -9,7 +9,13 @@ import { I18nextProvider } from "react-i18next";
 const language = new URLSearchParams(location.search).get("language") ?? "en";
 const i18n = createAdminI18n({ lng: language });
 const reference = {
-  scope: { isCurrent: () => true, locale: language, subscribe: () => () => {} },
+  scope: {
+    isCurrent: () => true,
+    locale: language,
+    subscribe: () => () => {
+      // This fixture's scope never changes.
+    },
+  },
   source: {
     resolve: () => Promise.resolve([]),
     search: () => Promise.resolve([{ label: "Alpha result", value: "alpha" }]),
@@ -33,6 +39,22 @@ const Fixture = () => {
                 value: "",
               },
               label: "Optional quantity",
+            },
+            {
+              execute: () => setResult("unexpected direct execution"),
+              id: "sorting",
+              input: {
+                execute: (value) => setResult(value),
+                label: "Ordering",
+                sorting: {
+                  fields: [
+                    { key: "title", label: "Title" },
+                    { key: "date", label: "Date" },
+                  ],
+                },
+                value: '[{"key":"missing","direction":"asc"}]',
+              },
+              label: "Change ordering",
             },
             ...[false, true].map((multiple) => ({
               execute: () => setResult("unexpected direct execution"),
