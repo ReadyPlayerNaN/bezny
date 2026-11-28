@@ -50,11 +50,17 @@ for (const portal of ["default", "custom"]) {
     await expect(arabicAccount).toBeFocused();
     const palette = page.getByRole("button", { name: "لوحة الأوامر" });
     await palette.press("Enter");
-    await expectPortalPresentation(
-      page.getByRole("dialog", { name: "لوحة الأوامر" }),
-      "ar",
-      color
-    );
+    const paletteDialog = page.getByRole("dialog", { name: "لوحة الأوامر" });
+    await expectPortalPresentation(paletteDialog, "ar", color);
+    await paletteDialog.getByRole("option", { name: /Choose status/u }).click();
+    const status = paletteDialog.getByRole("combobox", { name: "Status" });
+    await expect(status).toBeFocused();
+    await status.press("Space");
+    const list = paletteDialog.getByRole("listbox");
+    await expectPortalPresentation(list, "ar", color);
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+    await expect(status).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(palette).toBeFocused();
   });

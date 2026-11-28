@@ -10,6 +10,7 @@ import {
   TextareaField,
   Submit,
 } from "@bezny/base";
+import { useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -80,15 +81,18 @@ const CommandTextField = ({
 };
 const CommandSelectField = ({
   input,
+  container,
 }: {
   input: NonNullable<AdminCommand["input"]>;
+  container: HTMLFormElement | null;
 }) => {
-  const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   return (
     <Controller<{ value: string }>
       name="value"
       render={({ field }) => (
         <Select
+          dir={i18n.dir()}
           name={field.name}
           value={field.value ? `value:${field.value}` : "empty"}
           onValueChange={(value) =>
@@ -105,7 +109,10 @@ const CommandSelectField = ({
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent
+            container={container}
+            lang={i18n.resolvedLanguage ?? i18n.language}
+          >
             {input.allowEmpty && (
               <SelectItem value="empty">{t("all")}</SelectItem>
             )}
@@ -132,6 +139,7 @@ export const AdminCommandInput = ({
   cancelLabel?: string;
 }) => {
   const { input } = command;
+  const [formElement, setFormElement] = useState<HTMLFormElement | null>(null);
   const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const form = useForm<{ value: string }>({
     defaultValues: { value: input?.value ?? "" },
@@ -141,7 +149,7 @@ export const AdminCommandInput = ({
   }
   let editor = <CommandTextField input={input} />;
   if (input.options) {
-    editor = <CommandSelectField input={input} />;
+    editor = <CommandSelectField input={input} container={formElement} />;
   }
   if (input.multiple) {
     editor = <AdminCommandMultiChoice input={input} />;
@@ -172,6 +180,7 @@ export const AdminCommandInput = ({
   return (
     <FormProvider {...form}>
       <form
+        ref={setFormElement}
         noValidate
         onSubmit={form.handleSubmit(({ value }) => apply(value))}
       >

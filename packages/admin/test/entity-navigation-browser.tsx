@@ -39,7 +39,25 @@ const FixtureLayout = () => {
               user: { email: "ada@example.org", name: "Ada" },
               ...options,
             }}
-            commandPalette={{ commands: [], ...options }}
+            commandPalette={{
+              commands: [
+                {
+                  execute: () => Promise.resolve(),
+                  id: "choose-status",
+                  input: {
+                    execute: () => Promise.resolve(),
+                    label: "Status",
+                    options: [
+                      { label: "Draft", value: "draft" },
+                      { label: "Published", value: "published" },
+                    ],
+                    value: "draft",
+                  },
+                  label: "Choose status",
+                },
+              ],
+              ...options,
+            }}
           />
         }
       >
