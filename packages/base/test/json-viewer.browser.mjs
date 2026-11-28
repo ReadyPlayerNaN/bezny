@@ -73,6 +73,65 @@ test.after(async () => {
   await server[Symbol.asyncDispose]();
 });
 
+for (const direction of ["ltr", "rtl"]) {
+  test(`long mode labels and deep tree scrolling (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      forcedColors: "active",
+      reducedMotion: "reduce",
+      viewport: { height: 900, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${origin}/test/json-viewer-browser.html?dir=${direction}&stress`
+    );
+    await page.locator("html").evaluate((element) => {
+      element.style.fontSize = "200%";
+    });
+    const viewer = page.getByRole("region", { name: "Task payload" });
+    const group = viewer.getByRole("radiogroup");
+    const treeMode = group.getByRole("radio", { name: /^DlouhýStrom/u });
+    const rawMode = group.getByRole("radio", { name: /^DlouhýRežimRaw/u });
+    await treeMode.focus();
+    await page.keyboard.press(direction === "rtl" ? "ArrowLeft" : "ArrowRight");
+    await expect(rawMode).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(rawMode).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press(direction === "rtl" ? "ArrowRight" : "ArrowLeft");
+    await expect(treeMode).toBeFocused();
+    await page.keyboard.press("Space");
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      320
+    );
+    const expand = viewer.getByRole("button", { name: "Expand all" });
+    await expand.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const tree = viewer.getByRole("region", { name: /^DlouhýStrom/u });
+    await expect(tree).toBeFocused();
+    await expect(tree).toHaveCSS("outline-style", "auto");
+    const leaf = tree.getByText('"Deepest leaf"', { exact: true });
+    const endVisible = () =>
+      leaf.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const clip = element.closest("section").getBoundingClientRect();
+        return text.left >= clip.left && text.right <= clip.right;
+      });
+    assert.equal(await endVisible(), false);
+    for (let step = 0; step < 30; step += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Real keyboard scrolling uses sequential keys.
+      await page.keyboard.press(
+        direction === "rtl" ? "ArrowLeft" : "ArrowRight"
+      );
+    }
+    await expect.poll(endVisible).toBe(true);
+    await expect(tree).toBeFocused();
+  });
+}
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const width of [390, 1280]) {

@@ -422,7 +422,7 @@ Scoped `--bezny-control-accordion-*` tokens map surface colour, border/radius, s
 />
 ```
 
-`JsonViewer` is read-only presentation of an unknown value. Tree mode starts with only the root expanded. Branches use Radix Collapsible (Enter/Space); Expand all and Collapse all operate on this viewer only. Tree/Raw is a Radix single toggle group with roving focus and a persistent selected value. Expansion survives mode changes. Raw output has a keyboard-scrollable surface; expansion controls are disabled in raw mode. Mode and expansion do not submit surrounding forms.
+`JsonViewer` is read-only presentation of an unknown value. Tree mode starts with only the root expanded. Branches use Radix Collapsible (Enter/Space); Expand all and Collapse all operate on this viewer only. Tree/Raw is a Radix single toggle group with roving focus and a persistent selected value. Expansion survives mode changes. Both the tree and raw output have named, keyboard-scrollable surfaces. Use the horizontal arrow keys while focused on either surface to read overflowing content. Expansion controls are disabled in raw mode. Mode and expansion do not submit surrounding forms.
 
 `labels` overrides `tree`, `raw`, `mode`, `expandAll`, `collapseAll` and `root`. `label` names the containing region; native section props, class and React 19 ref are forwarded. Pass `dir="rtl"` for matching Radix keyboard direction. No motion is introduced. Immutable `value` updates refresh output; matching expanded paths are retained, so key the viewer when a new document should reset it.
 

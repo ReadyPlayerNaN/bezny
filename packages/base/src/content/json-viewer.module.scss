@@ -20,6 +20,17 @@
   margin-block-end: appearance.token(gap);
 }
 
+.mode {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  > button {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 .tree,
 .raw {
   margin: 0;
@@ -53,6 +64,7 @@
 }
 
 .branch:focus-visible,
+.tree:focus-visible,
 .raw:focus-visible {
   outline: none;
   box-shadow: appearance.token(focus-ring);

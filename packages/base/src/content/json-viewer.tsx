@@ -162,6 +162,7 @@ export const JsonViewer = ({
       <div className={styles.toolbar}>
         <ToggleGroup
           type="single"
+          className={styles.mode}
           dir={dir === "ltr" || dir === "rtl" ? dir : undefined}
           value={mode}
           aria-label={labels.mode}
@@ -192,7 +193,12 @@ export const JsonViewer = ({
         </Button>
       </div>
       {mode === "tree" ? (
-        <div className={styles.tree}>
+        <section
+          className={styles.tree}
+          aria-label={labels.tree}
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Deep branches can overflow past the last focusable trigger.
+          tabIndex={0}
+        >
           <JsonNode
             value={value}
             path=""
@@ -203,7 +209,7 @@ export const JsonViewer = ({
             ancestors={[]}
             renderLeaf={renderLeaf}
           />
-        </div>
+        </section>
       ) : (
         <pre
           className={styles.raw}

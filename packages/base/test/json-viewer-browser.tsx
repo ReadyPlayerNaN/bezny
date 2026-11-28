@@ -10,15 +10,29 @@ const value = {
   status: "active",
 };
 
-const direction =
-  new URLSearchParams(location.search).get("dir") === "rtl" ? "rtl" : "ltr";
+const params = new URLSearchParams(location.search);
+const direction = params.get("dir") === "rtl" ? "rtl" : "ltr";
+const stress = params.has("stress");
+const createDeepValue = () => {
+  let child: unknown = "Deepest leaf";
+  for (let depth = 0; depth < 24; depth += 1) {
+    child = { [`Level ${depth}`]: child };
+  }
+  return child;
+};
+const deepValue = createDeepValue();
+const longLabels = {
+  raw: "DlouhýRežimRaw".repeat(25),
+  tree: "DlouhýStrom".repeat(25),
+};
 
 const App = () => {
   const [inspected, setInspected] = useState("");
   return (
     <main>
       <JsonViewer
-        value={value}
+        value={stress ? deepValue : value}
+        {...(stress && { labels: longLabels })}
         label="Task payload"
         dir={direction}
         renderLeaf={({ path, formattedValue }) =>
