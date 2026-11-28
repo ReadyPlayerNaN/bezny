@@ -23,7 +23,7 @@ html.both-gutters {
   position: fixed;
   inset-block-start: 40px;
   inset-inline-start: 30px;
-  inline-size: 260px;
+  inline-size: min(260px, calc(100% - 108px));
 }
 #fixed-header {
   position: fixed;
@@ -35,7 +35,8 @@ html.both-gutters {
   position: fixed;
   inset-block-end: 20px;
   inset-inline-end: 20px;
-  inline-size: 200px;
+  // Reserve a distinct wheel target without covering controls in short fixtures.
+  inline-size: clamp(44px, calc(100% - 330px), 200px);
   block-size: 150px;
   overflow: auto;
 }

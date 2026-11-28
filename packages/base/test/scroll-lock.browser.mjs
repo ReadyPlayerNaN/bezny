@@ -106,6 +106,40 @@ test("Escape immediately after nested dialog autofocus closes only the inner lay
   await expect(innerTrigger).toBeFocused();
 });
 
+for (const direction of ["ltr", "rtl"]) {
+  test(`short scroll-lock fixture exposes pointer and wheel targets (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      viewport: { height: 256, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html`);
+    await page.locator("html").evaluate((element, value) => {
+      element.dir = value;
+    }, direction);
+    const scrollProbe = page.getByRole("region", {
+      name: "Background scrolling",
+    });
+    await scrollProbe.hover();
+    await page.mouse.wheel(0, 60);
+    await expect
+      .poll(() => scrollProbe.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    await page
+      .getByRole("button", { name: "Modeless row" })
+      .click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    const popover = page.getByRole("button", { name: "Open popover" });
+    await popover.click();
+    await expect(
+      page.getByRole("button", { name: "Popover action" })
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(popover).toBeFocused();
+  });
+}
+
 test("polymorphic Button activates once on Space release", async (context) => {
   const page = await browser.newPage();
   context.after(() => page.close());
