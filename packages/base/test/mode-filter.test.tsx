@@ -79,9 +79,12 @@ describe("mode filter label associations", () => {
       const role = multiple ? "checkbox" : "radio";
       const selected = screen.getByRole(role, { name: "Complete collection" });
       expect(selected.getAttribute("aria-checked")).toBe("true");
+      const all = screen.getByRole(multiple ? "button" : "radio", {
+        name: "All",
+      });
       expect(
-        screen.getByRole(role, { name: "All" }).getAttribute("aria-checked")
-      ).toBe("false");
+        all.getAttribute(multiple ? "aria-disabled" : "aria-checked")
+      ).toBe(multiple ? null : "false");
       await user.click(
         screen.getByText("Other collection", { selector: "label" })
       );

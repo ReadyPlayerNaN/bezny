@@ -176,7 +176,10 @@ describe(Filters, () => {
     expect(
       screen.getByRole("button", { name: "Tags: 2 selected" })
     ).toBeTruthy();
-    await user.click(screen.getByRole("checkbox", { name: "All" }));
+    const reset = screen.getByRole("button", { name: "All" });
+    await user.click(reset);
+    expect(reset.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(reset);
     expect(
       screen
         .getByRole("checkbox", { name: "Alpha" })

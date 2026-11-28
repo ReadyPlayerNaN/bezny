@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 
+import { Button } from "../controls/button.js";
 import { FieldLabel } from "../fields/field-label.js";
 import { CheckboxInput } from "../inputs/checkbox-input.js";
 import { RadioGroupInput, RadioInput } from "../inputs/radio-input.js";
@@ -59,20 +60,26 @@ const ModeFilterEditor = <TValue extends string>({
   );
   const choices = (
     <>
-      {!multiple || allowAll ? (
+      {!multiple && (
         <div className={styles.option}>
-          {multiple ? (
-            <CheckboxInput
-              id={`${id}-all`}
-              checked={selectedValues.length === 0}
-              onCheckedChange={() => onChange(null)}
-            />
-          ) : (
-            <RadioInput id={`${id}-all`} value="" />
-          )}
+          <RadioInput id={`${id}-all`} value="" />
           <FieldLabel htmlFor={`${id}-all`}>{allLabel}</FieldLabel>
         </div>
-      ) : null}
+      )}
+      {multiple && allowAll && (
+        <Button
+          variant="secondary"
+          className={styles.allAction}
+          aria-disabled={selectedValues.length === 0 || undefined}
+          onClick={() => {
+            if (selectedValues.length > 0) {
+              onChange(null);
+            }
+          }}
+        >
+          {allLabel}
+        </Button>
+      )}
       {filteredOptions.map((option, index) => (
         <div className={styles.option} key={option.value}>
           {multiple ? (

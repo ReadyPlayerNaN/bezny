@@ -79,6 +79,10 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+.allAction[aria-disabled="true"] {
+  opacity: appearance.token("opacity-disabled");
+  cursor: not-allowed;
+}
 .options {
   margin: 0;
   padding: 0;
