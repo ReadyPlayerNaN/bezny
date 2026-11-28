@@ -184,14 +184,19 @@ test("a short Popover scrolls long content without clipping its arrow", async (c
   await expect(trigger).toBeFocused();
 });
 
-for (const direction of ["ltr", "rtl"]) {
-  test(`dropdown submenu stays readable beside a full-width menu (${direction})`, async (context) => {
+for (const [direction, boundary] of [
+  ["ltr", false],
+  ["rtl", false],
+  ["ltr", true],
+  ["rtl", true],
+]) {
+  test(`dropdown submenu stays readable (${direction}, ${boundary ? "custom boundary" : "viewport"})`, async (context) => {
     const page = await browser.newPage({
       viewport: { height: 500, width: 320 },
     });
     context.after(() => page.close());
     await page.goto(
-      `${origin}/test/scroll-lock-browser.html?longSubmenu&direction=${direction}`
+      `${origin}/test/scroll-lock-browser.html?longSubmenu&direction=${direction}${boundary ? "&menuBoundary" : ""}`
     );
     const trigger = page.getByRole("button", { name: "Open dropdown" });
     await trigger.press("Enter");
@@ -202,16 +207,38 @@ for (const direction of ["ltr", "rtl"]) {
       name: "Apply additional changes",
     });
     await expect(action).toBeFocused();
+    const geometry = await submenu.evaluate((element) => {
+      const { left, right, width } = element.getBoundingClientRect();
+      const region = document
+        .querySelector("#menu-boundary")
+        ?.getBoundingClientRect();
+      const start = region ? region.left + 4 : 0;
+      const end = region ? region.right - 4 : innerWidth;
+      return {
+        available: getComputedStyle(element).getPropertyValue(
+          "--submenu-available-width"
+        ),
+        clientWidth: element.clientWidth,
+        end,
+        left,
+        limit: getComputedStyle(element).getPropertyValue(
+          "--submenu-width-limit"
+        ),
+        portal: Boolean(element.closest("#menu-boundary")),
+        right,
+        scrollWidth: element.scrollWidth,
+        start,
+        width,
+      };
+    });
     assert.ok(
-      await submenu.evaluate((element) => {
-        const { left, right, width } = element.getBoundingClientRect();
-        return (
-          width >= 100 &&
-          left >= -1 &&
-          right <= innerWidth + 1 &&
-          element.scrollWidth === element.clientWidth
-        );
-      })
+      (!boundary || geometry.portal) &&
+        geometry.width >=
+          (boundary ? geometry.end - geometry.start - 1 : 100) &&
+        geometry.left >= geometry.start - 1 &&
+        geometry.right <= geometry.end + 1 &&
+        geometry.scrollWidth === geometry.clientWidth,
+      JSON.stringify(geometry)
     );
     await page.keyboard.press(direction === "ltr" ? "ArrowLeft" : "ArrowRight");
     await expect(subTrigger).toBeFocused();

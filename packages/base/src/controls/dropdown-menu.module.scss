@@ -26,10 +26,14 @@
   // Keep Radix's side placement when there is room. Otherwise overlap the
   // parent menu rather than squeezing the submenu into the remaining sliver.
   --submenu-available-width: var(--radix-dropdown-menu-content-available-width);
-  --submenu-readable-width: min(#{appearance.token("width")}, 100dvw);
+  --submenu-width-limit: var(--submenu-collision-width, 100dvw);
+  --submenu-readable-width: min(
+    #{appearance.token("width")},
+    var(--submenu-width-limit)
+  );
   min-width: var(--submenu-readable-width);
   max-width: min(
-    100dvw,
+    var(--submenu-width-limit),
     max(var(--submenu-readable-width), var(--submenu-available-width))
   );
   &[data-side="right"] {

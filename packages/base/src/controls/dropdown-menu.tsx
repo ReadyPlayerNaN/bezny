@@ -1,3 +1,4 @@
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import {
   Content,
   Portal,
@@ -15,6 +16,7 @@ import { useId } from "react";
 import type { ComponentPropsWithRef } from "react";
 
 import { Icon } from "../content/icon.js";
+import { useSubmenuCollisionWidth } from "./use-submenu-collision-width.js";
 
 import styles from "./dropdown-menu.module.scss";
 
@@ -59,20 +61,30 @@ export type DropdownMenuSubContentProps = ComponentPropsWithRef<
 export const DropdownMenuSubContent = ({
   container,
   className,
+  ref,
   ...props
-}: DropdownMenuSubContentProps) => (
-  <Portal
-    {...(container ? { container } : {})}
-    {...(props.forceMount ? { forceMount: true as const } : {})}
-  >
-    <SubContent
-      {...props}
-      className={[styles.content, styles.subContent, className]
-        .filter(Boolean)
-        .join(" ")}
-    />
-  </Portal>
-);
+}: DropdownMenuSubContentProps) => {
+  const collisionRef = useSubmenuCollisionWidth(
+    props.collisionBoundary,
+    props.collisionPadding,
+    props.avoidCollisions
+  );
+  const composedRef = useComposedRefs(ref, collisionRef);
+  return (
+    <Portal
+      {...(container ? { container } : {})}
+      {...(props.forceMount ? { forceMount: true as const } : {})}
+    >
+      <SubContent
+        {...props}
+        ref={composedRef}
+        className={[styles.content, styles.subContent, className]
+          .filter(Boolean)
+          .join(" ")}
+      />
+    </Portal>
+  );
+};
 export type DropdownMenuItemProps = ComponentPropsWithRef<typeof Item> & {
   tone?: "critical" | "secondary";
 };

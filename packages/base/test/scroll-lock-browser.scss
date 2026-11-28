@@ -1,6 +1,15 @@
 body {
   margin: 8px;
 }
+#menu-boundary {
+  position: fixed;
+  inset: 0 50px;
+  pointer-events: none;
+
+  [role="menu"] {
+    pointer-events: auto;
+  }
+}
 #document-space {
   block-size: 3000px;
 }

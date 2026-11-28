@@ -107,8 +107,20 @@ const DirectionFixture = () => {
 const Fixture = () => {
   const [selected, setSelected] = useState(false);
   const [actions, setActions] = useState(0);
+  const [collisionBoundary, setCollisionBoundary] =
+    useState<HTMLDivElement | null>(null);
+  const menuPlacement = collisionBoundary
+    ? { collisionBoundary, collisionPadding: 4, container: collisionBoundary }
+    : {};
   return (
     <>
+      {parameters.has("menuBoundary") && (
+        <div
+          ref={setCollisionBoundary}
+          id="menu-boundary"
+          className="bezny-dark"
+        />
+      )}
       <header id="fixed-header">Fixed header</header>
       <div id="width-probe">Document width</div>
       <section id="triggers" aria-label="Controls">
@@ -165,7 +177,7 @@ const Fixture = () => {
           dir={parameters.get("direction") === "rtl" ? "rtl" : "ltr"}
         >
           <DropdownMenuTrigger>Open dropdown</DropdownMenuTrigger>
-          <DropdownMenuContent>
+          <DropdownMenuContent {...menuPlacement}>
             <DropdownMenuItem>
               {stressLabel || "Dropdown action"}
             </DropdownMenuItem>
@@ -176,7 +188,7 @@ const Fixture = () => {
                 </DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>More actions</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
+                  <DropdownMenuSubContent {...menuPlacement}>
                     <DropdownMenuItem
                       onSelect={() => setActions((count) => count + 1)}
                     >
