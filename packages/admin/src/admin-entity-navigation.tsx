@@ -5,8 +5,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@bezny/base";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AdminEntityCategory } from "./admin-data-adapter.js";
@@ -48,15 +49,54 @@ const entityNavigationTree = (entities: readonly AdminEntity[]) => {
   return root;
 };
 
+const compactDrawerForLink = (event: MouseEvent<HTMLAnchorElement>) => {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey
+  ) {
+    return null;
+  }
+  const drawer = event.currentTarget.closest<HTMLElement>("nav[popover]");
+  const close = drawer?.querySelector<HTMLButtonElement>(
+    'button[popovertargetaction="hide"]'
+  );
+  // Shell shows this native close control only in the modal drawer layout.
+  return close?.getClientRects().length && drawer?.matches(":popover-open")
+    ? drawer
+    : null;
+};
+
+const focusDrawerDestination = (drawer: HTMLElement) => {
+  const active = drawer.ownerDocument.activeElement;
+  const shouldMoveFocus =
+    drawer.contains(active) || active === drawer.ownerDocument.body;
+  drawer.hidePopover();
+  if (!shouldMoveFocus) {
+    return;
+  }
+  const main = drawer.parentElement?.querySelector("main");
+  const destination = main?.querySelector("h1") ?? main;
+  if (destination && !destination.hasAttribute("tabindex")) {
+    destination.tabIndex = -1;
+  }
+  destination?.focus();
+};
+
 const EntityNavigationLevel = ({
   nodes,
   activeEntity,
   listPath,
+  onEntityClick,
   depth = 0,
 }: {
   nodes: NavigationLevel;
   activeEntity: AdminEntity | undefined;
   listPath: string;
+  onEntityClick: (event: MouseEvent<HTMLAnchorElement>, entity: string) => void;
   depth?: number;
 }) => {
   const { t } = useTranslation("beznyAdmin");
@@ -84,6 +124,7 @@ const EntityNavigationLevel = ({
                 to={listPath}
                 params={{ entity: node.entity.key }}
                 activeOptions={{ exact: true, includeSearch: false }}
+                onClick={(event) => onEntityClick(event, node.entity.key)}
                 data-current-collection={
                   node.entity.key === activeEntityKey ? "" : undefined
                 }
@@ -113,6 +154,7 @@ const EntityNavigationLevel = ({
                   nodes={node.children}
                   activeEntity={key === activeKey ? activeEntity : undefined}
                   listPath={listPath}
+                  onEntityClick={onEntityClick}
                   depth={depth + 1}
                 />
               </AccordionContent>
@@ -141,6 +183,36 @@ const EntityNavigationLevel = ({
 export const AdminEntityNavigation = () => {
   const registry = useAdminEntityRegistry();
   const bindings = useAdminRouteBindings();
+  const router = useRouter();
+  const onEntityClick = async (
+    event: MouseEvent<HTMLAnchorElement>,
+    entity: string
+  ) => {
+    const drawer = compactDrawerForLink(event);
+    if (!drawer) {
+      return;
+    }
+    event.preventDefault();
+    try {
+      await router.navigate({ params: { entity }, to: bindings.list.path });
+    } catch {
+      // Keep the drawer available if routing fails.
+      return;
+    }
+    const match = router.state.matches.at(-1);
+    const location = adminRouteLocation(bindings, match);
+    const close = drawer.querySelector('button[popovertargetaction="hide"]');
+    if (
+      location?.entity === entity &&
+      location.view === "list" &&
+      match?.status === "success" &&
+      drawer.isConnected &&
+      drawer.matches(":popover-open") &&
+      close?.getClientRects().length
+    ) {
+      focusDrawerDestination(drawer);
+    }
+  };
   const activeEntityKey = useRouterState({
     select: (state) =>
       adminRouteLocation(bindings, state.matches.at(-1))?.entity,
@@ -157,6 +229,7 @@ export const AdminEntityNavigation = () => {
           activeEntityKey ? registry.get(activeEntityKey) : undefined
         }
         listPath={bindings.list.path}
+        onEntityClick={onEntityClick}
       />
     </div>
   );
