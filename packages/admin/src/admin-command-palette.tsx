@@ -57,6 +57,9 @@ const CommandPalette = ({
   const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const remoteQuery = open ? query.trim().slice(0, 200) : "";
+  const [feedbackHost, setFeedbackHost] = useState<HTMLDivElement | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [failure, setFailure] = useState(false);
   const [editing, setEditing] = useState<AdminCommand | null>(null);
   const closeSearch = useEffectEvent(() => {
@@ -189,6 +192,7 @@ const CommandPalette = ({
             <div className={styles.paletteSearch}>
               <Search aria-hidden="true" className={styles.paletteIcon} />
               <CommandMenu.Input
+                ref={searchInput}
                 autoFocus
                 className={styles.paletteInput}
                 aria-label={t("searchCommands")}
@@ -243,19 +247,24 @@ const CommandPalette = ({
                   )}
                 </CommandMenu.Item>
               ))}
-              {searchContext?.sources.map((source) => (
-                <AdminSearchGroup
-                  key={source.id}
-                  source={source}
-                  context={searchContext}
-                  query={open ? query : ""}
-                  select={(command) => {
-                    pendingCommand.current = command;
-                    setOpen(false);
-                  }}
-                />
-              ))}
+              {feedbackHost &&
+                remoteQuery &&
+                searchContext?.sources.map((source) => (
+                  <AdminSearchGroup
+                    key={JSON.stringify([source.id, remoteQuery])}
+                    source={source}
+                    context={searchContext}
+                    query={remoteQuery}
+                    feedbackHost={feedbackHost}
+                    focusSearch={() => searchInput.current?.focus()}
+                    select={(command) => {
+                      pendingCommand.current = command;
+                      setOpen(false);
+                    }}
+                  />
+                ))}
             </CommandMenu.List>
+            <div className={styles.remoteFeedback} ref={setFeedbackHost} />
           </CommandMenu>
         )}
       </DialogContent>

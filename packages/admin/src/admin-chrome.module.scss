@@ -195,6 +195,42 @@
   padding: appearance.token("padding-small");
   scroll-padding-block: appearance.token("padding-small");
 }
+.remoteFeedback {
+  box-sizing: border-box;
+  display: grid;
+  gap: appearance.token("gap");
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: 30dvh;
+  overflow: auto;
+  padding: appearance.token("padding-small") appearance.token("padding");
+  scroll-padding-block: appearance.token("padding-small");
+  border-block-start: appearance.token("border-width") solid
+    appearance.token("border");
+  &:empty {
+    display: none;
+  }
+}
+.remoteSource {
+  display: grid;
+  gap: appearance.token("gap");
+  justify-items: start;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  > :is(h3, p) {
+    margin: 0;
+  }
+}
+.remoteSource > h3,
+.remoteGroup > [cmdk-group-heading] {
+  color: appearance.token("muted");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+  overflow-wrap: anywhere;
+}
+.remoteGroup > [cmdk-group-heading] {
+  padding: appearance.token("padding-small") appearance.token("padding");
+}
 .paletteItem {
   display: flex;
   align-items: center;

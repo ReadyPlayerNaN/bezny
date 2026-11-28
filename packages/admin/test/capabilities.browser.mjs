@@ -15,6 +15,64 @@ const fixture = await startComponentBrowser("capabilities-browser", {
 test.after(fixture.close);
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
+    test(`remote retry keeps keyboard workflow ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        reducedMotion: "reduce",
+        viewport: { height: 320, width: 390 },
+      });
+      context.after(() => page.close());
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents?theme=${theme}&language=${direction === "rtl" ? "ar" : "en"}`
+      );
+      await expect(page.getByText("Alpha", { exact: true })).toBeVisible();
+      const labels = await page.evaluate(() => window.capabilities.labels);
+      const trigger = page.getByRole("button", {
+        exact: true,
+        name: labels.palette,
+      });
+      await trigger.press("Enter");
+      const dialog = page.getByRole("dialog", {
+        exact: true,
+        name: labels.palette,
+      });
+      const input = dialog.getByRole("combobox", { name: labels.search });
+      await input.fill("retry probe");
+      const retry = dialog.getByRole("button", { name: labels.remoteRetry });
+      await expect(retry).toBeVisible();
+      await expect(dialog.getByRole("listbox").getByRole("alert")).toHaveCount(
+        0
+      );
+      await expect(input).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(retry).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(input).toBeFocused();
+      await expect(retry).toBeVisible();
+      await expect(input).toBeFocused();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
+      await expect(retry).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(input).toBeFocused();
+      await expect(
+        dialog.getByRole("option", { name: "Remote profile" })
+      ).toBeVisible();
+      await expect(input).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(trigger).toBeFocused();
+      assert.deepEqual(
+        await page.evaluate(() => ({
+          attempts: window.capabilities.remoteAttempts,
+          writes: window.capabilities.writes,
+        })),
+        {
+          attempts: ["retry probe", "retry probe", "retry probe"],
+          writes: ["remote"],
+        }
+      );
+    });
     test(`capability batch ${theme} ${direction}`, async (context) => {
       const page = await fixture.browser.newPage({
         reducedMotion: "reduce",

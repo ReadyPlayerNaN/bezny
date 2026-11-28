@@ -132,20 +132,57 @@ describe("connected remote command search", () => {
     expect(screen.queryByText("Stale result")).toBeNull();
   });
 
+  it("does not revive completed results when returning to a previous query", async () => {
+    const replacement = Promise.withResolvers<readonly AdminSearchResult[]>();
+    search.mockResolvedValueOnce([{ ...result(), label: "Old alpha" }]);
+    search.mockReturnValueOnce(replacement.promise);
+    await setup();
+    query("alpha");
+    await screen.findByRole("option", { name: "Old alpha" });
+    query("beta");
+    query("alpha");
+    expect(screen.queryByRole("option", { name: "Old alpha" })).toBeNull();
+    await userEvent.keyboard("{Enter}");
+    expect(selected).not.toHaveBeenCalled();
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      replacement.resolve([{ ...result(), label: "Fresh alpha" }]);
+      await replacement.promise;
+    });
+    await screen.findByRole("option", { name: "Fresh alpha" });
+  });
+
   it("retries only the failed source without exposing raw errors", async () => {
     search.mockRejectedValueOnce(new Error("private transport failure"));
-    const other = vi.fn<AdminSearchSource["search"]>().mockResolvedValue([]);
+    const other = vi
+      .fn<AdminSearchSource["search"]>()
+      .mockResolvedValue([{ ...result("other"), label: "Other result" }]);
     await setup([
       { id: "directory", label: "Directory", search },
       { id: "archive", label: "Archive", search: other },
     ]);
     query("entry");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Retry Directory" })
-    );
+    const retry = await screen.findByRole("button", {
+      name: "Retry Directory",
+    });
+    const list = screen.getByRole("listbox");
+    expect(
+      [retry, screen.getByRole("alert")].some((node) => list.contains(node))
+    ).toBeFalsy();
+    await screen.findByRole("option", { name: "Other result" });
+    const user = userEvent.setup();
+    await user.tab();
+    await user.tab();
+    await user.keyboard("{Enter}");
+    const input = screen.getByRole("combobox", { name: "Search commands" });
+    expect(document.activeElement).toBe(input);
     await screen.findByRole("option", { name: "Unloaded record" });
-    expect(search).toHaveBeenCalledTimes(2);
-    expect(other).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(input);
+    expect([
+      search.mock.calls.length,
+      other.mock.calls.length,
+      selected.mock.calls.length,
+    ]).toStrictEqual([2, 1, 0]);
     expect(screen.queryByText("private transport failure")).toBeNull();
   });
 

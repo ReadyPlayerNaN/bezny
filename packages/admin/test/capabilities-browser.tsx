@@ -91,6 +91,7 @@ const Root = () => (
     <Outlet />
   </AdminLayout>
 );
+const remoteAttempts: string[] = [];
 const application = createAdminApplication({
   Root,
   entities: [entity],
@@ -101,6 +102,13 @@ const application = createAdminApplication({
       label: "Directory",
       search: ({ query, signal }) => {
         signal.throwIfAborted();
+        remoteAttempts.push(query);
+        if (
+          query === "retry probe" &&
+          remoteAttempts.filter((entry) => entry === query).length < 3
+        ) {
+          return Promise.reject(new Error("private remote failure"));
+        }
         return Promise.resolve(
           query
             ? [
@@ -136,6 +144,9 @@ Object.assign(window, {
       create: translations.t("beznyAdmin:create", { entity: "document" }),
       done: translations.t("beznyAdmin:chrome.done"),
       palette: translations.t("beznyAdmin:chrome.palette"),
+      remoteRetry: translations.t("beznyAdmin:chrome.searchRetry", {
+        source: "Directory",
+      }),
       retry: translations.t("beznyAdmin:retry"),
       save: translations.t("beznyAdmin:defaults.save"),
       search: translations.t("beznyAdmin:chrome.searchCommands"),
@@ -143,6 +154,7 @@ Object.assign(window, {
     recover: () => {
       failure = false;
     },
+    remoteAttempts,
     writes,
   },
 });
