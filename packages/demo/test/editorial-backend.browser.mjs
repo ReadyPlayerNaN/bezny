@@ -95,6 +95,16 @@ const openPage = async (devtools) => {
   return { evaluate, send, targetId, waitFor };
 };
 
+const pressKey = async (page, key, windowsVirtualKeyCode) => {
+  const params = { code: key, key, windowsVirtualKeyCode };
+  await page.send("Input.dispatchKeyEvent", {
+    ...params,
+    ...(key === "Enter" ? { text: "\r", unmodifiedText: "\r" } : {}),
+    type: "keyDown",
+  });
+  await page.send("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
+};
+
 const login = async (page) => {
   await page.waitFor(
     "[...document.querySelectorAll('button')].some(button => button.textContent === 'Continue with Google')"
@@ -221,9 +231,44 @@ test(
 
     const third = await openPage(devtools);
     await third.send("Page.navigate", { url: `${origin}/articles/1` });
-    await login(third);
+    await third.send("Emulation.setDeviceMetricsOverride", {
+      deviceScaleFactor: 1,
+      height: 420,
+      mobile: false,
+      width: 320,
+    });
+    await third.waitFor("document.querySelector('form') !== null");
+    await third.evaluate(`(() => {
+      document.documentElement.style.fontSize = '200%';
+      [...document.querySelectorAll('button')].find(button => button.textContent === 'Continue with Google').focus();
+    })()`);
+    await pressKey(third, "Enter", 13);
+    await third.waitFor(
+      "document.activeElement.matches('main, main h1') && document.activeElement.getBoundingClientRect().top >= -1 && document.activeElement.getBoundingClientRect().top < innerHeight && document.querySelector('[aria-label=\"Account menu\"]') !== null"
+    );
     await third.waitFor(
       "document.querySelector('h1')?.textContent === 'Shared worker edit'"
+    );
+
+    await third.evaluate(
+      `document.querySelector('[aria-label="Account menu"]').focus()`
+    );
+    await pressKey(third, "Enter", 13);
+    await third.waitFor("document.querySelector('[role=menu]') !== null");
+    await pressKey(third, "End", 35);
+    await third.waitFor(
+      "document.activeElement.textContent.trim() === 'Log out'"
+    );
+    await pressKey(third, "Enter", 13);
+    await third.waitFor("document.querySelector('form') !== null");
+    const logoutFocus = await third.evaluate(`(() => {
+      const heading = document.querySelector('main h1');
+      const { top } = heading.getBoundingClientRect();
+      return { active: document.activeElement.tagName, inView: top >= -1 && top < innerHeight, top };
+    })()`);
+    assert.ok(
+      logoutFocus.active === "H1" && logoutFocus.inView,
+      JSON.stringify(logoutFocus)
     );
 
     const unsupported = await openPage(devtools);

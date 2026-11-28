@@ -20,7 +20,8 @@ import { IconButton } from "@bezny/base";
 import { Outlet } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import { Keyboard } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EditorialAccountMenu } from "./editorial-account-menu.js";
@@ -57,7 +58,11 @@ export const editorialComponents = {
   PageHeader: EditorialPageHeader,
 } satisfies AdminBuildingBlockOverrides;
 
-const EditorialWorkspace = () => {
+const EditorialWorkspace = ({
+  screenRef,
+}: {
+  screenRef: Ref<HTMLDivElement>;
+}) => {
   const { t, i18n } = useTranslation("editorial");
   const [navigationEnabled, setNavigationEnabled] = useState(true);
   const context = useAdminEntityContext();
@@ -94,6 +99,7 @@ const EditorialWorkspace = () => {
     <>
       <AdminKeyboardNavigation enabled={navigationEnabled} />
       <AdminLayout
+        ref={screenRef}
         header={
           <AdminHeader
             title={t("shell")}
@@ -144,6 +150,32 @@ export const EditorialShell = () => {
   }, [i18n, language]);
   const user = useAtomValue(editorialUserAtom);
   const sessionStatus = useAtomValue(editorialSessionStatusAtom);
+  const screen = useRef<HTMLDivElement>(null);
+  const previousAuthenticated = useRef<boolean | null>(null);
+  const authenticated = Boolean(user);
+  useLayoutEffect(() => {
+    if (sessionStatus !== "ready") {
+      return;
+    }
+    const previous = previousAuthenticated.current;
+    previousAuthenticated.current = authenticated;
+    const main = screen.current?.querySelector("main");
+    const owner = main?.ownerDocument;
+    if (
+      previous === null ||
+      previous === authenticated ||
+      !main ||
+      owner?.activeElement !== owner?.body
+    ) {
+      return;
+    }
+    const destination = main.querySelector("h1") ?? main;
+    if (!destination.hasAttribute("tabindex")) {
+      destination.tabIndex = -1;
+    }
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView?.({ block: "start" });
+  }, [authenticated, sessionStatus]);
   if (sessionStatus !== "ready") {
     return (
       <main lang={language} dir={i18n.dir(language)}>
@@ -152,9 +184,9 @@ export const EditorialShell = () => {
     );
   }
   return user ? (
-    <EditorialWorkspace />
+    <EditorialWorkspace screenRef={screen} />
   ) : (
-    <div lang={language} dir={i18n.dir(language)}>
+    <div ref={screen} lang={language} dir={i18n.dir(language)}>
       <EditorialLogin />
     </div>
   );
