@@ -15,7 +15,7 @@ import type { AdminCommand } from "./admin-entity-model.js";
 
 import styles from "./admin-selection.module.scss";
 
-/** Floating presentation of the shared row/palette selection command catalog. */
+/** In-flow presentation of the shared row/palette selection command catalog. */
 export const AdminSelectionBar = () => {
   const { entity, selectedIds } = useAdminEntityContext();
   const { selectionCommands } = useAdminEntityCommands();

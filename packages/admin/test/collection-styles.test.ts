@@ -78,7 +78,7 @@ describe("admin collection styling", () => {
     );
   });
 
-  it("restores a compact fixed bottom-center selection bar with complete control references", async () => {
+  it("keeps the centered selection bar in flow with complete control references", async () => {
     const { css } = compile(path.resolve("src/admin-selection.module.scss"));
     const base = await readFile(
       path.resolve("../base/dist/style.css"),
@@ -94,10 +94,10 @@ describe("admin collection styling", () => {
         declarations.has(match.groups?.token)
       )
     ).toBeTruthy();
-    expect(css).toMatch(/position: fixed;/u);
-    expect(css).toMatch(/left: 50%;/u);
-    expect(css).toMatch(/transform: translateX\(-50%\);/u);
-    expect(css).not.toMatch(/width: 100%;/u);
+    expect(css).not.toMatch(/position: (?:fixed|sticky);/u);
+    expect(css).toMatch(/inline-size: fit-content;/u);
+    expect(css).toMatch(/max-inline-size: 100%;/u);
+    expect(css).toMatch(/margin-inline: auto;/u);
   });
 
   it("keeps accessor imports pure and rejects unknown control keys", () => {

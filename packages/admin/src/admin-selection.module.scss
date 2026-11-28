@@ -2,21 +2,16 @@
 
 .selectionBar {
   @include appearance.declarations;
-  margin: 0;
   box-sizing: border-box;
+  inline-size: fit-content;
   min-inline-size: 0;
-  position: fixed;
-  inset-block-end: calc(
-    #{appearance.token("bottom-offset")} + #{appearance.token("padding")}
-  );
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: appearance.token("z-index");
+  max-inline-size: 100%;
+  margin-block: appearance.token("padding");
+  margin-inline: auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: appearance.token("gap");
-  max-inline-size: calc(100% - 2 * #{appearance.token("padding")});
   padding: appearance.token("gap");
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");

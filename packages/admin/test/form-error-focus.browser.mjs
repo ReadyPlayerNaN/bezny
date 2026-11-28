@@ -187,23 +187,57 @@ test("a rejected keyboard deletion restores focus for one retry", async (context
   await expect(dialog.getByRole("alert")).toBeVisible();
 });
 
-test("selection actions fit at 320px with a long count label", async (context) => {
+const assertUnobscured = async (target) => {
+  await expect(target).toBeFocused();
+  assert.equal(
+    await target.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return element.contains(
+        document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2
+        )
+      );
+    }),
+    true
+  );
+};
+
+test("a tall selection bar does not cover keyboard targets at 320px", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 700, width: 320 },
   });
   context.after(() => page.close());
   await page.goto(`${new URL(fixture.url).origin}/documents?deleteRetry`);
-  await page.getByRole("checkbox", { name: "Select Document" }).click();
+  await page
+    .getByRole("checkbox", { exact: true, name: "Select Document" })
+    .click();
+  await page.locator("html").evaluate((element) => {
+    element.style.fontSize = "200%";
+  });
   const bar = page.getByRole("group", {
     exact: true,
     name: "Selected records",
   });
   await bar.locator("[aria-live]").evaluate((element) => {
     element.textContent = "LocalizedSelectionCount".repeat(15);
+    const alert = document.createElement("span");
+    alert.setAttribute("role", "alert");
+    alert.textContent = "LocalizedSelectionFailure".repeat(15);
+    element.parentElement?.append(alert);
   });
   const actions = bar.getByRole("button", { name: "Selection actions" });
+  const clear = bar.getByRole("button", { name: "Clear selection" });
   await actions.focus();
-  await expect(actions).toBeFocused();
+  await assertUnobscured(actions);
+  await page.keyboard.press("Tab");
+  await assertUnobscured(clear);
+  await page.keyboard.press("Tab");
+  await assertUnobscured(page.getByRole("group", { name: "Item 1" }));
+  await page.keyboard.press("Tab");
+  await assertUnobscured(
+    page.getByRole("checkbox", { exact: true, name: "Deselect Document" })
+  );
   assert.equal(
     await bar.evaluate((element) => {
       const rect = element.getBoundingClientRect();
