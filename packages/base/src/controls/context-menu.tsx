@@ -18,6 +18,7 @@ import { createContext, useContext, useId, useState } from "react";
 import type { ComponentPropsWithRef } from "react";
 
 import { Icon } from "../content/icon.js";
+import { useInheritedDirection } from "../layout/use-inherited-direction.js";
 
 import styles from "./context-menu.module.scss";
 
@@ -34,14 +35,19 @@ type ContextMenuPortalTarget = ComponentPropsWithRef<
 >["container"];
 const ContextMenuPortalScope = createContext<ContextMenuPortalTarget>(null);
 
-export const ContextMenu = (props: ComponentPropsWithRef<typeof Root>) => {
+export const ContextMenu = ({
+  dir,
+  ...props
+}: ComponentPropsWithRef<typeof Root>) => {
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
+  const { direction, directionRef } = useInheritedDirection(dir);
+  const triggerRef = useComposedRefs(setTrigger, directionRef);
   const scope =
     trigger?.closest<HTMLElement>(".bezny-light, .bezny-dark") ?? null;
   return (
-    <ContextMenuTriggerRef value={setTrigger}>
+    <ContextMenuTriggerRef value={triggerRef}>
       <ContextMenuPortalScope value={scope}>
-        <Root {...props} />
+        <Root {...props} dir={direction} />
       </ContextMenuPortalScope>
     </ContextMenuTriggerRef>
   );

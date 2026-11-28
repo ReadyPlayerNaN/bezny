@@ -82,25 +82,36 @@ test.after(async () => {
   await browser.close();
   await server[Symbol.asyncDispose]();
 });
-for (const [portal, scope, theme] of [
-  ["default", "#context-scope", "dark"],
-  ["explicit", "#context-explicit", "light"],
-  ["body", "body", "light"],
+for (const [portal, scope, theme, direction, search] of [
+  ["default", "#context-scope", "dark", "ltr", ""],
+  ["explicit", "#context-explicit", "light", "ltr", ""],
+  ["body", "body", "light", "ltr", ""],
+  ["default", "#context-scope", "dark", "rtl", "&contextRtl"],
+  ["body", "body", "light", "rtl", "&contextRtl"],
+  [
+    "explicit",
+    "#context-explicit",
+    "light",
+    "ltr",
+    "&contextRtl&contextLtrOverride",
+  ],
 ]) {
-  test(`context menu and submenu respect the ${portal} portal`, async (context) => {
+  test(`context menu and submenu respect the ${portal} portal (${direction}${search})`, async (context) => {
     const page = await browser.newPage({
       colorScheme: "light",
       viewport: { height: 240, width: 320 },
     });
     context.after(() => page.close());
     await page.goto(
-      `${origin}/test/scroll-lock-browser.html?contextTheme=${portal}`
+      `${origin}/test/scroll-lock-browser.html?contextTheme=${portal}${search}`
     );
     const trigger = page.getByRole("button", { name: "Themed row" });
     await trigger.press("Shift+F10");
     const more = page.getByRole("menuitem", { name: "More" });
     await expect(more).toBeFocused();
-    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press(direction === "rtl" ? "ArrowRight" : "ArrowLeft");
+    await expect(page.getByRole("menu")).toHaveCount(1);
+    await page.keyboard.press(direction === "rtl" ? "ArrowLeft" : "ArrowRight");
     await expect(
       page.getByRole("menuitem", { name: "Nested action" })
     ).toBeFocused();
@@ -110,6 +121,7 @@ for (const [portal, scope, theme] of [
     await Promise.all(
       openMenus.map(async (menu) => {
         await expect(menu).toHaveCSS("color-scheme", theme);
+        await expect(menu).toHaveCSS("direction", direction);
         assert.equal(
           await menu.evaluate(
             (node, selector) =>

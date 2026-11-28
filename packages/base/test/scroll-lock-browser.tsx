@@ -81,8 +81,14 @@ const ThemedContextMenuFixture = () => {
         id="context-explicit"
         ref={setExplicitHost}
       />
-      <section className="bezny-dark" id="context-scope">
-        <ContextMenu>
+      <section
+        className="bezny-dark"
+        id="context-scope"
+        dir={parameters.has("contextRtl") ? "rtl" : "ltr"}
+      >
+        <ContextMenu
+          {...(parameters.has("contextLtrOverride") ? { dir: "ltr" } : {})}
+        >
           <ContextMenuTrigger asChild>
             <button type="button">Themed row</button>
           </ContextMenuTrigger>
