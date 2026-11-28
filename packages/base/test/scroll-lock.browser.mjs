@@ -239,6 +239,28 @@ for (const forcedColors of ["none", "active"]) {
   });
 }
 
+for (const width of [320, 640]) {
+  test(`Shell drawer gives keyboard focus a visible target at ${width}px`, async (context) => {
+    const page = await browser.newPage({
+      reducedMotion: "reduce",
+      viewport: { height: 220, width },
+    });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html?shellDrawerFocus`);
+    const trigger = page.getByRole("button", { name: "Open navigation" });
+    await trigger.press("Enter");
+    const nav = page.getByRole("navigation");
+    const close = (width === 320 ? nav : page).getByRole("button", {
+      name: "Close navigation",
+    });
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(nav.getByRole("link", { name: "Destination" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());

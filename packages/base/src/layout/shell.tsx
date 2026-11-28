@@ -35,6 +35,12 @@ const observeHeaderBlockSize = (header: HTMLElement | null) => {
   };
 };
 
+// React's client autoFocus focuses at mount. The native attribute lets the
+// browser focus Close when the popover opens, if the mobile control is visible.
+const markDrawerInitialFocus = (button: HTMLButtonElement | null) => {
+  button?.setAttribute("autofocus", "");
+};
+
 /** One navigation tree: native HTML owns toggling; SCSS owns every viewport. */
 export const Shell = ({
   header,
@@ -90,6 +96,7 @@ export const Shell = ({
             <button
               type="button"
               className={styles.closeButton}
+              ref={markDrawerInitialFocus}
               popoverTarget={navigationId}
               popoverTargetAction="hide"
               aria-label={closeNavigationLabel}

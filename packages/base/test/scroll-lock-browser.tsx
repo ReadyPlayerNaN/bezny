@@ -45,6 +45,7 @@ import {
   SelectTrigger,
   SelectValue,
   SelectableRow,
+  Shell,
 } from "@bezny/base";
 import { Pin } from "lucide-react";
 import { useState } from "react";
@@ -360,7 +361,13 @@ const IconPressedFixture = () => {
     />
   );
 };
+const ShellFocusFixture = () => (
+  <Shell navigation={<a href="#destination">Destination</a>}>
+    <button type="button">Main action</button>
+  </Shell>
+);
 const fixtures = [
+  ["shellDrawerFocus", ShellFocusFixture],
   ["iconPressed", IconPressedFixture],
   ["groupSeparators", SeparatorFixture],
   ["contextTheme", ThemedContextMenuFixture],
