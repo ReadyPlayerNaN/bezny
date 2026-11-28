@@ -226,9 +226,11 @@ describe("registration-driven editorial admin", () => {
     expect(
       nav.getByRole("button", { name: "Site" }).getAttribute("aria-expanded")
     ).toBe("true");
-    expect(
-      nav.getByRole("link", { name: "Pages" }).getAttribute("aria-current")
-    ).toBe("page");
+    const pages = nav.getByRole("link", { name: "Pages" });
+    expect({
+      collection: Object.hasOwn(pages.dataset, "currentCollection"),
+      page: pages.getAttribute("aria-current"),
+    }).toStrictEqual({ collection: true, page: null });
     await user.click(content);
     expect(content.getAttribute("aria-expanded")).toBe("false");
     expect(nav.queryByRole("link", { name: "Pages" })).toBeNull();
