@@ -184,8 +184,36 @@ test(
       clearTimeout(startupTimeout);
     }
     const first = await openPage(devtools);
+    const restoreDelay = await first.send(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source: `(() => {
+        const postMessage = MessagePort.prototype.postMessage;
+        MessagePort.prototype.postMessage = function (request, ...args) {
+          if (request?.type === 'request' && request.operation === 'restore' && !window.releaseEditorialRestore) {
+            window.releaseEditorialRestore = () => postMessage.call(this, request, ...args);
+            return;
+          }
+          return postMessage.call(this, request, ...args);
+        };
+      })()`,
+      }
+    );
     await first.send("Page.navigate", { url: `${origin}/articles` });
+    await first.waitFor(
+      `typeof window.releaseEditorialRestore === 'function' && document.querySelector('main output')?.textContent === 'Restoring session…' && document.querySelector('main output').getClientRects().length > 0 && !document.querySelector('form')`
+    );
+    await first.send("Page.removeScriptToEvaluateOnNewDocument", {
+      identifier: restoreDelay.identifier,
+    });
+    await first.evaluate("window.releaseEditorialRestore()");
     await login(first);
+    assert.equal(
+      await first.evaluate(
+        "document.body.textContent.includes('Restoring session…')"
+      ),
+      false
+    );
     const second = await openPage(devtools);
     await second.send("Page.navigate", { url: `${origin}/articles/1` });
     await login(second);

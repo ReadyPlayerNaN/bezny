@@ -25,6 +25,13 @@ const start = async () => {
   }
   try {
     application = createDemoApplication();
+    const { i18n } = application;
+    const language = i18n.resolvedLanguage ?? i18n.language;
+    renderer.render(
+      <main lang={language} dir={i18n.dir(language)}>
+        <output>{i18n.t("authentication:sessionLoading")}</output>
+      </main>
+    );
     await application.authenticationReady;
     if (!disposed) {
       renderer.render(
