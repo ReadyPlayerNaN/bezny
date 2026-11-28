@@ -17,8 +17,9 @@
     max-inline-size: 100%;
   }
   dt {
-    flex: none;
+    min-inline-size: 0;
     color: appearance.token("muted");
+    overflow-wrap: anywhere;
   }
   dd {
     min-inline-size: 0;
@@ -42,6 +43,8 @@
     gap: appearance.token("compact");
   }
   legend {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding: 0;
     margin-block-end: appearance.token("gap");
   }
@@ -75,8 +78,15 @@
   align-items: center;
   gap: appearance.token("gap");
 }
-.pageNavigation {
+.pageNavigation,
+.pageSize {
+  min-inline-size: 0;
+  max-inline-size: 100%;
   flex-wrap: wrap;
+}
+.pageSize label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .pageLink {
   display: inline-flex;

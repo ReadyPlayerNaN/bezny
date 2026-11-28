@@ -32,6 +32,17 @@ describe("admin collection styling", () => {
     expect(css).toMatch(/\.filters,[\s\S]*?flex-wrap: wrap;/u);
   });
 
+  it("allows narrow collection labels to wrap alongside controls and values", () => {
+    const { css } = compile(path.resolve("src/admin-collection.module.scss"));
+    expect(css).toMatch(
+      /\.recordSummary dt \{[^}]*min-inline-size: 0;[^}]*overflow-wrap: anywhere;/u
+    );
+    expect(css).toMatch(
+      /\.pageSize \{[^}]*max-inline-size: 100%;[^}]*flex-wrap: wrap;/u
+    );
+    expect(css).toMatch(/\.pageSize label \{[^}]*overflow-wrap: anywhere;/u);
+  });
+
   it("distinguishes the current page without relying on hover color", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(
