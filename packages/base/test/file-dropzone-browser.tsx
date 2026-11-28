@@ -10,7 +10,10 @@ const App = () => {
   const [disabled, setDisabled] = useState(false);
   return (
     <main>
+      <p id="instructions">Upload a signed PDF</p>
       <FileDropzone
+        aria-describedby="instructions"
+        aria-invalid={new URLSearchParams(location.search).has("invalid")}
         value={value}
         disabled={disabled}
         accept="application/pdf"

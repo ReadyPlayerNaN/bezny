@@ -36,6 +36,14 @@
     border-color: appearance.token(accent);
     background: appearance.token(hover);
   }
+  @media (forced-colors: active) {
+    &[data-dragging] {
+      border-style: solid;
+    }
+    &:has(input[aria-invalid="true"]) {
+      border-style: dotted;
+    }
+  }
 }
 .input {
   position: absolute;

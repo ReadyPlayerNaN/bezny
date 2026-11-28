@@ -9,6 +9,26 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 
 const fixture = await startComponentBrowser("file-dropzone-browser");
 test.after(fixture.close);
+test("forced colors distinguish idle, dragging and invalid borders", async (context) => {
+  const page = await fixture.browser.newPage({ forcedColors: "active" });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const input = page.getByLabel("Choose a file");
+  const target = input.locator("..");
+  await expect(target).toHaveCSS("border-top-style", "dashed");
+  const data = await page.evaluateHandle(() => new DataTransfer());
+  await input.dispatchEvent("dragover", { dataTransfer: data });
+  await expect(target).toHaveCSS("border-top-style", "solid");
+  await input.dispatchEvent("drop", { dataTransfer: data });
+  await expect(target).toHaveCSS("border-top-style", "dashed");
+  await data.dispose();
+  await page.goto(`${fixture.url}?invalid`);
+  await expect(target).toHaveCSS("border-top-style", "dotted");
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+  await expect(target).toHaveCSS("outline-style", "auto");
+});
+
 const invoice = {
   buffer: Buffer.from("PDF"),
   mimeType: "application/pdf",
@@ -41,6 +61,9 @@ for (const theme of ["light", "dark"]) {
       await expect(
         page.getByText("invoice.pdf", { exact: true })
       ).toBeVisible();
+      await expect(input).toHaveAccessibleDescription(
+        "Upload a signed PDF invoice.pdf 3 bytes"
+      );
       await expect(page.getByLabel("Changes")).toHaveText("1");
       const again = page.waitForEvent("filechooser");
       await input.click();

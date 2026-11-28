@@ -111,10 +111,12 @@ export const FileDropzone = ({
       </div>
       {value ? (
         <div className={styles.selection}>
-          <output id={summaryId} className={styles.summary}>
+          {/* Native output is omitted when resolving this input's description. */}
+          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
+          <div id={summaryId} className={styles.summary} role="status">
             <span>{value.name}</span>
             <span>{formatSize(value.size)}</span>
-          </output>
+          </div>
           <Button
             variant="secondary"
             size="small"
