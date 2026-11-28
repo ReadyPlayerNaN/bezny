@@ -18,6 +18,7 @@ import {
 } from "./admin-entity-context.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionScope } from "./admin-entity-model.js";
+import { AdminProgressStatus } from "./admin-progress-status.js";
 
 import styles from "./admin-chrome.module.scss";
 
@@ -190,7 +191,9 @@ export const AdminDeleteDialog = () => {
           {t("defaults.deleteTitle", { defaultValue: "Delete records?" })}
         </AlertDialogTitle>
         <DeleteDescription request={request} />
-        <output>{busy ? t("defaults.deleting") : ""}</output>
+        <AdminProgressStatus>
+          {busy ? t("defaults.deleting") : ""}
+        </AdminProgressStatus>
         {request && failureRequest === request && (
           <p role="alert">
             {t("defaults.deleteError", {
@@ -207,7 +210,7 @@ export const AdminDeleteDialog = () => {
           <AlertDialogAction asChild>
             <Button
               ref={confirmButton}
-              disabled={busy}
+              loading={busy}
               variant="critical"
               onClick={async (event) => {
                 event.preventDefault();

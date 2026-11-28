@@ -25,6 +25,7 @@ import {
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionResult } from "./admin-entity-model.js";
 import { useAdminFormErrors } from "./admin-form-errors.js";
+import { AdminProgressStatus } from "./admin-progress-status.js";
 import { AdminRegisteredField } from "./admin-registered-field.js";
 
 import styles from "./admin-chrome.module.scss";
@@ -61,7 +62,9 @@ const ActionFeedback = ({
   const status = partial ? "" : result?.message;
   return (
     <>
-      <output>{busy ? t("chrome.commandPending") : status}</output>
+      <AdminProgressStatus>
+        {busy ? t("chrome.commandPending") : status}
+      </AdminProgressStatus>
       {partial && <p role="alert">{result?.message}</p>}
     </>
   );
@@ -228,7 +231,7 @@ const ActionForm = ({
           {!complete && (
             <Submit
               ref={retry}
-              disabled={busy}
+              loading={busy}
               variant={action.destructive ? "critical" : "primary"}
             >
               {action.label({

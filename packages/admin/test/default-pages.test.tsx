@@ -679,7 +679,7 @@ describe("registration-driven default pages", () => {
       const reload = vi.spyOn(adapter, path === "/articles" ? "list" : "get");
       await mount(app);
       const button = screen.getByRole("button", { name: "Refresh records" });
-      expect(button.nextElementSibling).toBe(
+      expect(button.nextElementSibling?.nextElementSibling).toBe(
         screen.getByRole("button", { name: "Command palette" })
       );
       expect(

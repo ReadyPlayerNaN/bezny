@@ -59,6 +59,10 @@ List pages are available by default; detail pages require `adapter.get`. For lis
 
 List/detail capabilities are inferred from adapters. Default create/update pages require an effective form (`forms.create`/`forms.update`, falling back to `form`) and the matching adapter operation. Unsupported operations are not advertised. Custom create/update screens still require their adapter operation, but may provide their own forms instead of `form` metadata.
 
+## Loading feedback
+
+Use geometry-matched Base skeletons for the first collection or detail load. For page navigation, retain the previous page and announce the requested page in a live status outside the busy rows. For refresh, save, delete, or managed actions, use the initiating button’s built-in loading spinner and a single localized status; errors remain separate alerts. Field derivation updates the inline status without replacing the form with a skeleton. Base skeletons and spinners honor reduced motion.
+
 ## Backend-provided mutation presentation
 
 An optional pure `isMutationAvailable({ view, record? })` callback controls stock **Create/Edit** commands (including the palette) and direct create/update pages. `view` is `"create"` or `"update"`; update receives the current detached `{ id, label, data }` envelope. Validate opaque `record.data` with your application's projection schema and consume backend-provided capability flags, not client-side role rules. Create has no record and can consume current backend account capabilities. An omitted callback preserves existing supported operations; a provided callback must return exactly `true` to present the mutation. A missing loaded update record never enables Edit.

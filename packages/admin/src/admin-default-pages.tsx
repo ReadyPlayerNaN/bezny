@@ -41,6 +41,7 @@ import {
 } from "./admin-form-lifetime.js";
 import { isAdminFormMutationCurrent } from "./admin-mutation-availability.js";
 import { AdminPage } from "./admin-page.js";
+import { AdminProgressStatus } from "./admin-progress-status.js";
 import { AdminRegisteredField } from "./admin-registered-field.js";
 import {
   AdminDefaultLoadingPage,
@@ -57,9 +58,21 @@ export {
   AdminDefaultErrorPage,
 } from "./admin-resource-states.js";
 
-const SaveStatus = ({ saving }: { saving: boolean }) => {
+const FormProgress = ({
+  saving,
+  deriving,
+}: {
+  saving: boolean;
+  deriving: boolean;
+}) => {
   const { t } = useTranslation("beznyAdmin");
-  return <output>{saving ? t("defaults.saving") : ""}</output>;
+  let message = "";
+  if (saving) {
+    message = t("defaults.saving");
+  } else if (deriving) {
+    message = t("defaults.updatingFields");
+  }
+  return <AdminProgressStatus>{message}</AdminProgressStatus>;
 };
 
 const CommandButton = ({
@@ -166,11 +179,11 @@ export const AdminDefaultListPage = () => {
       {kind === "loading" && !retained && (
         <AdminDefaultLoadingPage collection />
       )}
-      {retained && kind === "loading" && (
-        <output>
-          {t("defaults.loadingPage", { page: requestData?.query.page })}
-        </output>
-      )}
+      <AdminProgressStatus>
+        {retained &&
+          kind === "loading" &&
+          t("defaults.loadingPage", { page: requestData?.query.page })}
+      </AdminProgressStatus>
       {kind === "error" && <AdminDefaultErrorPage />}
       <AdminSelectionBar />
       <div
@@ -567,13 +580,15 @@ const DefaultEntityForm = () => {
           {form.formState.errors.root && (
             <p role="alert">{form.formState.errors.root.message}</p>
           )}
-          {deriving > 0 && <AdminDefaultLoadingPage />}
           <div className={chromeStyles.actions}>
-            <Submit disabled={form.formState.isSubmitting || deriving > 0}>
+            <Submit
+              loading={saving}
+              disabled={form.formState.isSubmitting || deriving > 0}
+            >
               {t("defaults.save", { defaultValue: "Save" })}
             </Submit>
             {pageCommands[1] && <CommandButton command={pageCommands[1]} />}
-            <SaveStatus saving={saving} />
+            <FormProgress saving={saving} deriving={deriving > 0} />
           </div>
         </form>
       </FormProvider>

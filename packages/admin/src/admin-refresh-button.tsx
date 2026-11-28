@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useAdminEntityCommands } from "./admin-entity-commands.js";
 import { useAdminEntityContext } from "./admin-entity-context.js";
 import type { AdminCommand } from "./admin-entity-model.js";
+import { AdminProgressStatus } from "./admin-progress-status.js";
 
 import styles from "./admin-chrome.module.scss";
 
@@ -52,6 +53,9 @@ export const AdminRefreshButton = ({
           setPending(false);
         }}
       />
+      <AdminProgressStatus>
+        {pending ? t("defaults.refreshing") : ""}
+      </AdminProgressStatus>
       {failed && (
         <span className={styles.refreshError} role="alert">
           {t("error")}

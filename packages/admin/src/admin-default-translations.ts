@@ -32,6 +32,7 @@ const defaultPageTranslations = {
     page: "الصفحة {{page}}",
     pageSummary: "الصفحة {{page}} من {{pages}} · {{total}} سجلًا",
     pagination: "ترقيم الصفحات",
+    refreshing: "جارٍ تحديث السجلات…",
     required: "هذا الحقل مطلوب.",
     save: "حفظ",
     saveError: "تعذر الحفظ. تحقق من القيم وحاول مرة أخرى.",
@@ -39,6 +40,7 @@ const defaultPageTranslations = {
     selectionActions: "إجراءات التحديد",
     selectionBar: "السجلات المحددة",
     selectionCount: "المحدد: {{formattedCount}}",
+    updatingFields: "جارٍ تحديث الحقول…",
     view: "عرض",
   },
   cs: {
@@ -72,6 +74,7 @@ const defaultPageTranslations = {
     page: "Stránka {{page}}",
     pageSummary: "Stránka {{page}} z {{pages}} · záznamů: {{total}}",
     pagination: "Stránkování",
+    refreshing: "Obnovování záznamů…",
     required: "Toto pole je povinné.",
     save: "Uložit",
     saveError: "Nepodařilo se uložit. Zkontrolujte hodnoty a zkuste to znovu.",
@@ -79,6 +82,7 @@ const defaultPageTranslations = {
     selectionActions: "Akce výběru",
     selectionBar: "Vybrané záznamy",
     selectionCount: "Vybráno: {{formattedCount}}",
+    updatingFields: "Aktualizace polí…",
     view: "Zobrazit",
   },
   en: {
@@ -112,6 +116,7 @@ const defaultPageTranslations = {
     page: "Page {{page}}",
     pageSummary: "Page {{page}} of {{pages}} · {{total}} records",
     pagination: "Pagination",
+    refreshing: "Refreshing records…",
     required: "This field is required.",
     save: "Save",
     saveError: "Could not save. Check the values and try again.",
@@ -119,6 +124,7 @@ const defaultPageTranslations = {
     selectionActions: "Selection actions",
     selectionBar: "Selected records",
     selectionCount: "Selected: {{formattedCount}}",
+    updatingFields: "Updating fields…",
     view: "View",
   },
 };
