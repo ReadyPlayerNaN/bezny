@@ -10,6 +10,7 @@
   max-width: var(--radix-dropdown-menu-content-available-width);
   max-height: var(--radix-dropdown-menu-content-available-height);
   overflow-y: auto;
+  overflow-wrap: anywhere;
   padding: appearance.token("padding-small");
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");
@@ -32,6 +33,10 @@
   cursor: default;
   &[data-highlighted] {
     background: appearance.token("hover");
+    @media (forced-colors: active) {
+      outline: appearance.token("border-width") solid Highlight;
+      outline-offset: calc(-1 * appearance.token("border-width"));
+    }
   }
   &[data-disabled] {
     opacity: appearance.token("opacity-disabled");
@@ -66,6 +71,7 @@
   background: appearance.token("border");
 }
 .icon {
+  flex: none;
   width: appearance.token("font-size");
   height: appearance.token("font-size");
 }

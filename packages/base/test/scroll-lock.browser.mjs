@@ -82,6 +82,41 @@ test.after(async () => {
   await browser.close();
   await server[Symbol.asyncDispose]();
 });
+test("long menu items fit and retain keyboard highlight in forced colors", async (context) => {
+  const page = await browser.newPage({
+    forcedColors: "active",
+    viewport: { height: 500, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?longMenu`);
+  await page.locator("html").evaluate((element) => {
+    element.dir = "rtl";
+  });
+  const item = page.getByRole("menuitem", {
+    name: "TranslatedIdentifier".repeat(12),
+  });
+  const checkItem = async () => {
+    await expect(item).toBeFocused();
+    await expect(item).toHaveCSS("outline-style", "solid");
+    const menu = page.getByRole("menu");
+    assert.equal(
+      await menu.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return (
+          element.scrollWidth === element.clientWidth &&
+          bounds.left >= 0 &&
+          bounds.right <= innerWidth
+        );
+      }),
+      true
+    );
+  };
+  await page.getByRole("button", { name: "Modeless row" }).press("Shift+F10");
+  await checkItem();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Open dropdown" }).press("ArrowDown");
+  await checkItem();
+});
 const sample = (page) =>
   page.evaluate(() => {
     const probe = document

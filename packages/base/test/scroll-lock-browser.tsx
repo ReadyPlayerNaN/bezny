@@ -33,12 +33,16 @@ const menuLabels = Array.from(
   { length: 20 },
   (_, index) => `Action ${index + 1}`
 );
+const stressLabel = new URLSearchParams(location.search).has("longMenu")
+  ? "TranslatedIdentifier".repeat(12)
+  : "";
 const NestedMenu = ({ modal = true }: { modal?: boolean }) => (
   <ContextMenu modal={modal}>
     <ContextMenuTrigger asChild>
       <button type="button">{modal ? "Nested row" : "Modeless row"}</button>
     </ContextMenuTrigger>
     <ContextMenuContent className="scroll-lock-menu">
+      {stressLabel && <ContextMenuItem>{stressLabel}</ContextMenuItem>}
       {menuLabels.map((label) => (
         <ContextMenuItem key={label}>{label}</ContextMenuItem>
       ))}
@@ -83,7 +87,9 @@ const Fixture = () => {
         <DropdownMenu>
           <DropdownMenuTrigger>Open dropdown</DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem>Dropdown action</DropdownMenuItem>
+            <DropdownMenuItem>
+              {stressLabel || "Dropdown action"}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <Popover modal>

@@ -2,7 +2,13 @@
 .content {
   @include appearance.declarations;
   z-index: appearance.token("z-index");
-  min-width: appearance.token("width");
+  box-sizing: border-box;
+  min-inline-size: min(
+    appearance.token("width"),
+    var(--radix-context-menu-content-available-width)
+  );
+  max-inline-size: var(--radix-context-menu-content-available-width);
+  overflow-wrap: anywhere;
   max-height: var(--radix-context-menu-content-available-height);
   overflow-y: auto;
   padding: appearance.token("padding-small");
@@ -25,6 +31,10 @@
   cursor: default;
   &[data-highlighted] {
     background: appearance.token("hover");
+    @media (forced-colors: active) {
+      outline: appearance.token("border-width") solid Highlight;
+      outline-offset: calc(-1 * appearance.token("border-width"));
+    }
   }
   &[data-disabled] {
     opacity: appearance.token("opacity-disabled");
@@ -42,6 +52,7 @@
   background: appearance.token("border");
 }
 .icon {
+  flex: none;
   width: appearance.token("font-size");
   height: appearance.token("font-size");
 }
