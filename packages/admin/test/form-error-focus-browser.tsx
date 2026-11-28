@@ -9,6 +9,7 @@ import { AdminHeader } from "@bezny/admin/header";
 import { createAdminI18n } from "@bezny/admin/i18n";
 import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
 import { AdminPage } from "@bezny/admin/page";
+import { Button } from "@bezny/base";
 import { Outlet } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 
@@ -100,7 +101,7 @@ const Root = () => (
         heading={"DocumentIdentifier".repeat(15)}
         actions={
           <>
-            <button type="button">{"ReviewIdentifier".repeat(15)}</button>
+            <Button>{"ReviewIdentifier".repeat(15)}</Button>
             <button type="button">Publish</button>
           </>
         }
