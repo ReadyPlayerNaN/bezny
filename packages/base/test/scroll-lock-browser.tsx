@@ -6,6 +6,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   Button,
+  CheckboxInput,
   ChoiceFilter,
   ContextMenu,
   ContextMenuContent,
@@ -375,7 +376,22 @@ const ShellFocusFixture = () => (
     <button type="button">Main action</button>
   </Shell>
 );
+const InvalidCheckablesFixture = () => (
+  <>
+    <CheckboxInput aria-label="Valid checkbox" />
+    <CheckboxInput aria-label="Invalid checkbox" aria-invalid="true" />
+    <RadioGroupInput aria-label="Validation" defaultValue="invalid">
+      <RadioInput aria-label="Valid radio" value="valid" />
+      <RadioInput
+        aria-label="Invalid radio"
+        aria-invalid="true"
+        value="invalid"
+      />
+    </RadioGroupInput>
+  </>
+);
 const fixtures = [
+  ["invalidCheckables", InvalidCheckablesFixture],
   ["shellDrawerFocus", ShellFocusFixture],
   ["iconPressed", IconPressedFixture],
   ["groupSeparators", SeparatorFixture],

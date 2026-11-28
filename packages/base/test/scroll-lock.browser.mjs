@@ -293,6 +293,36 @@ test("Shell preserves hover, current page and keyboard focus cues in forced colo
   await expect(destination).toHaveCSS("outline-style", "auto");
 });
 
+test("invalid checkbox and radio keep a distinct cue in forced colors", async (context) => {
+  const page = await browser.newPage({ forcedColors: "active" });
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?invalidCheckables`);
+  const checkbox = page.getByRole("checkbox", {
+    exact: true,
+    name: "Invalid checkbox",
+  });
+  const radio = page.getByRole("radio", { exact: true, name: "Invalid radio" });
+  await expect(
+    page.getByRole("checkbox", { exact: true, name: "Valid checkbox" })
+  ).toHaveCSS("border-top-style", "solid");
+  await expect(
+    page.getByRole("radio", { exact: true, name: "Valid radio" })
+  ).toHaveCSS("border-top-style", "solid");
+  await expect(checkbox).toHaveCSS("border-top-style", "dashed");
+  await expect(radio).toHaveCSS("border-top-style", "dashed");
+  await expect(radio).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(checkbox).toBeFocused();
+  await expect(checkbox).toHaveCSS("outline-style", "auto");
+  await page.keyboard.press("Space");
+  await expect(checkbox).toBeChecked();
+  await expect(checkbox).toHaveCSS("border-top-style", "dashed");
+  await page.keyboard.press("Tab");
+  await expect(radio).toBeFocused();
+  await expect(radio).toHaveCSS("outline-style", "auto");
+});
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());

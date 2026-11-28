@@ -105,6 +105,9 @@
   }
   &[aria-invalid="true"] {
     border-color: input-appearance.$border-error;
+    @media (forced-colors: active) {
+      border-style: dashed;
+    }
   }
 }
 
