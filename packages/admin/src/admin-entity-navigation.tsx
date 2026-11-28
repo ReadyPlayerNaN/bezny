@@ -83,7 +83,10 @@ const EntityNavigationLevel = ({
               <Link
                 to={listPath}
                 params={{ entity: node.entity.key }}
-                activeProps={{ "aria-current": "page" }}
+                activeOptions={{ exact: true, includeSearch: false }}
+                data-current-collection={
+                  node.entity.key === activeEntityKey ? "" : undefined
+                }
               >
                 {node.entity.label}
               </Link>

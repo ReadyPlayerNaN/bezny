@@ -22,4 +22,7 @@
 }
 .navigation {
   @include appearance.declarations;
+  a[data-current-collection]:not([aria-current="page"]) {
+    text-decoration: underline;
+  }
 }

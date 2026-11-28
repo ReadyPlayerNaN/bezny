@@ -338,6 +338,34 @@ describe.each(["programmatic", "file-based"])(
       ).toBe("true");
     });
 
+    it.each(["/books", "/books/1", "/books/1/edit", "/books/new"])(
+      "distinguishes the current collection from the current page at %s",
+      async (pathname) => {
+        const { writable } = fixtureEntities();
+        await renderApplication(
+          pathname,
+          [{ ...writable, category: [{ key: "library", label: "Library" }] }],
+          RootWithNavigation
+        );
+        const nav = within(
+          screen.getByRole("navigation", { name: "Entities" })
+        );
+        const link = nav.getByRole("link", { name: "Books" });
+        expect({
+          branch: Object.hasOwn(
+            nav.getByRole("button", { name: "Library" }).dataset,
+            "currentBranch"
+          ),
+          collection: Object.hasOwn(link.dataset, "currentCollection"),
+          page: link.getAttribute("aria-current"),
+        }).toStrictEqual({
+          branch: true,
+          collection: true,
+          page: pathname === "/books" ? "page" : null,
+        });
+      }
+    );
+
     it.each(["documents", "constructor"])(
       "supports renamed entity %s without adding routes or palette entries",
       async (key) => {
