@@ -49,6 +49,24 @@ const remainingIds = (result: AdminActionResult, ids: readonly string[]) => {
   }
   return [...failed];
 };
+const ActionFeedback = ({
+  busy,
+  result,
+}: {
+  busy: boolean;
+  result: AdminActionResult | null;
+}) => {
+  const { t } = useTranslation("beznyAdmin");
+  const partial = Boolean(result?.failedIds?.length);
+  const status = partial ? "" : result?.message;
+  return (
+    <>
+      <output>{busy ? t("chrome.commandPending") : status}</output>
+      {partial && <p role="alert">{result?.message}</p>}
+    </>
+  );
+};
+
 const ActionForm = ({
   request,
   close,
@@ -72,7 +90,21 @@ const ActionForm = ({
   const [result, setResult] = useState<AdminActionResult | null>(null);
   const controller = useRef<AbortController | null>(null);
   const locked = useRef(false);
+  const dismiss = useRef<HTMLButtonElement>(null);
   const complete = result !== null && !result.failedIds?.length;
+  useEffect(() => {
+    const button = dismiss.current;
+    if (!complete || !button) {
+      return;
+    }
+    const { activeElement, body } = button.ownerDocument;
+    if (
+      activeElement === body ||
+      activeElement === button.closest("[role=dialog]")
+    ) {
+      button.focus();
+    }
+  }, [complete]);
   const applyErrors = useAdminFormErrors(form, operation?.input, {
     disabled: busy || complete || form.formState.isSubmitting,
     isCurrent: () =>
@@ -190,11 +222,7 @@ const ActionForm = ({
         {form.formState.errors.root && (
           <p role="alert">{form.formState.errors.root.message}</p>
         )}
-        {result && (
-          <p role={result.failedIds?.length ? "alert" : "status"}>
-            {result.message}
-          </p>
-        )}
+        <ActionFeedback busy={busy} result={result} />
         <div className={styles.actions}>
           {!complete && (
             <Submit
@@ -210,8 +238,8 @@ const ActionForm = ({
               })}
             </Submit>
           )}
-          <Button variant="secondary" onClick={close}>
-            {t("chrome.cancel")}
+          <Button ref={dismiss} variant="secondary" onClick={close}>
+            {t(complete ? "chrome.done" : "chrome.cancel")}
           </Button>
         </div>
       </form>

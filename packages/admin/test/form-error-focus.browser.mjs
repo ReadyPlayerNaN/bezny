@@ -277,6 +277,33 @@ test("clearing a selection returns keyboard focus to a previously selected row",
   ).toBeFocused();
 });
 
+test("action progress and completion preserve a keyboard dismissal", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 700, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents/1?actionCompletion`
+  );
+  const actions = page.getByRole("button", { name: "Actions" });
+  await actions.press("Enter");
+  await page.getByRole("menuitem", { name: "Revise" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Revise" });
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Updated title");
+  await dialog.getByRole("button", { name: "Revise" }).press("Enter");
+  const status = dialog.getByRole("status");
+  await expect(status).toHaveText("Running action…");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  await page.evaluate(() => window.formErrorFocus.resolve());
+  await expect(status).toHaveText("Revision applied.");
+  const done = dialog.getByRole("button", { name: "Done" });
+  await expect(done).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(0);
+  await expect(actions).toBeFocused();
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

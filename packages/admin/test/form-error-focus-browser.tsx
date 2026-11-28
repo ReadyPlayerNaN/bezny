@@ -73,7 +73,9 @@ const entity = defineAdminEntity({
       operation: {
         execute: async () => {
           await mutate();
-          return {};
+          return parameters.has("actionCompletion")
+            ? { message: "Revision applied." }
+            : {};
         },
         input: form,
       },
