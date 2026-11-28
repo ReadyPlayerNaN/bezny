@@ -8,28 +8,50 @@ import { I18nextProvider } from "react-i18next";
 
 const language = new URLSearchParams(location.search).get("language") ?? "en";
 const i18n = createAdminI18n({ lng: language });
+const reference = {
+  scope: { isCurrent: () => true, locale: language, subscribe: () => () => {} },
+  source: {
+    resolve: () => Promise.resolve([]),
+    search: () => Promise.resolve([{ label: "Alpha result", value: "alpha" }]),
+  },
+};
 const Fixture = () => {
   const [result, setResult] = useState("not executed");
   return (
-    <I18nextProvider i18n={i18n}>
-      <AdminCommandPalette
-        commands={[
-          {
-            execute: () => setResult("unexpected direct execution"),
-            id: "optional",
-            input: {
-              allowEmpty: true,
-              execute: (value) => setResult(JSON.stringify(value)),
-              label: "Quantity",
-              type: "number",
-              value: "",
+    <div className="bezny-dark">
+      <I18nextProvider i18n={i18n}>
+        <AdminCommandPalette
+          commands={[
+            {
+              execute: () => setResult("unexpected direct execution"),
+              id: "optional",
+              input: {
+                allowEmpty: true,
+                execute: (value) => setResult(JSON.stringify(value)),
+                label: "Quantity",
+                type: "number",
+                value: "",
+              },
+              label: "Optional quantity",
             },
-            label: "Optional quantity",
-          },
-        ]}
-      />
-      <output aria-label="Result">{result}</output>
-    </I18nextProvider>
+            ...[false, true].map((multiple) => ({
+              execute: () => setResult("unexpected direct execution"),
+              id: multiple ? "references" : "reference",
+              input: {
+                execute: (value: string) => setResult(value),
+                label: "Reference",
+                multiple,
+                reference,
+                validate: (value: string) => value !== "ghost",
+                value: multiple ? '["alpha","alpha"]' : "ghost",
+              },
+              label: multiple ? "Set many references" : "Set one reference",
+            })),
+          ]}
+        />
+        <output aria-label="Result">{result}</output>
+      </I18nextProvider>
+    </div>
   );
 };
 const root = document.querySelector("#root");

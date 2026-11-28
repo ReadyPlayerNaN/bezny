@@ -33,6 +33,10 @@ export const AdminReferenceFilterInput = ({
   onBlur,
   name,
   inputRef,
+  autoFocus,
+  portalContainer,
+  invalid,
+  describedBy,
 }: {
   reference: ReferenceInput;
   value: string;
@@ -42,6 +46,10 @@ export const AdminReferenceFilterInput = ({
   onBlur?: () => void;
   name?: string;
   inputRef?: Ref<HTMLInputElement>;
+  autoFocus?: boolean;
+  portalContainer?: HTMLElement | null;
+  invalid?: boolean;
+  describedBy?: string | undefined;
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin", {
     keyPrefix: "referenceFilter",
@@ -130,6 +138,10 @@ export const AdminReferenceFilterInput = ({
         onBlur={onBlur}
         dir={i18n.dir()}
         aria-label={label}
+        aria-invalid={invalid}
+        aria-describedby={describedBy}
+        {...(autoFocus ? { autoFocus } : {})}
+        {...(portalContainer ? { portalContainer } : {})}
         value={selected}
         onValueChange={change}
         query={query}

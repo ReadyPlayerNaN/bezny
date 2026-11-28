@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { AdminCommandMultiChoice } from "./admin-command-multi-choice.js";
 import { AdminCommandSorting } from "./admin-command-sorting.js";
 import type { AdminCommand } from "./admin-entity-model.js";
+import { decodeAdminFilterSelection } from "./admin-filter-values.js";
 import { isAdminNumberValue } from "./admin-number-value.js";
 import { AdminReferenceFilterInput } from "./admin-reference-filter-input.js";
 
@@ -156,6 +157,65 @@ const CommandSelectField = ({
     />
   );
 };
+const validReferenceValue = (value: string, multiple: boolean) => {
+  if (!multiple) {
+    return value.length <= 200;
+  }
+  try {
+    decodeAdminFilterSelection(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const CommandReferenceField = ({
+  input,
+  container,
+}: {
+  input: NonNullable<AdminCommand["input"]>;
+  container: HTMLFormElement | null;
+}) => {
+  const errorId = useId();
+  const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const { reference, multiple = false } = input;
+  if (!reference) {
+    return null;
+  }
+  return (
+    <Controller<{ value: string }>
+      name="value"
+      rules={{
+        validate: (value) =>
+          (validReferenceValue(value, multiple) &&
+            (input.validate?.(value) ?? true)) ||
+          t("valueInvalid"),
+      }}
+      render={({ field, fieldState }) => (
+        <>
+          <AdminReferenceFilterInput
+            reference={reference}
+            label={input.label}
+            multiple={multiple}
+            value={
+              validReferenceValue(field.value, multiple) ? field.value : ""
+            }
+            onChange={(value) => field.onChange(value)}
+            onBlur={() => field.onBlur()}
+            name={field.name}
+            inputRef={field.ref}
+            autoFocus
+            portalContainer={container}
+            invalid={fieldState.invalid}
+            describedBy={fieldState.error ? errorId : undefined}
+          />
+          <FieldFeedback error={fieldState.error?.message} errorId={errorId} />
+        </>
+      )}
+    />
+  );
+};
+
 export const AdminCommandInput = ({
   command,
   apply,
@@ -184,24 +244,7 @@ export const AdminCommandInput = ({
     editor = <AdminCommandMultiChoice input={input} />;
   }
   if (input.reference) {
-    const { reference } = input;
-    editor = (
-      <Controller<{ value: string }>
-        name="value"
-        render={({ field }) => (
-          <AdminReferenceFilterInput
-            reference={reference}
-            label={input.label}
-            multiple={input.multiple ?? false}
-            value={field.value}
-            onChange={(value) => field.onChange(value)}
-            onBlur={() => field.onBlur()}
-            name={field.name}
-            inputRef={field.ref}
-          />
-        )}
-      />
-    );
+    editor = <CommandReferenceField input={input} container={formElement} />;
   }
   if (input.sorting) {
     editor = <AdminCommandSorting input={input} />;
