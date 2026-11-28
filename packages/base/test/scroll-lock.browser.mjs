@@ -148,6 +148,43 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
     );
   });
 }
+for (const direction of ["ltr", "rtl"]) {
+  test(`long modal copy wraps and its final control remains reachable (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      reducedMotion: "reduce",
+      viewport: { height: 400, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${origin}/test/scroll-lock-browser.html?persistModal&longModal`
+    );
+    await page.locator("html").evaluate((element, dir) => {
+      element.dir = dir;
+    }, direction);
+    const checkPanel = async (role, trigger, finalAction) => {
+      const open = page.getByRole("button", { name: trigger });
+      await open.press("Enter");
+      const panel = page.getByRole(role);
+      await expect(panel).toHaveAccessibleName("DocumentIdentifier".repeat(18));
+      assert.equal(
+        await panel.evaluate(
+          (element) =>
+            element.scrollWidth === element.clientWidth &&
+            element.scrollHeight > element.clientHeight
+        ),
+        true
+      );
+      await page.keyboard.press("Tab");
+      await expect(
+        panel.getByRole("button", { name: finalAction })
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(open).toBeFocused();
+    };
+    await checkPanel("dialog", "Open dialog", "Close dialog");
+    await checkPanel("alertdialog", "Open alert", "Cancel change");
+  });
+}
 const sample = (page) =>
   page.evaluate(() => {
     const probe = document

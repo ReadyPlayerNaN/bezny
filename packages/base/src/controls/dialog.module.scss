@@ -31,7 +31,9 @@
   );
   max-height: calc(100dvh - appearance.token("padding") * 2);
   overflow-y: auto;
+  overflow-wrap: anywhere;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: appearance.token("gap");
   padding: appearance.token("padding-large");
   border: appearance.token("border-width") solid appearance.token("border");

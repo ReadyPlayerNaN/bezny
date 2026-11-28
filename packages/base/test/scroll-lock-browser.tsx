@@ -41,6 +41,9 @@ const menuLabels = Array.from(
 );
 const parameters = new URLSearchParams(location.search);
 const persistModal = parameters.has("persistModal");
+const longModalCopy = parameters.has("longModal")
+  ? "DocumentIdentifier".repeat(18)
+  : "";
 const stressLabel = parameters.has("longMenu")
   ? "TranslatedIdentifier".repeat(12)
   : "";
@@ -83,9 +86,9 @@ const Fixture = () => {
         <Dialog>
           <DialogTrigger>Open dialog</DialogTrigger>
           <DialogContent {...(persistModal && { forceMount: true })}>
-            <DialogTitle>Nested lock</DialogTitle>
+            <DialogTitle>{longModalCopy || "Nested lock"}</DialogTitle>
             <DialogDescription>
-              Parent stays locked until the dialog closes.
+              {longModalCopy || "Parent stays locked until the dialog closes."}
             </DialogDescription>
             <NestedMenu />
             <DialogClose>Close dialog</DialogClose>
@@ -95,9 +98,11 @@ const Fixture = () => {
           <AlertDialog>
             <AlertDialogTrigger>Open alert</AlertDialogTrigger>
             <AlertDialogContent forceMount>
-              <AlertDialogTitle>Confirm change</AlertDialogTitle>
+              <AlertDialogTitle>
+                {longModalCopy || "Confirm change"}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                Review the change before applying it.
+                {longModalCopy || "Review the change before applying it."}
               </AlertDialogDescription>
               <AlertDialogCancel>Cancel change</AlertDialogCancel>
             </AlertDialogContent>
