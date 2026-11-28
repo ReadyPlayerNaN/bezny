@@ -13,6 +13,68 @@ const fixture = await startComponentBrowser("registered-filters-browser", {
   spa: true,
 });
 test.after(fixture.close);
+
+for (const language of ["en", "ar"]) {
+  test(`palette editor actions remain reachable in short landscape (${language})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      reducedMotion: "reduce",
+      viewport: { height: 220, width: 520 },
+    });
+    context.after(() => page.close());
+    await page.goto(
+      `${new URL(fixture.url).origin}/articles?language=${language}`
+    );
+    await page.locator("html").evaluate((html) => {
+      html.style.fontSize = "200%";
+    });
+    const labels = await page.evaluate(() => window.collectionLabels);
+    const trigger = page.getByRole("button", {
+      exact: true,
+      name: labels.palette,
+    });
+    await trigger.press("Enter");
+    const option = page.getByRole("option", {
+      exact: true,
+      name: labels.category,
+    });
+    await page.getByRole("combobox").fill("Category");
+    await expect(option).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    const panel = page.getByRole("dialog");
+    const apply = panel.getByRole("button", {
+      exact: true,
+      name: labels.apply,
+    });
+    await expect(apply).toBeVisible();
+    const back = panel.locator('form > button[type="button"]');
+    await apply.evaluate((button) => {
+      button.textContent = "LongLocalizedApply".repeat(8);
+    });
+    await back.evaluate((button) => {
+      button.textContent = "LongLocalizedBack".repeat(8);
+    });
+    const applyButton = panel.locator('form button[type="submit"]');
+    await applyButton.focus();
+    await expect(applyButton).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+    assert.ok(
+      await panel.evaluate((element) => {
+        const { bottom } = element.getBoundingClientRect();
+        return (
+          bottom <= innerHeight &&
+          element.scrollTop > 0 &&
+          element.scrollWidth === element.clientWidth
+        );
+      })
+    );
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("combobox")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`registered multi-choice ${theme} ${direction}`, async (context) => {
