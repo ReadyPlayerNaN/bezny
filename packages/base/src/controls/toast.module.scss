@@ -17,6 +17,7 @@
   margin: 0;
   padding: appearance.token("padding");
   overflow-y: auto;
+  scroll-padding-block: appearance.token("padding");
   list-style: none;
 
   &:focus-visible {

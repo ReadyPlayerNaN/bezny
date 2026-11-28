@@ -11,7 +11,7 @@ const Publish = () => {
       type="button"
       onClick={() => {
         for (const title of ["First", "Second", "Third", "Fourth"]) {
-          publish({ description: "LongUnbrokenNotice".repeat(35), title });
+          publish({ description: "LongUnbrokenNotice".repeat(18), title });
         }
       }}
     >

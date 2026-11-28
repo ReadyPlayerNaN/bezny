@@ -11,6 +11,13 @@ const fixture = await startComponentBrowser("toasts-browser", {
 });
 test.after(fixture.close);
 
+const ringClearance = (toast) =>
+  toast.evaluate((element) => {
+    const item = element.getBoundingClientRect();
+    const clip = element.parentElement.getBoundingClientRect();
+    return Math.min(item.top - clip.top, clip.bottom - item.bottom);
+  });
+
 for (const direction of ["ltr", "rtl"]) {
   for (const forcedColors of ["none", "active"]) {
     test(`toast keyboard focus remains visible in ${direction}, forced colors ${forcedColors}`, async (context) => {
@@ -47,6 +54,7 @@ for (const direction of ["ltr", "rtl"]) {
         .toBeLessThan(0);
       await page.keyboard.press("Tab");
       await expect(fourth).toBeFocused();
+      await expect.poll(() => ringClearance(fourth)).toBeGreaterThanOrEqual(3);
       await (forcedColors === "active"
         ? expect(fourth).toHaveCSS("outline-style", "auto")
         : expect(fourth).not.toHaveCSS("box-shadow", idleShadow));
@@ -56,6 +64,29 @@ for (const direction of ["ltr", "rtl"]) {
       await (forcedColors === "active"
         ? expect(close).toHaveCSS("outline-style", "auto")
         : expect(close).not.toHaveCSS("box-shadow", "none"));
+      const first = viewport.locator("li").filter({ hasText: "First" });
+      for (const name of ["Third", "Second", "First"]) {
+        const toast = viewport.locator("li").filter({ hasText: name });
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Tab traversal is sequential.
+        await page.keyboard.press("Tab");
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Check this focus stop before advancing.
+        await expect(toast).toBeFocused();
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Tab traversal is sequential.
+        await page.keyboard.press("Tab");
+      }
+      await expect(
+        first.getByRole("button", { name: "Dismiss" })
+      ).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(first).toBeFocused();
+      await expect.poll(() => ringClearance(first)).toBeGreaterThanOrEqual(3);
+      for (let step = 0; step < 6; step += 1) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- Reverse traversal is sequential.
+        await page.keyboard.press("Shift+Tab");
+      }
+      await expect(fourth).toBeFocused();
+      await expect.poll(() => ringClearance(fourth)).toBeGreaterThanOrEqual(3);
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await expect(fourth).toHaveCount(0);
       await expect(viewport).toBeFocused();
