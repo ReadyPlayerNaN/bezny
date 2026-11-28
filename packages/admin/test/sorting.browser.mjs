@@ -85,7 +85,24 @@ for (const theme of ["light", "dark"]) {
         .click();
       await dialog
         .getByRole("button", { exact: true, name: labels.up })
-        .click();
+        .press("Enter");
+      const moveDown = dialog.getByRole("button", {
+        exact: true,
+        name: labels.down,
+      });
+      const moveUp = dialog.getByRole("button", {
+        exact: true,
+        name: labels.up,
+      });
+      await expect(moveDown).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(moveUp).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(moveDown).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByRole("button", { exact: true, name: labels.removeCategory })
+      ).toBeFocused();
       assert.equal(new URL(page.url()).searchParams.has("sort"), false);
       await assertGeometry(dialog);
       await page.screenshot({
@@ -110,10 +127,36 @@ for (const theme of ["light", "dark"]) {
         page.getByRole("link", { exact: true, name: "Gamma" })
       ).toBeVisible();
       await trigger.click();
+      const firstRemove = dialog.getByRole("button", {
+        exact: true,
+        name: labels.removeCategory,
+      });
+      const lastRemove = dialog.getByRole("button", {
+        exact: true,
+        name: labels.removeTitle,
+      });
+      await firstRemove.press("Enter");
+      await expect(lastRemove).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        dialog.getByRole("button", { exact: true, name: labels.add })
+      ).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await trigger.press("Enter");
       await dialog
         .getByRole("button", { exact: true, name: labels.removeTitle })
-        .click();
+        .press("Enter");
       await expect(dialog.getByRole("combobox")).toHaveCount(2);
+      const removeCategory = dialog.getByRole("button", {
+        exact: true,
+        name: labels.removeCategory,
+      });
+      await expect(removeCategory).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(
+        dialog.getByRole("button", { exact: true, name: labels.add })
+      ).toBeFocused();
       await dialog
         .getByRole("button", { exact: true, name: labels.clear })
         .click();

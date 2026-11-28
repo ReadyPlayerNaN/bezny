@@ -6,6 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@bezny/base";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useController } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
@@ -24,6 +25,15 @@ export const AdminCommandSorting = ({
   const { field } = useController<{ value: string }>({ name: "value" });
   const { t } = useTranslation("beznyAdmin", { keyPrefix: "sorting" });
   const { sorting } = input;
+  const editor = useRef<HTMLFieldSetElement>(null);
+  const [focusRequest, setFocusRequest] = useState<{ selector: string }>();
+  useLayoutEffect(() => {
+    if (focusRequest) {
+      editor.current
+        ?.querySelector<HTMLElement>(focusRequest.selector)
+        ?.focus();
+    }
+  }, [focusRequest]);
   if (!sorting) {
     return null;
   }
@@ -41,11 +51,17 @@ export const AdminCommandSorting = ({
     const [rule] = reordered.splice(index, 1);
     if (rule) {
       reordered.splice(target, 0, rule);
+      const continueMoving =
+        offset < 0 ? target > 0 : target < rules.length - 1;
+      const direction = (continueMoving ? offset : -offset) < 0 ? "up" : "down";
+      setFocusRequest({
+        selector: `li:nth-child(${target + 1}) [data-sort-focus="${direction}"]`,
+      });
       change(reordered);
     }
   };
   return (
-    <fieldset className={styles.editor}>
+    <fieldset className={styles.editor} ref={editor}>
       <legend>{input.label}</legend>
       {rules.length === 0 && <p>{t("none")}</p>}
       <ol>
@@ -118,6 +134,7 @@ export const AdminCommandSorting = ({
                 <Button
                   type="button"
                   variant="secondary"
+                  data-sort-focus="up"
                   disabled={index === 0}
                   aria-label={t("upLabel", { label })}
                   onClick={() => move(index, -1)}
@@ -127,6 +144,7 @@ export const AdminCommandSorting = ({
                 <Button
                   type="button"
                   variant="secondary"
+                  data-sort-focus="down"
                   disabled={index === rules.length - 1}
                   aria-label={t("downLabel", { label })}
                   onClick={() => move(index, 1)}
@@ -137,9 +155,19 @@ export const AdminCommandSorting = ({
                   type="button"
                   variant="secondary"
                   aria-label={t("remove", { label })}
-                  onClick={() =>
-                    change(rules.filter((current) => current.key !== rule.key))
-                  }
+                  data-sort-focus="remove"
+                  onClick={() => {
+                    const remaining = rules.filter(
+                      (current) => current.key !== rule.key
+                    );
+                    const neighbor = Math.min(index + 1, remaining.length);
+                    setFocusRequest({
+                      selector: neighbor
+                        ? `li:nth-child(${neighbor}) [data-sort-focus="remove"]`
+                        : '[data-sort-focus="add"]',
+                    });
+                    change(remaining);
+                  }}
                 >
                   {t("removeButton")}
                 </Button>
@@ -154,6 +182,7 @@ export const AdminCommandSorting = ({
           variant="secondary"
           ref={rules.length === 0 ? field.ref : undefined}
           onBlur={() => field.onBlur()}
+          data-sort-focus="add"
           disabled={!next}
           onClick={() => {
             if (next) {

@@ -92,9 +92,13 @@ Object.assign(window, {
     direction: translations.t("beznyAdmin:sorting.direction", {
       label: "Title",
     }),
+    down: translations.t("beznyAdmin:sorting.downLabel", { label: "Category" }),
     field: translations.t("beznyAdmin:sorting.field", { priority: 1 }),
     label: translations.t("beznyAdmin:sorting.label"),
     palette: translations.t("beznyAdmin:chrome.palette"),
+    removeCategory: translations.t("beznyAdmin:sorting.remove", {
+      label: "Category",
+    }),
     removeTitle: translations.t("beznyAdmin:sorting.remove", {
       label: "Title",
     }),
