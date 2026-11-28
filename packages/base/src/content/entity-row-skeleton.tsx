@@ -39,6 +39,7 @@ export const EntityRowSkeleton = ({
 
 export interface EntityRowListSkeletonProps {
   label: string;
+  showLabel?: boolean;
   rows?: number;
   variant?: EntityRowVariant;
   leading?: boolean;
@@ -47,6 +48,7 @@ export interface EntityRowListSkeletonProps {
 
 export const EntityRowListSkeleton = ({
   label,
+  showLabel = false,
   rows = 3,
   ...rowProps
 }: EntityRowListSkeletonProps) => {
@@ -56,7 +58,7 @@ export const EntityRowListSkeleton = ({
     );
   }
   return (
-    <LoadingSkeleton label={label}>
+    <LoadingSkeleton label={label} showLabel={showLabel}>
       <div className={styles.list}>
         {Array.from({ length: rows }, (_, index) => (
           // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- Static, stateless placeholders have no record identity.

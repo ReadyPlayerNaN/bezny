@@ -34,6 +34,12 @@
   gap: appearance.token("gap");
 }
 
+.visibleLabel {
+  display: block;
+  margin-block-end: appearance.token("gap");
+  overflow-wrap: anywhere;
+}
+
 .label {
   position: absolute;
   inline-size: 0.0625rem;

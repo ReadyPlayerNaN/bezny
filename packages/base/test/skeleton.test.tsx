@@ -80,6 +80,16 @@ describe(EntityRowListSkeleton, () => {
     ).toHaveLength(0);
   });
 
+  it("can display the same single status visibly in an entity list", () => {
+    const { rerender } = render(<EntityRowListSkeleton label="Loading" />);
+    const status = screen.getByRole("status");
+    const hiddenLabelClass = status.className;
+    rerender(<EntityRowListSkeleton label="Loading" showLabel />);
+    expect(screen.getByRole("status")).toBe(status);
+    expect(status.className).not.toBe(hiddenLabelClass);
+    expect(status.textContent).toBe("Loading");
+  });
+
   it("supports a standalone row and title-only layout with native refs", () => {
     const ref = createRef<HTMLDivElement>();
     render(

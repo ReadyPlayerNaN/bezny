@@ -28,12 +28,14 @@ export type LoadingSkeletonProps = Omit<
   "children" | "dangerouslySetInnerHTML" | "role"
 > & {
   label: string;
+  showLabel?: boolean;
   children: ReactNode;
 };
 
 /** Placeholder-only region: do not put real controls or data in its children. */
 export const LoadingSkeleton = ({
   label,
+  showLabel = false,
   children,
   className,
   ...props
@@ -42,7 +44,9 @@ export const LoadingSkeleton = ({
     {...props}
     className={[styles.loading, className].filter(Boolean).join(" ")}
   >
-    <output className={styles.label}>{label}</output>
+    <output className={showLabel ? styles.visibleLabel : styles.label}>
+      {label}
+    </output>
     <div aria-hidden="true" className={styles.content} inert>
       {children}
     </div>

@@ -18,12 +18,12 @@ export const AdminDefaultLoadingPage = ({
   if (collection) {
     return (
       <div aria-label={t("loading")}>
-        <EntityRowListSkeleton label={t("loading")} />
+        <EntityRowListSkeleton label={t("loading")} showLabel />
       </div>
     );
   }
   return (
-    <LoadingSkeleton label={t("loading")} aria-label={t("loading")}>
+    <LoadingSkeleton label={t("loading")} aria-label={t("loading")} showLabel>
       <Skeleton variant="heading" />
       <Skeleton />
       <Skeleton variant="block" />

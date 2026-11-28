@@ -167,7 +167,7 @@ Control tokens use `--bezny-control-table-*`: background, text, muted, border, b
 </LoadingSkeleton>
 ```
 
-`EntityRowListSkeleton` combines a positive integer `rows` count (default 3) with one localized loading status. `LoadingSkeleton` provides the same status for custom compositions. Its children are hidden from assistive technology and inert: only put placeholders there, never real content or controls. Replace the loading composition when data, empty results, or an error arrives. Keep existing data visible during refresh where appropriate; these components do not own fetching.
+`EntityRowListSkeleton` combines a positive integer `rows` count (default 3) with one localized loading status. `LoadingSkeleton` provides the same status for custom compositions. Set `showLabel` on either component to display that same status visibly, without adding a second announcement. Its children are hidden from assistive technology and inert: only put placeholders there, never real content or controls. Replace the loading composition when data, empty results, or an error arrives. Keep existing data visible during refresh where appropriate; these components do not own fetching.
 
 Skeletons pulse using `--bezny-control-skeleton-duration` and `opacity-min`; `prefers-reduced-motion: reduce` disables animation. Their control aliases also cover background, radius, text-height, heading-height, circle-size, circle-radius, block-height, and gap. Background follows light/dark semantic neutral surfaces. Override shared `--bezny-structural-skeleton-*` aliases on a theme boundary or the control aliases on the skeleton itself. All design values follow the four token layers; screen-reader-only clipping is layout mechanics, not theme styling.
 
