@@ -20,6 +20,8 @@ export interface ValueFilterProps {
   autoOpen?: boolean;
   container?: FilterPanelProps["container"];
 }
+// Some browsers clear isComposing before dispatching the IME confirmation key.
+const imeProcessingKeyCode = 229;
 const ValueFilterEditor = ({
   label,
   value,
@@ -52,7 +54,12 @@ const ValueFilterEditor = ({
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") {
+          if (
+            inputType === "text" &&
+            event.key === "Enter" &&
+            !event.nativeEvent.isComposing &&
+            event.nativeEvent.keyCode !== imeProcessingKeyCode
+          ) {
             event.preventDefault();
             handleApply();
           }

@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -63,6 +69,20 @@ describe(Filters, () => {
     expect(badge.getAttribute("aria-pressed")).toBe("true");
     await user.click(badge);
     expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it("does not apply drafts when Enter confirms IME composition", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn<(value: string | null) => void>();
+    render(<ValueFilter label="Owner" value={null} onChange={onChange} />);
+    await user.click(screen.getByRole("button", { name: "Owner: All" }));
+    const input = screen.getByRole("textbox", { name: "Owner" });
+    await user.type(input, "佐藤");
+    fireEvent.keyDown(input, { isComposing: true, key: "Enter" });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledExactlyOnceWith("佐藤");
   });
 
   it("applies trimmed drafts with Enter and restores focus; Clear returns null", async () => {
