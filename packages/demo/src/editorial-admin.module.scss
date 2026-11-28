@@ -10,7 +10,6 @@
 .application {
   color: appearance.token("text");
   padding-block-end: appearance.token("status-height");
-  > header,
   > nav,
   > footer {
     padding: appearance.token("padding-large");
