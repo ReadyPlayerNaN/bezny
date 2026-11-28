@@ -47,6 +47,7 @@ $-definitions: (
   "font-family-body": foundational.$font-family-sans,
   "font-family-code": foundational.token("font-family-mono"),
   "picker-width": foundational.size(320),
+  "picker-width-wide": foundational.size(368),
   "font-weight-bold": foundational.$font-weight-700,
   "shell-header-height": foundational.size(48),
   "status-height": foundational.size(20),

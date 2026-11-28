@@ -327,7 +327,7 @@ Hourly (1–12 hour intervals), daily, weekly and monthly modes use existing Bez
 
 Descriptions use `cronstrue` with twelve-hour time by default. They are previews, not a validation policy. `describeExpression` supplies a localized/custom preview; `labels` covers the builder, modes, fields, invalid preview and seven weekday names. The host owns scheduling validation, timezones and execution. No jobs are created. Pass `dir="rtl"` for builder keyboard/layout direction; cron syntax itself stays LTR. `portalContainer` applies to the builder and nested Select portals, allowing explicit nested theme boundaries. Radix owns dismissal and focus restoration.
 
-Control aliases `--bezny-control-cron-*` cover spacing, typography, code family, muted preview text and builder width. The 20rem builder width follows structural cron-builder-width → logical picker-width → foundational size-320, bounded by Radix's available viewport dimensions. Days use a seven-column grid; overflow scrolls within the builder. Existing primitives own their colours and focus rings.
+Control aliases `--bezny-control-cron-*` cover spacing, typography, code family, muted preview text and builder width. The 23rem builder width follows `cron-builder-width` → `picker-width-wide` → `size-368`, bounded by Radix's available viewport dimensions. The monthly grid uses seven columns when they fit and fewer at narrow widths or with enlarged text; overflow scrolls within the builder. Existing primitives own their colours and focus rings.
 
 ## File dropzone
 

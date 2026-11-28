@@ -10,40 +10,71 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 const fixture = await startComponentBrowser("cron-browser");
 test.after(fixture.close);
 
-test("monthly day controls stay readable at 320px with doubled text", async (context) => {
-  const page = await fixture.browser.newPage({
-    viewport: { height: 720, width: 320 },
-  });
-  context.after(() => page.close());
-  await page.goto(`${fixture.url}?dir=rtl`);
-  await page.locator("html").evaluate((element) => {
-    element.dir = "rtl";
-    element.style.fontSize = "200%";
-  });
-  const trigger = page.getByRole("button", { name: "Cron builder" });
-  await trigger.press("Enter");
-  await page.getByRole("radio", { name: "Monthly" }).click();
-  const day = page.getByRole("button", { exact: true, name: "31" });
-  await day.press("Space");
-  await expect(day).toBeFocused();
-  await expect(day).toHaveAttribute("aria-pressed", "true");
-  const geometry = await day.evaluate((element) => {
-    const group = element.closest("[role=toolbar]");
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const text = range.getBoundingClientRect();
-    const button = element.getBoundingClientRect();
-    return Boolean(
-      group &&
-      group.scrollWidth === group.clientWidth &&
-      text.left >= button.left &&
-      text.right <= button.right
+for (const [direction, width, textSize] of [
+  ["ltr", 320, "200%"],
+  ["rtl", 320, "200%"],
+  ["ltr", 1280, "100%"],
+  ["rtl", 1280, "100%"],
+]) {
+  test(`monthly day layout fits at ${width}px and ${textSize} text (${direction})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      viewport: { height: 720, width },
+    });
+    context.after(() => page.close());
+    await page.goto(`${fixture.url}?dir=${direction}`);
+    await page.locator("html").evaluate(
+      (element, settings) => {
+        element.dir = settings.direction;
+        element.style.fontSize = settings.textSize;
+      },
+      { direction, textSize }
     );
+    const trigger = page.getByRole("button", { name: "Cron builder" });
+    await trigger.press("Enter");
+    await page.getByRole("radio", { name: "Monthly" }).click();
+    const day = page.getByRole("button", { exact: true, name: "31" });
+    await day.press("Space");
+    await expect(day).toBeFocused();
+    await expect(day).toHaveAttribute("aria-pressed", "true");
+    const grid = page.getByRole("toolbar", { name: "Days of month" });
+    const days = grid.getByRole("button");
+    await expect(days).toHaveCount(31);
+    const geometry = await days.evaluateAll((buttons) => {
+      const group = buttons[0]?.closest('[role="toolbar"]');
+      const bounds = group?.getBoundingClientRect();
+      const range = document.createRange();
+      return {
+        columns: new Set(
+          buttons.map((button) => button.getBoundingClientRect().left)
+        ).size,
+        fits:
+          bounds &&
+          group?.scrollWidth === group?.clientWidth &&
+          buttons.every((element) => {
+            const button = element.getBoundingClientRect();
+            range.selectNodeContents(element);
+            const text = range.getBoundingClientRect();
+            return (
+              button.left >= bounds.left &&
+              button.right <= bounds.right + 1 &&
+              text.left >= button.left &&
+              text.right <= button.right &&
+              text.top >= button.top &&
+              text.bottom <= button.bottom
+            );
+          }),
+      };
+    });
+    assert.ok(geometry.fits);
+    if (width === 1280) {
+      assert.equal(geometry.columns, 7);
+    } else {
+      assert.ok(geometry.columns < 7);
+    }
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
   });
-  assert.ok(geometry);
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-});
+}
 
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
