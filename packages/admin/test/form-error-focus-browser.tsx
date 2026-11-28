@@ -173,6 +173,7 @@ Object.assign(window, {
       logoutError: translations.t("beznyAdmin:chrome.logoutError"),
       palette: translations.t("beznyAdmin:chrome.palette"),
       save: translations.t("beznyAdmin:defaults.save"),
+      saving: translations.t("beznyAdmin:defaults.saving"),
     },
     logoutAttempts: () => logoutAttempts,
     reject: () => pending?.reject(new Error("conflict")),

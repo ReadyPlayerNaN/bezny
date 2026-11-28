@@ -478,7 +478,14 @@ for (const theme of ["light", "dark"]) {
             await page.keyboard.press("Enter");
           }
           await expect(title).toBeDisabled();
+          const saving = page
+            .getByRole("status")
+            .filter({ hasText: labels.saving });
+          if (view !== "action") {
+            await expect(saving).toBeVisible();
+          }
           await page.evaluate(() => window.formErrorFocus.reject());
+          await expect(saving).toHaveCount(0);
           await expect(
             page.getByText("Already used", { exact: true })
           ).toBeVisible();
@@ -517,7 +524,11 @@ for (const theme of ["light", "dark"]) {
             })
             .click();
           await expect(title).toBeDisabled();
+          if (view !== "action") {
+            await expect(saving).toBeVisible();
+          }
           await page.evaluate(() => window.formErrorFocus.resolve());
+          await expect(saving).toHaveCount(0);
           await expect(
             page.getByRole("textbox", { exact: true, name: "Title" })
           ).toHaveCount(0);

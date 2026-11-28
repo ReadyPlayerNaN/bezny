@@ -57,6 +57,11 @@ export {
   AdminDefaultErrorPage,
 } from "./admin-resource-states.js";
 
+const SaveStatus = ({ saving }: { saving: boolean }) => {
+  const { t } = useTranslation("beznyAdmin");
+  return <output>{saving ? t("defaults.saving") : ""}</output>;
+};
+
 const CommandButton = ({ command }: { command: AdminCommand }) => {
   const { t } = useTranslation("beznyAdmin");
   const [failed, setFailed] = useState(false);
@@ -504,6 +509,7 @@ const DefaultEntityForm = () => {
               {t("defaults.save", { defaultValue: "Save" })}
             </Submit>
             {pageCommands[1] && <CommandButton command={pageCommands[1]} />}
+            <SaveStatus saving={saving} />
           </div>
         </form>
       </FormProvider>
