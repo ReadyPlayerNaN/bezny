@@ -37,7 +37,7 @@ export interface NavigationTarget {
   anchor: HTMLElement;
   x: number;
   y: number;
-  point: [number, number];
+  points: [number, number][];
 }
 
 export const navigationEventElement = (event: Event): HTMLElement | undefined =>
@@ -90,12 +90,12 @@ const visibleNavigationStyle = (element: HTMLElement): boolean => {
   );
 };
 
-const exposedNavigationPoint = (
+const exposedNavigationPoints = (
   element: HTMLElement,
   points: [number, number][]
 ) => {
   const document = element.ownerDocument;
-  return points.find(([x, y]) => {
+  return points.filter(([x, y]) => {
     const hit =
       typeof document.elementFromPoint === "function"
         ? document.elementFromPoint(x, y)
@@ -107,7 +107,7 @@ const exposedNavigationPoint = (
 /** Clip each client rect to the viewport, then sample exposed points (including wrapped links). */
 export const navigationPosition = (
   element: HTMLElement
-): Pick<NavigationTarget, "x" | "y" | "point"> | undefined => {
+): Pick<NavigationTarget, "x" | "y" | "points"> | undefined => {
   const view = element.ownerDocument.defaultView;
   if (!view || !element.isConnected || !visibleNavigationStyle(element)) {
     return;
@@ -122,13 +122,13 @@ export const navigationPosition = (
     }
     const insetX = Math.min(2, (right - left) / 2);
     const insetY = Math.min(2, (bottom - top) / 2);
-    const point = exposedNavigationPoint(element, [
+    const points = exposedNavigationPoints(element, [
       [left + insetX, top + insetY],
       [(left + right) / 2, (top + bottom) / 2],
       [right - insetX, bottom - insetY],
     ]);
-    if (point) {
-      return { point, x: left, y: top };
+    if (points.length > 0) {
+      return { points, x: left, y: top };
     }
   }
 };

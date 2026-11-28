@@ -50,10 +50,43 @@ for (const direction of ["ltr", "rtl"]) {
         await expect(pager).toHaveText(pageLabel(index));
         const layout = await badges.evaluateAll((nodes) => {
           const rects = nodes.map((node) => node.getBoundingClientRect());
+          const controls = [
+            ...document.querySelectorAll(".actions button"),
+          ].filter((button) => {
+            const rect = button.getBoundingClientRect();
+            return rect.bottom > 1 && rect.top < innerHeight;
+          });
+          const allBadges = [
+            ...document.querySelectorAll("[data-bezny-hint-code]"),
+          ];
+          const associated = nodes.every((node, badgeIndex) => {
+            const target = controls[allBadges.indexOf(node)];
+            const anchor = target.getBoundingClientRect();
+            const rect = rects[badgeIndex];
+            if (
+              rect.left === Math.max(0, anchor.left) &&
+              rect.top === Math.max(0, anchor.top)
+            ) {
+              return true;
+            }
+            const point = document.querySelector(
+              `[data-bezny-hint-leader="${node.dataset.beznyHintCode}"]:not([data-hidden]) circle`
+            );
+            return (
+              point &&
+              target.contains(
+                document.elementFromPoint(
+                  point.cx.baseVal.value,
+                  point.cy.baseVal.value
+                )
+              )
+            );
+          });
           const header = document
             .querySelector("[data-bezny-hint-pager]")
             .getBoundingClientRect();
           return {
+            associated,
             codes: nodes.map((node) => node.dataset.beznyHintCode),
             contained: rects.every(
               (rect) =>
@@ -77,7 +110,10 @@ for (const direction of ["ltr", "rtl"]) {
           };
         });
         assert.ok(
-          layout.contained && !layout.overlapping && layout.codes.length > 0
+          layout.associated &&
+            layout.contained &&
+            !layout.overlapping &&
+            layout.codes.length > 0
         );
         if (await leaders.count()) {
           leaderPage = index;

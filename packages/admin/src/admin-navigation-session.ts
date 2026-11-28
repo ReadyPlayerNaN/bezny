@@ -116,11 +116,15 @@ const createNavigationOverlay = (
   const leaders = document.createElementNS(svgNamespace, "svg");
   leaders.setAttribute("class", styles.leaders ?? "");
   overlay.prepend(leaders);
-  const connectors = markers.map(({ code, point: [x, y] }, index) => {
-    const end = layout.placements[index]?.leader;
-    if (!end) {
+  const connectors = markers.map(({ code }, index) => {
+    const leader = layout.placements[index]?.leader;
+    if (!leader) {
       return null;
     }
+    const {
+      start: [x, y],
+      end,
+    } = leader;
     const connector = document.createElementNS(svgNamespace, "g");
     connector.dataset.beznyHintLeader = code;
     const line = document.createElementNS(svgNamespace, "line");
