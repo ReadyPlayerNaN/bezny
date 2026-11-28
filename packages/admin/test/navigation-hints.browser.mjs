@@ -84,7 +84,19 @@ for (const direction of ["ltr", "rtl"]) {
               Number(paint.strokeWidth.replace(/px$/u, "")) / 2;
             const x = point.cx.baseVal.value;
             const y = point.cy.baseVal.value;
+            const line = point.parentElement.querySelector("line");
+            const endX = line.x2.baseVal.value;
+            const endY = line.y2.baseVal.value;
+            const clearCorridor = rects.every(
+              (neighbor, neighborIndex) =>
+                neighborIndex === badgeIndex ||
+                Math.max(x, endX) + extent <= neighbor.left ||
+                Math.min(x, endX) - extent >= neighbor.right ||
+                Math.max(y, endY) + extent <= neighbor.top ||
+                Math.min(y, endY) - extent >= neighbor.bottom
+            );
             return (
+              clearCorridor &&
               x - extent >= 0 &&
               x + extent <= innerWidth &&
               y - extent >= 0 &&

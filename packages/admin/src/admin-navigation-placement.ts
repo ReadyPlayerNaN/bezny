@@ -143,13 +143,31 @@ export const placeNavigationHints = (
       const { left, top, edge, leader } = position;
       const right = left + size.width;
       const bottom = top + size.height;
-      const [xPoint, yPoint] = leader?.start ?? [left, top];
-      const bounds = {
-        bottom: Math.max(bottom, yPoint),
-        left: Math.min(left, xPoint),
-        right: Math.max(right, xPoint),
-        top: Math.min(top, yPoint),
-      };
+      // Reserve a conservative box for the painted leader, not just its centerline.
+      const bounds = leader
+        ? {
+            bottom: Math.max(
+              bottom,
+              leader.start[1] + dotExtent,
+              leader.end[1] + dotExtent
+            ),
+            left: Math.min(
+              left,
+              leader.start[0] - dotExtent,
+              leader.end[0] - dotExtent
+            ),
+            right: Math.max(
+              right,
+              leader.start[0] + dotExtent,
+              leader.end[0] + dotExtent
+            ),
+            top: Math.min(
+              top,
+              leader.start[1] - dotExtent,
+              leader.end[1] - dotExtent
+            ),
+          }
+        : { bottom, left, right, top };
       const existing = pages.findIndex(
         (candidate) =>
           candidate.edge === edge &&
