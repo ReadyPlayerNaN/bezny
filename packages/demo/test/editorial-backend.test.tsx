@@ -117,6 +117,36 @@ describe("shared editorial backend transport", () => {
     expect(backend.diagnostics().pendingRequests).toBe(0);
   });
 
+  it("seeds a paginated publishing queue with drafts and localized page content", async () => {
+    const backend = client();
+    const page = await backend.request("list", {
+      entity: "pages",
+      query: { ...query, page: 2, pageSize: 3 },
+    });
+    expect({
+      titles: page.items.map(({ title }) => title),
+      total: page.total,
+    }).toStrictEqual({
+      titles: [
+        "Newsletter subscriber help",
+        "Events and accessibility",
+        "Event recordings archive",
+      ],
+      total: 8,
+    });
+    const drafts = await backend.request("list", {
+      entity: "pages",
+      query: { ...query, filters: { status: "draft" } },
+    });
+    expect(drafts.items.map(({ id }) => id)).toStrictEqual(["4", "6", "8"]);
+    const localized = await backend.request("get", {
+      entity: "pages",
+      id: "5",
+      locale: "cs",
+    });
+    expect(localized?.title).toBe("Akce a přístupnost");
+  });
+
   it("delivers entity invalidations to other clients and unsubscribes on abort", async () => {
     const first = client();
     const second = client();

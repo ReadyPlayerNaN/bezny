@@ -145,8 +145,11 @@ describe("demo authentication", () => {
       "Google Editor"
     );
     await user.keyboard("{ArrowDown}");
-    await screen.findByRole("menu");
-    await user.keyboard("{ArrowDown}");
+    const reopenedEdit = await screen.findByRole("menuitem", {
+      name: "Edit account",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(reopenedEdit));
+    await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(document.activeElement?.getAttribute("role")).toBe("menuitemradio");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(document.activeElement).toBe(trigger));

@@ -26,24 +26,76 @@ const articleSeeds: EditorialRecord[] = [
     title: "Welcome to Bezny",
   },
   {
-    body: "Draft notes for the next release.",
+    body: "Draft release brief: confirm the rollout date with engineering, collect screenshots from support, and prepare the reader-facing changelog before sign-off.",
     id: "2",
     published: false,
     title: "Planning the next release",
   },
   {
-    body: "Select articles to work with several records at once.",
+    body: "A newsroom guide to reviewing a batch of stories: verify headlines and links, check image captions, and leave a note for the assigning editor when a story is ready.",
     id: "3",
     published: true,
     title: "Working with articles",
   },
 ];
+const eventsPage = {
+  body: "Our calendar lists public newsroom events. Each listing includes venue access, registration requirements, and a contact for accommodation requests.",
+  title: "Events and accessibility",
+};
 const pageSeeds: EditorialRecord[] = [
   {
-    body: "Learn about our publication.",
+    body: "Meet the editorial team and learn how we commission, verify, and update our reporting. For corrections, include the story URL and the passage in question.",
     id: "1",
     published: true,
     title: "About us",
+  },
+  {
+    body: "We verify names, dates, and claims against primary sources before publication. Material changes are dated and described at the end of the story.",
+    id: "2",
+    published: true,
+    title: "Editorial standards and corrections",
+  },
+  {
+    body: "Pitch one specific story in under 300 words. Tell us what is new, who you would interview, and why our readers need it now. The commissioning editor replies within ten business days.",
+    id: "3",
+    published: true,
+    title: "Pitch a story",
+  },
+  {
+    body: "Draft for the audience team: document the weekly send schedule, where subscribers can change their preferences, and how they can report a delivery problem.",
+    id: "4",
+    published: false,
+    title: "Newsletter subscriber help",
+  },
+  {
+    ...eventsPage,
+    content: {
+      cs: {
+        body: "V kalendáři najdete veřejné akce redakce. U každé uvádíme dostupnost místa, podmínky registrace a kontakt pro žádosti o asistenci.",
+        title: "Akce a přístupnost",
+      },
+      en: eventsPage,
+    },
+    id: "5",
+    published: true,
+  },
+  {
+    body: "Draft checklist: confirm replay rights and caption availability before publishing the archive. Each entry should list speakers, date, and a transcript or recording when available.",
+    id: "6",
+    published: false,
+    title: "Event recordings archive",
+  },
+  {
+    body: "Send syndication requests with the story URL, intended audience, deadline, and distribution channels. Permission must be confirmed before republication.",
+    id: "7",
+    published: true,
+    title: "Reuse and licensing",
+  },
+  {
+    body: "Draft awaiting finance review. List the current partners, state which events they support, and explain how editorial staff retain independence.",
+    id: "8",
+    published: false,
+    title: "Community partnerships",
   },
 ];
 const maxDemoRecords = 200;
@@ -82,7 +134,7 @@ export const createEditorialRepository = () => {
   ]);
   const nextIds = new Map([
     ["articles", 4],
-    ["pages", 2],
+    ["pages", pageSeeds.length + 1],
   ]);
   let disposed = false;
   const dataset = (key: string) => {

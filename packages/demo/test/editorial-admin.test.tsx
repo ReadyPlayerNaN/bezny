@@ -738,8 +738,8 @@ describe("registration-driven editorial admin", () => {
     );
     await runCommand(user, "Save");
     await main.findByRole("heading", { level: 1, name: "Contact" });
-    expect(application.router.state.location.pathname).toBe("/pages/2");
-    await expect(readRecords(application, "pages")).resolves.toHaveLength(2);
+    expect(application.router.state.location.pathname).toBe("/pages/9");
+    await expect(readRecords(application, "pages")).resolves.toHaveLength(9);
     await expect(readRecords(application, "articles")).resolves.toHaveLength(3);
   });
 

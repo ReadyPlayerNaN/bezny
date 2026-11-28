@@ -43,6 +43,7 @@ describe("editorial adapter lifecycle", () => {
   it("bounds field lengths independently of frontend form validation", async () => {
     const repository = createEditorialRepository();
     const adapter = repository.adapter("articles");
+    const initialRecords = repository.diagnostics().records;
     if (!adapter.create) {
       throw new Error("Expected writable demo adapter.");
     }
@@ -56,7 +57,7 @@ describe("editorial adapter lifecycle", () => {
         { signal: new AbortController().signal }
       )
     ).rejects.toThrow("configured length limit");
-    expect(repository.diagnostics().records).toBe(4);
+    expect(repository.diagnostics().records).toBe(initialRecords);
     repository.dispose();
   });
 
