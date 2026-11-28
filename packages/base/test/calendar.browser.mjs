@@ -214,8 +214,8 @@ test("calendar focus remains visible in forced colors", async (context) => {
   });
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto(fixture.url);
-  await page.getByRole("button", { name: "Open calendar" }).focus();
-  await page.keyboard.press("Enter");
+  const dateTrigger = page.getByRole("button", { name: "Open calendar" });
+  await dateTrigger.press("Enter");
   const selected = page.getByRole("button", { name: "February 29, 2024" });
   await expect(selected).toBeFocused();
   assert.equal(
@@ -238,8 +238,8 @@ test("calendar focus remains visible in forced colors", async (context) => {
     path: path.join(fixture.artifacts, "forced-colors.png"),
   });
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Choose month" }).focus();
-  await page.keyboard.press("Enter");
+  await expect(dateTrigger).toBeFocused();
+  await page.getByRole("button", { name: "Choose month" }).press("Enter");
   const selectedMonth = page.getByRole("button", {
     exact: true,
     name: "February 2024",
