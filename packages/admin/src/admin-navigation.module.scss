@@ -35,10 +35,21 @@
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
   font-weight: appearance.token("font-weight");
-  white-space: nowrap;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   pointer-events: none;
 
   &[hidden] {
     display: none;
   }
+}
+
+.pager {
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  text-align: center;
+  direction: ltr;
 }

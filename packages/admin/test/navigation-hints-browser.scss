@@ -1,0 +1,15 @@
+html.enlarged {
+  font-size: 200%;
+}
+.actions {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+}
+.actions button {
+  inline-size: 20px;
+  block-size: 21px;
+  padding: 0;
+}

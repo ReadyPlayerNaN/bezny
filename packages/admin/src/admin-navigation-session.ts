@@ -1,4 +1,5 @@
 import { navigationHintCodes } from "./admin-navigation-hint-codes.js";
+import { placeNavigationHints } from "./admin-navigation-placement.js";
 import {
   activateNavigationTarget,
   navigationEditor,
@@ -81,9 +82,6 @@ const createNavigationOverlay = (
     badge.className = styles.badge ?? "";
     badge.textContent = code.toUpperCase();
     badge.dataset.beznyHintCode = code;
-    // Reserve space proportional to the code, including long codes from small alphabets.
-    badge.style.left = `max(0px, min(${target.x}px, calc(100vw - ${code.length + 2}em)))`;
-    badge.style.top = `min(${target.y}px, calc(100vh - 2em))`;
     fragment.append(badge);
     return { ...target, badge, code };
   });
@@ -94,7 +92,20 @@ const createNavigationOverlay = (
   if (hasPopover) {
     overlay.showPopover();
   }
-  return { markers, overlay };
+  const pager = document.createElement("span");
+  pager.className = `${styles.badge} ${styles.pager}`;
+  pager.dataset.beznyHintPager = "";
+  pager.hidden = true;
+  overlay.append(pager);
+  const layout = placeNavigationHints(
+    markers,
+    {
+      height: document.defaultView?.innerHeight ?? 0,
+      width: document.defaultView?.innerWidth ?? 0,
+    },
+    pager
+  );
+  return { layout, markers, overlay, pager };
 };
 
 export const startNavigationSession = (
@@ -114,12 +125,24 @@ export const startNavigationSession = (
   if (targets.length === 0) {
     return;
   }
-  const { overlay, markers } = createNavigationOverlay(
+  const { overlay, markers, pager, layout } = createNavigationOverlay(
     targets,
     alphabet,
     scope
   );
   let prefix = "";
+  let page = 0;
+  const renderPage = () => {
+    for (const [index, marker] of markers.entries()) {
+      marker.badge.hidden =
+        layout.placements[index]?.page !== page ||
+        !marker.code.startsWith(prefix);
+    }
+    if (layout.count > 1) {
+      pager.textContent = `${page + 1} / ${layout.count} · PgUp / PgDn`;
+    }
+  };
+  renderPage();
   let ended = false;
   let removeListeners: (() => void) | null = null;
   const cancel = () => {
@@ -143,7 +166,10 @@ export const startNavigationSession = (
     }
   };
   const updatePrefix = (next: string) => {
-    const matches = markers.filter((marker) => marker.code.startsWith(next));
+    const matches = markers.filter(
+      (marker, index) =>
+        layout.placements[index]?.page === page && marker.code.startsWith(next)
+    );
     if (matches.length === 0) {
       return;
     }
@@ -154,12 +180,7 @@ export const startNavigationSession = (
       activateNavigationTarget(selected);
       return;
     }
-    for (const marker of markers) {
-      const hidden = !marker.code.startsWith(prefix);
-      if (marker.badge.hidden !== hidden) {
-        marker.badge.hidden = hidden;
-      }
-    }
+    renderPage();
   };
   const onHintKey = (event: KeyboardEvent) => {
     const element = navigationEventElement(event);
@@ -173,6 +194,17 @@ export const startNavigationSession = (
     if (event.key === "Escape") {
       consumeNavigationKey(event);
       cancel();
+      return;
+    }
+    if (
+      layout.count > 1 &&
+      (event.key === "PageUp" || event.key === "PageDown")
+    ) {
+      consumeNavigationKey(event);
+      const step = event.key === "PageDown" ? 1 : -1;
+      page = Math.max(0, Math.min(layout.count - 1, page + step));
+      prefix = "";
+      renderPage();
       return;
     }
     const key = event.key.toLowerCase();
