@@ -4,16 +4,19 @@ import { defineConfig } from "vitest/config";
 
 import { externalSelectViewportStyles } from "./select-viewport-styles.js";
 
-// These entry points reach Radix's private scroll-lock integration. Bundle them
-// so the shipped package, not the host's resolver, owns the CSP-compatible adapter.
+// Bundle the scroll-lock integration and every Base consumer of Radix's
+// dismissal stack so the shipped package includes the nested Escape fix.
 const modalPrimitives = new Set([
   "@radix-ui/react-alert-dialog",
   "@radix-ui/react-context-menu",
   "@radix-ui/react-dialog",
+  "@radix-ui/react-dismissable-layer",
   "@radix-ui/react-dropdown-menu",
   "@radix-ui/react-menu",
   "@radix-ui/react-popover",
   "@radix-ui/react-select",
+  "@radix-ui/react-toast",
+  "@radix-ui/react-tooltip",
 ]);
 const externalDependencies =
   /^(?:react|react-dom|react-hook-form|lucide-react|@radix-ui\/react-[\w-]+)(?:\/.*)?$/u;

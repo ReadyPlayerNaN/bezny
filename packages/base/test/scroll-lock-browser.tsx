@@ -104,6 +104,25 @@ const DirectionFixture = () => {
     </>
   );
 };
+const NestedDialogFixture = () => (
+  <Dialog>
+    <DialogTrigger>Open outer</DialogTrigger>
+    <DialogContent>
+      <DialogTitle>Outer dialog</DialogTitle>
+      <DialogDescription>Outer description</DialogDescription>
+      <DialogClose>Close outer</DialogClose>
+      <AlertDialog>
+        <AlertDialogTrigger>Open inner</AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogTitle>Inner dialog</AlertDialogTitle>
+          <AlertDialogDescription>Inner description</AlertDialogDescription>
+          <AlertDialogCancel>Close inner</AlertDialogCancel>
+        </AlertDialogContent>
+      </AlertDialog>
+    </DialogContent>
+  </Dialog>
+);
+
 const Fixture = () => {
   const [selected, setSelected] = useState(false);
   const [actions, setActions] = useState(0);
@@ -238,6 +257,9 @@ const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Fixture root missing.");
 }
+const BrowserFixture = parameters.has("nestedDialogs")
+  ? NestedDialogFixture
+  : Fixture;
 createRoot(root).render(
-  parameters.has("radioDirection") ? <DirectionFixture /> : <Fixture />
+  parameters.has("radioDirection") ? <DirectionFixture /> : <BrowserFixture />
 );

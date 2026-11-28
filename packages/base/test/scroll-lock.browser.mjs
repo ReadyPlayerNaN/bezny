@@ -82,6 +82,30 @@ test.after(async () => {
   await browser.close();
   await server[Symbol.asyncDispose]();
 });
+test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?nestedDialogs`);
+  await page.getByRole("button", { name: "Open outer" }).press("Enter");
+  const outer = page.getByRole("dialog", {
+    includeHidden: true,
+    name: "Outer dialog",
+  });
+  const innerTrigger = outer.getByRole("button", {
+    includeHidden: true,
+    name: "Open inner",
+  });
+  await innerTrigger.press("Enter");
+  const inner = page.getByRole("alertdialog");
+  await expect(
+    inner.getByRole("button", { name: "Close inner" })
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(inner).toHaveCount(0);
+  await expect(outer).toBeVisible();
+  await expect(innerTrigger).toBeFocused();
+});
+
 test("polymorphic Button activates once on Space release", async (context) => {
   const page = await browser.newPage();
   context.after(() => page.close());
