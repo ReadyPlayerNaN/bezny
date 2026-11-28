@@ -93,21 +93,27 @@ describe("registration-driven editorial admin", () => {
       demoNavigationRects
     );
     const { user } = await renderDemo();
-    const toggle = screen.getByRole("button", {
-      name: "Keyboard navigation (F)",
-    });
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
-    act(() => toggle.focus());
+    const account = screen.getByRole("button", { name: "Account menu" });
+    act(() => account.focus());
     await user.keyboard("f");
     expect(document.querySelector("[data-bezny-hint-overlay]")).not.toBeNull();
+    await user.keyboard("{Escape}{Enter}");
+    const toggle = await screen.findByRole("menuitemcheckbox", {
+      name: "Keyboard navigation (F)",
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    act(() => toggle.focus());
     await user.keyboard("{Enter}");
-    await user.keyboard("f");
-    expect({
-      enabled: toggle.getAttribute("aria-pressed"),
-      overlay: document.querySelector("[data-bezny-hint-overlay]"),
-    }).toStrictEqual({ enabled: "false", overlay: null });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await user.keyboard("{Escape}f");
+    expect(document.querySelector("[data-bezny-hint-overlay]")).toBeNull();
     await user.keyboard("{Enter}");
-    await user.keyboard("f");
+    const reopened = await screen.findByRole("menuitemcheckbox", {
+      name: "Keyboard navigation (F)",
+    });
+    act(() => reopened.focus());
+    await user.keyboard("{Enter}");
+    await user.keyboard("{Escape}f");
     expect(document.querySelector("[data-bezny-hint-overlay]")).not.toBeNull();
   });
 

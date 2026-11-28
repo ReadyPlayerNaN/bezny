@@ -16,10 +16,8 @@ import {
 import { AdminHeader } from "@bezny/admin/header";
 import { AdminKeyboardNavigation } from "@bezny/admin/keyboard-navigation";
 import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
-import { IconButton } from "@bezny/base";
 import { Outlet } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
-import { Keyboard } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -104,17 +102,10 @@ const EditorialWorkspace = ({
           <AdminHeader
             title={t("shell")}
             tools={
-              <>
-                <IconButton
-                  icon={Keyboard}
-                  variant="secondary"
-                  aria-label={t("keyboardNavigation")}
-                  aria-pressed={navigationEnabled}
-                  title={t("keyboardNavigation")}
-                  onClick={() => setNavigationEnabled((current) => !current)}
-                />
-                <EditorialAccountMenu />
-              </>
+              <EditorialAccountMenu
+                navigationEnabled={navigationEnabled}
+                onNavigationEnabledChange={setNavigationEnabled}
+              />
             }
           />
         }

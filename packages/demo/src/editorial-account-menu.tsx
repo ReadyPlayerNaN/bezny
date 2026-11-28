@@ -1,5 +1,6 @@
 import { adminSelectionAtom } from "@bezny/admin/entities";
 import { AdminAccountMenu, AdminLanguageMenuItems } from "@bezny/admin/header";
+import { DropdownMenuCheckboxItem } from "@bezny/base";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 
@@ -10,8 +11,15 @@ import {
 import { noticeAtom } from "./editorial-notices.js";
 
 /** Demo authentication bindings only; all account UI belongs to admin. */
-export const EditorialAccountMenu = () => {
+export const EditorialAccountMenu = ({
+  navigationEnabled,
+  onNavigationEnabledChange,
+}: {
+  navigationEnabled: boolean;
+  onNavigationEnabledChange: (enabled: boolean) => void;
+}) => {
   const { t } = useTranslation("authentication");
+  const { t: editorial } = useTranslation("editorial");
   const user = useAtomValue(editorialUserAtom);
   const authentication = useAtomValue(editorialAuthenticationAtom);
   const setSelection = useSetAtom(adminSelectionAtom);
@@ -32,6 +40,13 @@ export const EditorialAccountMenu = () => {
         setNotice(null);
       }}
     >
+      <DropdownMenuCheckboxItem
+        checked={navigationEnabled}
+        onCheckedChange={onNavigationEnabledChange}
+        onSelect={(event) => event.preventDefault()}
+      >
+        {editorial("keyboardNavigation")}
+      </DropdownMenuCheckboxItem>
       <AdminLanguageMenuItems />
     </AdminAccountMenu>
   );
