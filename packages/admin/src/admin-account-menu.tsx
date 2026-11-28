@@ -51,6 +51,8 @@ const AccountForm = ({
   onSave: (values: AdminAccountValues) => Promise<void>;
 }) => {
   const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
   const form = useForm<AdminAccountValues>({
     defaultValues: { email: user.email, name: user.name },
   });
@@ -58,16 +60,25 @@ const AccountForm = ({
     <form
       className={styles.form}
       noValidate
-      onSubmit={form.handleSubmit(async (values) => {
-        try {
-          await onSave({
-            email: values.email.trim(),
-            name: values.name.trim(),
-          });
-        } catch {
-          form.setError("root", { message: t("accountError") });
-        }
-      })}
+      onSubmit={async (event) => {
+        await form.handleSubmit(async (values) => {
+          if (pending.current) {
+            return;
+          }
+          pending.current = true;
+          setSaving(true);
+          try {
+            await onSave({
+              email: values.email.trim(),
+              name: values.name.trim(),
+            });
+          } catch {
+            form.setError("root", { message: t("accountError") });
+          }
+          pending.current = false;
+          setSaving(false);
+        })(event);
+      }}
     >
       <TextField<AdminAccountValues>
         control={form.control}
@@ -92,12 +103,13 @@ const AccountForm = ({
         <p role="alert">{form.formState.errors.root.message}</p>
       )}
       <div className={styles.actions}>
-        <Submit loading={form.formState.isSubmitting}>
+        <Submit loading={saving || form.formState.isSubmitting}>
           {t("saveAccount")}
         </Submit>
         <DialogClose asChild>
           <Button variant="secondary">{t("cancel")}</Button>
         </DialogClose>
+        <output>{saving ? t("accountSaving") : ""}</output>
       </div>
     </form>
   );
@@ -118,6 +130,15 @@ export const AdminAccountMenu = ({
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const editSession = useRef(0);
+  const [formKey, setFormKey] = useState(0);
+  const changeEditing = (open: boolean) => {
+    editSession.current += 1;
+    if (open) {
+      setFormKey(editSession.current);
+    }
+    setEditing(open);
+  };
   const initials =
     user.name
       .trim()
@@ -127,11 +148,14 @@ export const AdminAccountMenu = ({
       .join("")
       .toLocaleUpperCase(i18n.resolvedLanguage) || "?";
   const handleSave = async (values: AdminAccountValues) => {
+    const session = editSession.current;
     await onSave?.(values);
-    setEditing(false);
+    if (session === editSession.current) {
+      changeEditing(false);
+    }
   };
   return (
-    <Dialog open={editing} onOpenChange={setEditing}>
+    <Dialog open={editing} onOpenChange={changeEditing}>
       <DropdownMenu dir={i18n.dir()} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <IconButton
@@ -183,7 +207,7 @@ export const AdminAccountMenu = ({
             <bdi dir="ltr">{user.email}</bdi>
           </DropdownMenuLabel>
           {onSave && (
-            <DropdownMenuItem onSelect={() => setEditing(true)}>
+            <DropdownMenuItem onSelect={() => changeEditing(true)}>
               {t("editAccount")}
             </DropdownMenuItem>
           )}
@@ -235,7 +259,7 @@ export const AdminAccountMenu = ({
           <DialogDescription>
             {description ?? t("accountDescription")}
           </DialogDescription>
-          <AccountForm user={user} onSave={handleSave} />
+          <AccountForm key={formKey} user={user} onSave={handleSave} />
         </DialogContent>
       )}
     </Dialog>

@@ -275,6 +275,43 @@ describe("admin header chrome", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("deduplicates pending account saves and keeps a reopened editor open", async () => {
+    const user = userEvent.setup();
+    const pending = Promise.withResolvers<null>();
+    const save = vi.fn<(values: AdminAccountValues) => Promise<void>>(
+      async () => {
+        await pending.promise;
+      }
+    );
+    mount(<AdminAccountMenu user={account} onSave={save} />);
+    const trigger = screen.getByRole("button", { name: "Account menu" });
+    const openEditor = async () => {
+      await user.click(trigger);
+      await user.click(screen.getByRole("menuitem", { name: "Edit account" }));
+      return await screen.findByRole("dialog");
+    };
+    const editor = await openEditor();
+    const submit = within(editor).getByRole("button", { name: "Save account" });
+    await user.click(submit);
+    expect(within(editor).getByRole("status").textContent).toBe(
+      "Saving account…"
+    );
+    const form = submit.closest("form");
+    if (!form) {
+      throw new Error("Account form missing");
+    }
+    fireEvent.submit(form);
+    await user.click(within(editor).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const reopened = await openEditor();
+    pending.resolve(null);
+    await pending.promise;
+    await user.tab();
+    expect(screen.getByRole("dialog")).toBe(reopened);
+    expect(within(reopened).getByRole("status").textContent).toBe("");
+    expect(save).toHaveBeenCalledOnce();
+  });
+
   it("delegates logout, reports rejection, and permits retry", async () => {
     const user = userEvent.setup();
     const pending = Promise.withResolvers<undefined>();
