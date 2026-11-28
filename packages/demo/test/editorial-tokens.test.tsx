@@ -32,7 +32,7 @@ describe("editorial demo tokens", () => {
     );
   });
 
-  it("resolves compact shell dimensions through all four token layers", () => {
+  it("resolves footer typography through all four token layers", () => {
     const { css } = compileString(
       '@use "../../base/src/tokens"; @use "editorial-admin.module";',
       sassOptions
@@ -47,14 +47,11 @@ describe("editorial demo tokens", () => {
       const reference = value?.match(/^var\((?<token>--bezny-[\w-]+)\)$/u);
       return reference?.groups?.token ? resolve(reference.groups.token) : value;
     };
-    expect(resolve("--bezny-control-editorial-demo-status-font-size")).toBe(
-      "0.5rem"
+    expect(resolve("--bezny-control-editorial-demo-font-size")).toBe(
+      resolve("--bezny-structural-surface-font-size")
     );
-    expect(resolve("--bezny-control-editorial-demo-status-line-height")).toBe(
-      "0.75rem"
-    );
-    expect(resolve("--bezny-control-editorial-demo-status-height")).toBe(
-      "1.25rem"
+    expect(resolve("--bezny-control-editorial-demo-line-height")).toMatch(
+      /rem$/u
     );
   });
 
@@ -65,17 +62,14 @@ describe("editorial demo tokens", () => {
     expect(css).not.toMatch(/\.headerTools/u);
   });
 
-  it("leaves banner sizing to Shell and reserves space for the status bar", () => {
+  it("leaves banner sizing to Shell and lets the status text wrap in flow", () => {
     const { css } = compile(path.resolve("src/editorial-admin.module.scss"));
     expect(css).not.toMatch(
       /\.application[^{}]*> header[^{}]*\{[^}]*\b(?:max-)?(?:height|padding)[\w-]*:/u
     );
     expect(css).not.toMatch(/\.application > main/u);
     expect(css).toMatch(
-      /\.statusBar \{[^}]*position: fixed;[^}]*inset-block-end: 0;[^}]*font-size: var\(--bezny-control-editorial-demo-status-font-size\);/u
-    );
-    expect(css).toMatch(
-      /\.application \{[^}]*padding-block-end: var\(--bezny-control-editorial-demo-status-height\);/u
+      /\.statusBar \{[^}]*overflow-wrap: anywhere;[^}]*font-size: var\(--bezny-control-editorial-demo-font-size\);/u
     );
     expect(css).not.toMatch(/\.(?:selectionBar|actionMenu|recordBody|form)\b/u);
   });

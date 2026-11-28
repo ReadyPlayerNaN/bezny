@@ -112,6 +112,11 @@ const EditorialWorkspace = () => {
             }
           />
         }
+        footer={
+          <output className={styles.statusBar} aria-label={t("currentContext")}>
+            {t("context", { label: contextLabel })}
+          </output>
+        }
         navigation={<AdminEntityNavigation />}
         navigationLabel={t("navigation")}
         openNavigationLabel={t("openNavigation")}
@@ -120,11 +125,6 @@ const EditorialWorkspace = () => {
         <output aria-label={t("notifications")}>{noticeText}</output>
         <Outlet />
       </AdminLayout>
-      <output className={styles.statusBar} aria-label={t("currentContext")}>
-        <span title={t("context", { label: contextLabel })}>
-          {t("context", { label: contextLabel })}
-        </span>
-      </output>
     </>
   );
 };

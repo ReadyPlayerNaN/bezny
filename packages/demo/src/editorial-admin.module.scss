@@ -3,26 +3,24 @@
 :global(body) {
   margin: 0;
 }
-.application,
-.statusBar {
+.application {
   @include appearance.declarations;
 }
 .application {
   color: appearance.token("text");
-  padding-block-end: appearance.token("status-height");
-  > nav,
-  > footer {
+  > nav {
     padding: appearance.token("padding-large");
   }
   > header,
-  > nav,
-  > footer {
+  > nav {
     background: appearance.token("background");
     border-block-end: appearance.token("border-width") solid
       appearance.token("border");
   }
   > footer {
-    color: appearance.token("muted");
+    border-block-start: appearance.token("border-width") solid
+      appearance.token("border");
+    background: appearance.token("background");
   }
 }
 .page {
@@ -38,26 +36,10 @@
   }
 }
 .statusBar {
-  position: fixed;
-  inset-block-end: 0;
-  inset-inline: 0;
-  z-index: appearance.token("z-index");
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  height: appearance.token("status-height");
-  padding-inline: appearance.token("gap");
-  border-block-start: appearance.token("border-width") solid
-    appearance.token("border");
-  background: appearance.token("background");
+  display: block;
+  overflow-wrap: anywhere;
   color: appearance.token("text");
   font-family: appearance.token("font-family");
-  font-size: appearance.token("status-font-size");
-  line-height: appearance.token("status-line-height");
-  white-space: nowrap;
-  > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
 }

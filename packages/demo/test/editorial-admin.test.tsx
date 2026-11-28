@@ -148,7 +148,11 @@ describe("registration-driven editorial admin", () => {
     ).toBeNull();
     expect(context.className).toContain("statusBar");
     expect(context.textContent).toBe("Context: Articles");
-    expect(screen.queryByRole("contentinfo")).toBeNull();
+    expect(
+      within(screen.getByRole("contentinfo")).getByRole("status", {
+        name: "Current context",
+      })
+    ).toBe(context);
   });
 
   it("preserves shared header tool styling and account-language keyboard focus", async () => {
