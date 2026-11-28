@@ -62,6 +62,33 @@ const defaults: AutocompleteLabels = {
 };
 const defaultOptionDisabled = () => false;
 const imeKeyCode = 229;
+const isComposingKey = (event: KeyboardEvent<HTMLInputElement>) =>
+  event.nativeEvent.isComposing || event.keyCode === imeKeyCode;
+const suggestionPageFraction = 0.9;
+const pageSuggestions = (
+  event: KeyboardEvent<HTMLInputElement>,
+  scrollport: HTMLDivElement | null
+) => {
+  if (
+    !scrollport ||
+    (event.key !== "PageDown" && event.key !== "PageUp") ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    scrollport.scrollHeight <= scrollport.clientHeight
+  ) {
+    return false;
+  }
+  event.preventDefault();
+  // Keep some of the previous page visible for continuous reading.
+  const step = Math.max(
+    1,
+    Math.floor(scrollport.clientHeight * suggestionPageFraction)
+  );
+  scrollport.scrollTop += event.key === "PageDown" ? step : -step;
+  return true;
+};
 const AutocompleteRetry = ({
   error,
   loading,
@@ -135,6 +162,7 @@ export const AutocompleteInput = <T,>({
   const errorId = `${id}-search-error`;
   const input = useRef<HTMLInputElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const suppressFocusOpen = useRef(false);
   const inputRef = useComposedRefs(input, ref);
@@ -211,14 +239,16 @@ export const AutocompleteInput = <T,>({
       event.defaultPrevented ||
       unavailable ||
       composing.current ||
-      event.nativeEvent.isComposing ||
-      event.keyCode === imeKeyCode
+      isComposingKey(event)
     ) {
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       move(event.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (pageSuggestions(event, panel.current)) {
       return;
     }
     if (event.key === "Enter") {
@@ -334,6 +364,7 @@ export const AutocompleteInput = <T,>({
           </div>
         </PopoverAnchor>
         <PopoverContent
+          ref={panel}
           container={portalContainer}
           className={styles.panel}
           role="presentation"

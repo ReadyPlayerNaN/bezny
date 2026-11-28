@@ -88,7 +88,15 @@ const App = () => {
   const error = query === "error" ? "Search unavailable" : undefined;
   let options: Item[] = [];
   if (!loading && !error && query !== "missing") {
-    options = items;
+    options = parameters.has("oversizedOption")
+      ? [
+          {
+            ...alpha,
+            detail: `${"TranslatedOptionDetail ".repeat(70)}Final line`,
+          },
+          ...items.slice(1),
+        ]
+      : items;
   }
   const handleQueryChange = (next: string) => {
     setQuery(next);

@@ -49,6 +49,49 @@ for (const direction of ["ltr", "rtl"]) {
   }
 }
 
+for (const direction of ["ltr", "rtl"]) {
+  test(`keyboard can read an oversized suggestion without changing selection (${direction})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      viewport: { height: 640, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(`${fixture.url}?dir=${direction}&oversizedOption`);
+    await page.locator("html").evaluate((element) => {
+      element.style.fontSize = "200%";
+    });
+    const input = page.getByRole("combobox", { exact: true, name: "Company" });
+    await input.fill("a");
+    const option = page.getByRole("option", { name: alphaOptionName });
+    await expect(option).toBeVisible();
+    const activeId = await option.getAttribute("id");
+    const finalLineVisible = () =>
+      option.evaluate((element) => {
+        const panel = element.closest('[data-state="open"]');
+        const detail = element.lastElementChild?.firstChild;
+        if (!panel || !detail?.textContent) {
+          return false;
+        }
+        const range = document.createRange();
+        range.setStart(detail, detail.textContent.length - "Final line".length);
+        range.setEnd(detail, detail.textContent.length);
+        const line = range.getBoundingClientRect();
+        const clip = panel.getBoundingClientRect();
+        return line.top >= clip.top && line.bottom <= clip.bottom;
+      });
+    assert.equal(await finalLineVisible(), false);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Measure after each sequential keystroke.
+    for (let step = 0; step < 24 && !(await finalLineVisible()); step += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- The next measurement depends on this keypress.
+      await page.keyboard.press("PageDown");
+    }
+    assert.equal(await finalLineVisible(), true);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute("aria-activedescendant", activeId);
+    await page.keyboard.press("Enter");
+    await expect(input).toHaveValue("Alpha");
+  });
+}
+
 test("active suggestion has a visible outline in forced colors", async (context) => {
   const page = await fixture.browser.newPage({ forcedColors: "active" });
   context.after(() => page.close());
