@@ -1,0 +1,81 @@
+/* oxlint-disable vitest/no-import-node-test, vitest/prefer-importing-vitest-globals, vitest/prefer-each -- Check shipped styles at narrow browser widths. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import {
+  Badge,
+  Button,
+  Card,
+  CardTitle,
+  EntityCard,
+  Heading,
+} from "@bezny/base";
+import { chromium, expect } from "@playwright/test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const css = readFileSync(
+  new URL(import.meta.resolve("@bezny/base/style.css")),
+  "utf-8"
+);
+const longLabel = "DlouhýNázev".repeat(25);
+const content = renderToStaticMarkup(
+  createElement(
+    "main",
+    null,
+    createElement(Heading, null, longLabel),
+    createElement(Badge, { type: "success" }, longLabel),
+    createElement(
+      Card,
+      null,
+      createElement(
+        CardTitle,
+        {
+          actions: [
+            createElement(Button, { key: "edit" }, "Edit"),
+            createElement(Button, { key: "review" }, longLabel),
+          ],
+        },
+        longLabel
+      )
+    ),
+    createElement(EntityCard, {
+      description: longLabel,
+      title: longLabel,
+      titleHref: "/record",
+      versionNumber: 2,
+    })
+  )
+);
+
+for (const direction of ["ltr", "rtl"]) {
+  test(`long headings, badges and cards stay within the viewport (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    await page.setContent(
+      `<html dir="${direction}"><style>${css}</style>${content}</html>`
+    );
+    const main = page.getByRole("main");
+    assert.equal(
+      await main.evaluate(
+        (element) =>
+          element.scrollWidth === element.clientWidth &&
+          document.documentElement.scrollWidth === innerWidth
+      ),
+      true
+    );
+    const edit = page.getByRole("button", { exact: true, name: "Edit" });
+    await page.keyboard.press("Tab");
+    await expect(edit).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { exact: true, name: longLabel })
+    ).toBeFocused();
+  });
+}

@@ -5,6 +5,7 @@
   @include heading-typography.declarations;
 
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: heading-typography.$font-family;
   font-weight: heading-typography.$font-weight;
   font-size: heading-typography.$font-size;

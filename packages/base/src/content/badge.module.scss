@@ -2,6 +2,9 @@
 .badge {
   @include appearance.declarations;
   display: inline-flex;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   align-items: center;
   justify-content: center;
   min-height: appearance.token("height");
@@ -13,7 +16,8 @@
   font-weight: appearance.token("font-weight");
   letter-spacing: appearance.token("letter-spacing");
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   @each $variant in (neutral, info, success, warning, critical) {
     &[data-type="#{$variant}"] {
       background: appearance.token("#{$variant}-background");

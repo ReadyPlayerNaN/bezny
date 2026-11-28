@@ -6,7 +6,8 @@
   @include appearance.declarations;
 }
 .card {
-  min-width: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");
   background: appearance.token("background");
@@ -23,13 +24,16 @@
 }
 .title > .heading {
   flex: 1;
-  min-width: 0;
+  min-inline-size: 0;
   font-size: appearance.token("title-font-size");
   line-height: appearance.token("title-line-height");
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: appearance.token("gap");
 }
 .body {
@@ -47,7 +51,7 @@
 .properties {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
   gap: appearance.token("gap");
 }
 .separator {
