@@ -11,6 +11,7 @@ import {
   EntityCard,
   Heading,
   LoginScreen,
+  ValueFilter,
 } from "@bezny/base";
 import { chromium, expect } from "@playwright/test";
 import { createElement } from "react";
@@ -50,6 +51,20 @@ const content = renderToStaticMarkup(
   )
 );
 
+const unexpectedAction = () => {
+  throw new Error("The static reflow fixture should not dispatch actions");
+};
+const filterMarkup = renderToStaticMarkup(
+  createElement(
+    "main",
+    null,
+    createElement(ValueFilter, {
+      label: "Owner",
+      onChange: unexpectedAction,
+      value: longLabel,
+    })
+  )
+);
 const loginMarkup = renderToStaticMarkup(
   createElement(LoginScreen, {
     description: longLabel,
@@ -57,12 +72,37 @@ const loginMarkup = renderToStaticMarkup(
       email: longLabel,
       submit: "Mit dem vorhandenen Benutzerkonto und Passwort anmelden",
     },
-    onLogin: () => {},
-    socialProviders: [{ id: "provider", label: longLabel, onLogin: () => {} }],
+    onLogin: unexpectedAction,
+    socialProviders: [
+      { id: "provider", label: longLabel, onLogin: unexpectedAction },
+    ],
   })
 );
 
 for (const direction of ["ltr", "rtl"]) {
+  test(`long filter summaries remain fully readable (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    await page.setContent(
+      `<html dir="${direction}"><style>${css}</style>${filterMarkup}</html>`
+    );
+    const badge = page.getByRole("button", { name: `Owner: ${longLabel}` });
+    await page.keyboard.press("Tab");
+    await expect(badge).toBeFocused();
+    assert.equal(
+      await badge.evaluate(
+        (element) =>
+          element.scrollWidth === element.clientWidth &&
+          document.documentElement.scrollWidth === innerWidth
+      ),
+      true
+    );
+  });
   test(`login actions and descriptions wrap at 320 CSS px (${direction})`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
