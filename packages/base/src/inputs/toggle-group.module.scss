@@ -3,12 +3,18 @@
 .group {
   @include appearance.declarations;
   display: inline-flex;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
   gap: appearance.token("gap");
   &[data-orientation="vertical"] {
-    flex-direction: column;
+    flex-flow: column nowrap;
   }
 }
 .item {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   min-height: appearance.token("height");
   padding-inline: appearance.token("padding");
   border: appearance.token("border-width") solid appearance.token("border");

@@ -141,6 +141,50 @@ test("forced colors distinguish switch state, invalidity and focus", async (cont
 });
 
 for (const direction of ["ltr", "rtl"]) {
+  test(`long toggle-group items fit and wrap (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 900, width: 320 },
+    });
+    const markup = renderToStaticMarkup(
+      createElement(
+        ToggleGroup,
+        { "aria-label": "Views", dir: direction, type: "single" },
+        createElement(ToggleGroupItem, { value: "first" }, longLabel),
+        createElement(ToggleGroupItem, { value: "second" }, longLabel),
+        createElement(ToggleGroupItem, { value: "third" }, "Short")
+      )
+    );
+    await page.setContent(
+      `<style>${css}html{font-size:200%}</style><main dir="${direction}">${markup}</main>`
+    );
+    const views = page.getByRole("radiogroup", { name: "Views" });
+    const measured = await views.evaluate((group) => {
+      const bounds = group.getBoundingClientRect();
+      return {
+        contained: [...group.children].every((item) => {
+          const rect = item.getBoundingClientRect();
+          return (
+            rect.left >= bounds.left &&
+            rect.right <= bounds.right &&
+            item.scrollWidth <= item.clientWidth
+          );
+        }),
+        pageWidth: document.documentElement.scrollWidth,
+        rows: new Set(
+          [...group.children].map((item) => item.getBoundingClientRect().top)
+        ).size,
+      };
+    });
+    assert.ok(
+      measured.contained && measured.pageWidth === 320 && measured.rows > 1,
+      JSON.stringify(measured)
+    );
+  });
+
   test(`long text input prefixes preserve editing space (${direction})`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
