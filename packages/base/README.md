@@ -370,7 +370,7 @@ Set `CHROMIUM_PATH` to your executable, or omit the assignment if `chromium` is 
 | `json-viewer.browser.mjs` | Tree/raw keyboard behavior, custom leaf actions, local overflow, nested light/dark themes, LTR/RTL and narrow/wide layouts under strict CSP |
 | `theme.browser.mjs` | OS preferences, explicit and nested themes, native colour schemes, control colours, focus rings, and contrast |
 | `interaction-contrast.browser.mjs` | Badges, entity links, highlighted rows/destructive actions, keyboard rings, and button fills in both themes |
-| `shell.browser.mjs` | Native navigation popovers, responsive breakpoint boundaries, and LTR/RTL layout |
+| `shell.browser.mjs` | Native navigation popovers, responsive breakpoint boundaries, inherited LTR/RTL motion, keyboard focus bounds and local scrolling |
 | `dialog-motion.browser.mjs` | Panel/backdrop enter and exit animations, preserved positioning, and reduced-motion behavior |
 | `table-skeleton.browser.mjs` | Analytical table semantics, numeric alignment, keyboard scrolling, entity-row loading geometry, nested themes, and reduced motion (`pnpm --filter @bezny/base test:content:browser`) |
 

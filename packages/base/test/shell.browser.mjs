@@ -8,6 +8,7 @@ import test from "node:test";
 import { pathToFileURL } from "node:url";
 
 import { Shell } from "@bezny/base";
+import { chromium, expect } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -87,6 +88,12 @@ const exercise = () => {
     returned,
   };
 };
+const assertSidebarSlide = (samples, navStart, navOffscreen) => {
+  for (const { navLeft } of samples) {
+    assert.ok(navLeft > Math.min(navStart, navOffscreen));
+    assert.ok(navLeft < Math.max(navStart, navOffscreen));
+  }
+};
 for (const width of [639, 640, 1023, 1024, 1280]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const reduced of [false, true]) {
@@ -96,7 +103,7 @@ for (const width of [639, 640, 1023, 1024, 1280]) {
           const fixture = path.join(directory, "shell.html");
           writeFileSync(
             fixture,
-            `<!doctype html><html dir="${direction}"><head><style>${css} html,body{margin:0;overflow:hidden}</style></head><body>${markup}<pre id="results"></pre><script>document.getElementById('results').textContent=JSON.stringify((${exercise.toString()})());</script></body></html>`
+            `<!doctype html><html dir="${direction === "rtl" ? "ltr" : "rtl"}"><head><style>${css} html,body{margin:0;overflow:hidden}</style></head><body><div dir="${direction}">${markup}</div><pre id="results"></pre><script>document.getElementById('results').textContent=JSON.stringify((${exercise.toString()})());</script></body></html>`
           );
           const browser = spawnSync(
             process.env.CHROMIUM_PATH ?? "chromium",
@@ -147,9 +154,13 @@ for (const width of [639, 640, 1023, 1024, 1280]) {
             assert.equal(opened.mainWidth, width);
             assert.equal(closed.mainLeft, 0);
             assert.equal(opened.mainLeft, direction === "ltr" ? 256 : -256);
+            const navStart = direction === "ltr" ? 0 : width - 256;
+            const navOffscreen = direction === "ltr" ? -256 : width;
+            assert.equal(opened.navLeft, navStart);
             assert.equal(returned.mainLeft, 0);
             assert.equal(returned.display, "none");
             if (!reduced) {
+              assertSidebarSlide([halfway, closing], navStart, navOffscreen);
               assert.ok(
                 Math.abs(halfway.mainLeft) > 0 &&
                   Math.abs(halfway.mainLeft) < 256
@@ -171,4 +182,132 @@ for (const width of [639, 640, 1023, 1024, 1280]) {
       });
     }
   }
+}
+
+const keyboardMarkup = renderToStaticMarkup(
+  createElement(
+    Shell,
+    {
+      footer: createElement(
+        "button",
+        { id: "footer", type: "button" },
+        "Footer action"
+      ),
+      header: createElement(
+        "button",
+        { id: "toolbar", type: "button" },
+        "Toolbar action"
+      ),
+      navigation: createElement(
+        "a",
+        { href: "/articles", id: "nav-link" },
+        "Articles"
+      ),
+    },
+    createElement(
+      "div",
+      { className: "actions" },
+      createElement(
+        "button",
+        { id: "leading", type: "button" },
+        "Leading action"
+      ),
+      createElement(
+        "button",
+        { id: "trailing", type: "button" },
+        "Trailing action"
+      )
+    )
+  )
+);
+
+const expectVisibleFocus = async (page, selector) => {
+  const target = page.locator(selector);
+  await expect(target).toBeFocused();
+  await expect
+    .poll(
+      () =>
+        target.evaluate((element) => {
+          const { left, right, top, bottom } = element.getBoundingClientRect();
+          return [left + 1, right - 1].every((x) =>
+            element.contains(document.elementFromPoint(x, (top + bottom) / 2))
+          );
+        }),
+      { message: selector }
+    )
+    .toBe(true);
+};
+
+const leftOf = async (locator) => {
+  const { x } = await locator.boundingBox();
+  return x;
+};
+
+for (const direction of ["ltr", "rtl"]) {
+  test(`compact keyboard push and resize with inherited ${direction}`, async () => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    try {
+      const page = await browser.newPage({
+        viewport: { height: 900, width: 640 },
+      });
+      await page.setContent(`<!doctype html><html dir="${direction === "rtl" ? "ltr" : "rtl"}"><style>${css}
+        body{margin:0}footer{text-align:end}.actions{display:flex;justify-content:space-between}
+        </style><body><div dir="${direction}">${keyboardMarkup}</div></body></html>`);
+      const trigger = 'button[popovertargetaction="toggle"]';
+      const nav = page.locator("nav");
+      const main = page.locator("main");
+      const tabThrough = async (selectors, key = "Tab") => {
+        for (const selector of selectors) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Focus order is sequential.
+          await page.keyboard.press(key);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Check each intermediate focus stop.
+          await expectVisibleFocus(page, selector);
+        }
+      };
+      await tabThrough([trigger]);
+      await page.keyboard.press("Enter");
+      await expect.poll(() => leftOf(nav)).toBe(direction === "rtl" ? 384 : 0);
+      assert.equal(await leftOf(main), direction === "rtl" ? -256 : 256);
+      const { width } = await main.boundingBox();
+      assert.equal(width, 640);
+      await tabThrough([
+        "#nav-link",
+        "#toolbar",
+        "#leading",
+        "#trailing",
+        "#footer",
+      ]);
+      await tabThrough(
+        ["#trailing", "#leading", "#toolbar", "#nav-link", trigger],
+        "Shift+Tab"
+      );
+      await page.keyboard.press("Escape");
+      await expect(nav).not.toBeVisible();
+      await expectVisibleFocus(page, trigger);
+      await page.keyboard.press("Enter");
+      await tabThrough(["#nav-link", "#toolbar", "#leading", "#trailing"]);
+      assert.equal(
+        await page.evaluate(() => document.scrollingElement.scrollWidth),
+        640
+      );
+      await page.setViewportSize({ height: 900, width: 1024 });
+      await expectVisibleFocus(page, "#trailing");
+      assert.equal(await leftOf(nav), direction === "rtl" ? 768 : 0);
+      await page.setViewportSize({ height: 900, width: 640 });
+      await expectVisibleFocus(page, "#trailing");
+      await page.keyboard.press("Escape");
+      await expect(nav).not.toBeVisible();
+      assert.equal(await leftOf(main), 0);
+      await expectVisibleFocus(page, "#trailing");
+      await tabThrough(["#leading", "#toolbar", trigger], "Shift+Tab");
+      await page.keyboard.press("Enter");
+      await expect
+        .poll(() => leftOf(main))
+        .toBe(direction === "rtl" ? -256 : 256);
+    } finally {
+      await browser.close();
+    }
+  });
 }

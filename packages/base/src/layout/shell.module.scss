@@ -1,4 +1,5 @@
 @use "./shell-appearance" as appearance;
+@use "../tokens/viewports";
 
 .shell,
 .navigation {
@@ -22,18 +23,13 @@
     border-block-end: appearance.token("border-width") solid
       appearance.token("border");
   }
-  > main {
-    grid-area: main;
-    min-width: 0;
-    padding: appearance.token("padding");
-  }
   > footer {
     grid-area: footer;
     padding: appearance.token("padding");
   }
   &:has(> .navigation:popover-open) {
     > header,
-    > main,
+    > .mainSlot,
     > footer {
       interactivity: inert;
     }
@@ -44,6 +40,19 @@
       display: block;
     }
   }
+}
+.mainSlot {
+  grid-area: main;
+  min-inline-size: 0;
+}
+.mainSlot,
+.mainScrollport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mainScrollport > main {
+  min-inline-size: 0;
+  padding: appearance.token("padding");
 }
 .toolbar {
   display: flex;
@@ -170,7 +179,7 @@
 @include appearance.at-least(compact) {
   .navigation[popover] {
     inset-block-start: appearance.token("header-height");
-    inset-inline-start: 0;
+    inset-inline-start: calc(-1 * appearance.token("sidebar-width"));
     inset-inline-end: auto;
     width: appearance.token("sidebar-width");
     height: calc(100dvh - appearance.token("header-height"));
@@ -178,61 +187,58 @@
     border-inline-end: appearance.token("border-width") solid
       appearance.token("border");
     opacity: 1;
-    translate: -100% 0;
     transition:
-      translate appearance.token("duration-exit")
+      inset-inline-start appearance.token("duration-exit")
         appearance.token("easing-exit"),
       display appearance.token("duration-exit") allow-discrete,
       overlay appearance.token("duration-exit") allow-discrete;
     &:popover-open {
-      translate: 0;
+      inset-inline-start: 0;
       transition-duration: appearance.token("duration-enter");
-    }
-  }
-  .shell[dir="rtl"] > .navigation[popover],
-  :root[dir="rtl"] .shell:not([dir="ltr"]) > .navigation[popover] {
-    translate: 100% 0;
-    &:popover-open {
-      translate: 0;
     }
   }
   @starting-style {
     .navigation[popover]:popover-open {
       opacity: 1;
-      translate: -100% 0;
-    }
-    .shell[dir="rtl"] > .navigation[popover]:popover-open,
-    :root[dir="rtl"]
-      .shell:not([dir="ltr"])
-      > .navigation[popover]:popover-open {
-      translate: 100% 0;
+      inset-inline-start: calc(-1 * appearance.token("sidebar-width"));
     }
   }
   .navigationHeader {
     display: none;
   }
-  .shell > main {
-    translate: 0;
-    transition: translate appearance.token("duration-exit")
-      appearance.token("easing-exit");
-  }
   .shell:has(> .navigation:popover-open) {
     > header,
-    > main,
+    > .mainSlot,
     > footer {
       interactivity: auto;
     }
-    > main {
-      translate: appearance.token("sidebar-width") 0;
-      transition-duration: appearance.token("duration-enter");
-      transition-timing-function: appearance.token("easing-enter");
-    }
   }
-  .shell[dir="rtl"]:has(> .navigation:popover-open) > main,
-  :root[dir="rtl"]
-    .shell:not([dir="ltr"]):has(> .navigation:popover-open)
-    > main {
-    translate: calc(-1 * appearance.token("sidebar-width")) 0;
+  @include viewports.below(wide) {
+    .shell[data-navigation="true"] > .mainSlot {
+      container-type: inline-size;
+    }
+    .shell[data-navigation="true"] > .mainSlot > .mainScrollport {
+      // Preserve the slot's full width as the visible scrollport narrows.
+      > main {
+        box-sizing: border-box;
+        inline-size: 100cqi;
+      }
+      margin-inline-start: 0;
+      transition:
+        margin-inline-start appearance.token("duration-exit")
+          appearance.token("easing-exit"),
+        overflow-x 0s appearance.token("duration-exit") allow-discrete;
+    }
+    .shell:has(> .navigation:popover-open) > .mainSlot > .mainScrollport {
+      margin-inline-start: appearance.token("sidebar-width");
+      overflow-x: auto;
+      transition: margin-inline-start appearance.token("duration-enter")
+        appearance.token("easing-enter");
+    }
+    // Settle the scrollport before the browser scrolls a focused action into view.
+    .shell[data-navigation="true"] > .mainSlot > .mainScrollport:focus-within {
+      transition: none;
+    }
   }
 }
 @include appearance.at-least(wide) {
@@ -241,9 +247,7 @@
     grid-template-columns: appearance.token("sidebar-width") minmax(0, 1fr);
   }
   .shell > .navigation[popover],
-  .shell > .navigation[popover]:popover-open,
-  .shell[dir="rtl"] > .navigation[popover],
-  :root[dir="rtl"] .shell:not([dir="ltr"]) > .navigation[popover] {
+  .shell > .navigation[popover]:popover-open {
     display: block;
     grid-area: navigation;
     position: sticky;
@@ -251,14 +255,12 @@
     height: auto;
     width: appearance.token("sidebar-width");
     opacity: 1;
-    translate: 0;
+    inset-inline-start: 0;
     transition: none;
   }
   // An already-open native popover remains in the top layer after resizing.
   // Keep its single navigation tree aligned with the reserved desktop column.
-  .shell > .navigation[popover]:popover-open,
-  .shell[dir="rtl"] > .navigation[popover]:popover-open,
-  :root[dir="rtl"] .shell:not([dir="ltr"]) > .navigation[popover]:popover-open {
+  .shell > .navigation[popover]:popover-open {
     position: fixed;
     inset-block-start: appearance.token("header-height");
     height: calc(100dvh - appearance.token("header-height"));
@@ -266,21 +268,12 @@
   .menuTrigger {
     display: none;
   }
-  .shell > main,
-  .shell:has(> .navigation:popover-open) > main,
-  .shell[dir="rtl"]:has(> .navigation:popover-open) > main,
-  :root[dir="rtl"]
-    .shell:not([dir="ltr"]):has(> .navigation:popover-open)
-    > main {
-    translate: 0;
-    transition: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .shell > .navigation[popover],
   .shell > .navigation[popover]:popover-open,
-  .shell > main,
-  .shell:has(> .navigation:popover-open) > main {
+  .shell[data-navigation="true"] > .mainSlot > .mainScrollport,
+  .shell:has(> .navigation:popover-open) > .mainSlot > .mainScrollport {
     transition: none;
   }
 }

@@ -80,7 +80,11 @@ export const Shell = ({
           {navigation}
         </nav>
       )}
-      <Main>{children}</Main>
+      <div className={styles.mainSlot}>
+        <div className={styles.mainScrollport}>
+          <Main>{children}</Main>
+        </div>
+      </div>
       {footer !== null && footer !== undefined && footer !== false && (
         <footer>{footer}</footer>
       )}
