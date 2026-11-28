@@ -43,6 +43,11 @@ describe("admin collection styling", () => {
     expect(css).toMatch(/\.pageSize label \{[^}]*overflow-wrap: anywhere;/u);
   });
 
+  it("lets a record summary term and value stack instead of squeezing each other", () => {
+    const { css } = compile(path.resolve("src/admin-collection.module.scss"));
+    expect(css).toMatch(/\.recordSummary > div \{[^}]*flex-wrap: wrap;/u);
+  });
+
   it("contains long detail metadata and removes the default value indent", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(

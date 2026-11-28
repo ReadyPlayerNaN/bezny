@@ -11,6 +11,7 @@
   margin-block-start: appearance.token("gap");
   > div {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: appearance.token("compact");
     min-inline-size: 0;
