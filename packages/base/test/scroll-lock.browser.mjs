@@ -587,6 +587,9 @@ for (const [direction, boundary] of [
       name: "Apply additional changes",
     });
     await expect(action).toBeFocused();
+    await expect(submenu).toHaveCSS("padding-inline-start", "4px");
+    await expect(action).toHaveCSS("padding-inline-start", "8px");
+    await expect(action).toHaveCSS("padding-block-start", "6px");
     const geometry = await submenu.evaluate((element) => {
       const { left, right, width } = element.getBoundingClientRect();
       const region = document

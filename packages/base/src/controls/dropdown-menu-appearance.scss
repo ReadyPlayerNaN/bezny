@@ -1,7 +1,12 @@
 @use "sass:map";
 @use "../tokens/css-properties";
 @use "../tokens/surfaces";
-$-definitions: ();
+@use "../tokens/structural";
+$-definitions: (
+  "surface-inset": structural.token("menu-surface-inset"),
+  "row-block-inset": structural.token("menu-row-block-inset"),
+  "row-inline-inset": structural.token("menu-row-inline-inset"),
+);
 @each $name
     in (
       background,
@@ -12,7 +17,6 @@ $-definitions: ();
       radius,
       hover,
       danger,
-      padding-small,
       gap,
       font-family,
       font-size,
