@@ -133,8 +133,8 @@ Object.assign(window, {
     },
     labels: {
       apply: translations.t("beznyAdmin:chrome.applyCommand"),
-      cancel: translations.t("beznyAdmin:chrome.cancel"),
       create: translations.t("beznyAdmin:create", { entity: "document" }),
+      done: translations.t("beznyAdmin:chrome.done"),
       palette: translations.t("beznyAdmin:chrome.palette"),
       retry: translations.t("beznyAdmin:retry"),
       save: translations.t("beznyAdmin:defaults.save"),

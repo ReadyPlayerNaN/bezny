@@ -82,7 +82,7 @@ for (const theme of ["light", "dark"]) {
         .click();
       await expect(dialog.getByText("Archived successfully")).toBeVisible();
       await dialog
-        .getByRole("button", { exact: true, name: labels.cancel })
+        .getByRole("button", { exact: true, name: labels.done })
         .click();
       await expect(palette).toBeFocused();
       await palette.click();
