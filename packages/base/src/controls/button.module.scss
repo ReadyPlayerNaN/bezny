@@ -44,6 +44,12 @@
     border-color: button-appearance.$background-active;
   }
 
+  &[aria-disabled="true"] {
+    @media (forced-colors: active) {
+      border-color: GrayText;
+    }
+  }
+
   &:focus-visible {
     outline: none;
     box-shadow: button-appearance.$focus-ring;

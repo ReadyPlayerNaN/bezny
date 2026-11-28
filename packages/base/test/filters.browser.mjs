@@ -34,6 +34,29 @@ test("the unavailable ModeFilter All action stays focusable without enabled hove
   await expect(option).not.toBeChecked();
 });
 
+test("forced colors do not highlight the unavailable ModeFilter All action", async (context) => {
+  const page = await fixture.browser.newPage({
+    forcedColors: "active",
+    reducedMotion: "reduce",
+  });
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?mode`);
+  await page.getByRole("button", { name: "Warehouse: All" }).press("Enter");
+  const all = page.getByRole("button", { exact: true, name: "All" });
+  const border = await all.evaluate(
+    (element) => getComputedStyle(element).borderTopColor
+  );
+  await all.hover({ force: true });
+  await expect(all).toHaveCSS("border-top-color", border);
+  await page.mouse.down();
+  await expect(all).toHaveCSS("border-top-color", border);
+  await page.mouse.up();
+  await page.getByRole("checkbox", { name: "Bravo" }).press("Space");
+  await expect(all).toBeEnabled();
+  await all.hover();
+  await expect(all).not.toHaveCSS("border-top-color", border);
+});
+
 test("clearing a staged tag after activation returns focus to Filter", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 480, width: 320 },
