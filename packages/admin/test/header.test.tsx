@@ -88,7 +88,7 @@ describe("admin header chrome", () => {
     const button = screen.getByRole("button", { name: "Refresh records" });
     expect({
       icon: button.querySelector("svg") !== null,
-      next: button.nextElementSibling,
+      next: button.nextElementSibling?.nextElementSibling,
       text: button.textContent,
     }).toStrictEqual({
       icon: true,
