@@ -240,12 +240,20 @@ test("calendar focus remains visible in forced colors", async (context) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Choose month" }).focus();
   await page.keyboard.press("Enter");
-  const selectedMonth = page.getByRole("button", { name: "February 2024" });
+  const selectedMonth = page.getByRole("button", {
+    exact: true,
+    name: "February 2024",
+  });
   await expect(selectedMonth).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("button", { name: "April 2024" })).toBeFocused();
-  const currentMonth = page.getByRole("button", { name: "March 2024" });
+  await expect(
+    page.getByRole("button", { exact: true, name: "April 2024" })
+  ).toBeFocused();
+  const currentMonth = page.getByRole("button", {
+    exact: true,
+    name: "March 2024",
+  });
   await expect(currentMonth).toHaveAttribute("aria-current", "date");
   await expect(currentMonth).toHaveCSS("border-top-style", "dashed");
   await expect(currentMonth).toHaveCSS("text-decoration-line", "none");
