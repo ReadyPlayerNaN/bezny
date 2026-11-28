@@ -2,4 +2,6 @@ packages:
   - packages/*
 patchedDependencies:
   '@radix-ui/react-dismissable-layer@1.1.20': patches/@radix-ui__react-dismissable-layer@1.1.20.patch
+  '@radix-ui/react-radio-group@1.4.8': patches/@radix-ui__react-radio-group@1.4.8.patch
+  '@radix-ui/react-roving-focus@1.1.20': patches/@radix-ui__react-roving-focus@1.1.20.patch
   '@radix-ui/react-select@2.3.8': patches/@radix-ui__react-select@2.3.8.patch

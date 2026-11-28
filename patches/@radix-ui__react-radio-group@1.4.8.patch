@@ -1,0 +1,108 @@
+diff --git a/dist/index.js b/dist/index.js
+index 9789b8644858661692d8c0eca320601b92607e24..c76232e9c41abc09c549f8ba1bf887b8b4d342e9 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -264,6 +264,5 @@ __name(getState, "getState");
+ // src/radio-group.tsx
+ var import_jsx_runtime2 = require("react/jsx-runtime");
+-var ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+ var RADIO_GROUP_NAME = "RadioGroup";
+ var [createRadioGroupContext, createRadioGroupScope] = (0, import_react_context2.createContextScope)(RADIO_GROUP_NAME, [
+   import_react_roving_focus.createRovingFocusGroupScope,
+@@ -322,6 +321,8 @@ var RadioGroup = /* @__PURE__ */ React2.forwardRef(
+           {
+             asChild: true,
+             ...rovingFocusGroupScope,
++            // Commit after arrow focus moves, without relying on the key still being held.
++            onArrowFocus: (item) => item.click(),
+             orientation,
+             dir: direction,
+             loop,
+@@ -381,21 +382,6 @@ var RadioGroupItemTrigger = /* @__PURE__ */ React2.forwardRef(/* @__PURE__ */ __
+   const { checked, disabled } = useRadioContext(ITEM_TRIGGER_NAME, radioScope.__scopeRadio);
+   const ref = React2.useRef(null);
+   const composedRefs = (0, import_react_compose_refs2.useComposedRefs)(forwardedRef, ref);
+-  const isArrowKeyPressedRef = React2.useRef(false);
+-  React2.useEffect(() => {
+-    const handleKeyDown = /* @__PURE__ */ __name((event) => {
+-      if (ARROW_KEYS.includes(event.key)) {
+-        isArrowKeyPressedRef.current = true;
+-      }
+-    }, "handleKeyDown");
+-    const handleKeyUp = /* @__PURE__ */ __name(() => isArrowKeyPressedRef.current = false, "handleKeyUp");
+-    document.addEventListener("keydown", handleKeyDown);
+-    document.addEventListener("keyup", handleKeyUp);
+-    return () => {
+-      document.removeEventListener("keydown", handleKeyDown);
+-      document.removeEventListener("keyup", handleKeyUp);
+-    };
+-  }, []);
+   return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+     RovingFocusGroup.Item,
+     {
+@@ -412,11 +398,6 @@ var RadioGroupItemTrigger = /* @__PURE__ */ React2.forwardRef(/* @__PURE__ */ __
+           onKeyDown: (0, import_primitive2.composeEventHandlers)(triggerProps.onKeyDown, (event) => {
+             if (event.key === "Enter") event.preventDefault();
+           }),
+-          onFocus: (0, import_primitive2.composeEventHandlers)(triggerProps.onFocus, () => {
+-            if (isArrowKeyPressedRef.current) {
+-              ref.current?.click();
+-            }
+-          })
+         }
+       )
+     }
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 1fbcfb552b210cb5825f99fd9a2f453288ae5b04..781129ce66a8972fc68d8968f3c0d32ac5207e88 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -218,6 +218,5 @@ __name(getState, "getState");
+ // src/radio-group.tsx
+ import { Fragment as Fragment2, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+-var ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+ var RADIO_GROUP_NAME = "RadioGroup";
+ var [createRadioGroupContext, createRadioGroupScope] = createContextScope2(RADIO_GROUP_NAME, [
+   createRovingFocusGroupScope,
+@@ -276,6 +275,8 @@ var RadioGroup = /* @__PURE__ */ React2.forwardRef(
+           {
+             asChild: true,
+             ...rovingFocusGroupScope,
++            // Commit after arrow focus moves, without relying on the key still being held.
++            onArrowFocus: (item) => item.click(),
+             orientation,
+             dir: direction,
+             loop,
+@@ -335,21 +336,6 @@ var RadioGroupItemTrigger = /* @__PURE__ */ React2.forwardRef(/* @__PURE__ */ __
+   const { checked, disabled } = useRadioContext(ITEM_TRIGGER_NAME, radioScope.__scopeRadio);
+   const ref = React2.useRef(null);
+   const composedRefs = useComposedRefs2(forwardedRef, ref);
+-  const isArrowKeyPressedRef = React2.useRef(false);
+-  React2.useEffect(() => {
+-    const handleKeyDown = /* @__PURE__ */ __name((event) => {
+-      if (ARROW_KEYS.includes(event.key)) {
+-        isArrowKeyPressedRef.current = true;
+-      }
+-    }, "handleKeyDown");
+-    const handleKeyUp = /* @__PURE__ */ __name(() => isArrowKeyPressedRef.current = false, "handleKeyUp");
+-    document.addEventListener("keydown", handleKeyDown);
+-    document.addEventListener("keyup", handleKeyUp);
+-    return () => {
+-      document.removeEventListener("keydown", handleKeyDown);
+-      document.removeEventListener("keyup", handleKeyUp);
+-    };
+-  }, []);
+   return /* @__PURE__ */ jsx2(
+     RovingFocusGroup.Item,
+     {
+@@ -366,11 +352,6 @@ var RadioGroupItemTrigger = /* @__PURE__ */ React2.forwardRef(/* @__PURE__ */ __
+           onKeyDown: composeEventHandlers2(triggerProps.onKeyDown, (event) => {
+             if (event.key === "Enter") event.preventDefault();
+           }),
+-          onFocus: composeEventHandlers2(triggerProps.onFocus, () => {
+-            if (isArrowKeyPressedRef.current) {
+-              ref.current?.click();
+-            }
+-          })
+         }
+       )
+     }

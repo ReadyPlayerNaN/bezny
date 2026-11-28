@@ -81,6 +81,8 @@ test("modal primitives ship Radix behavior with the CSP adapter while shared int
     "dialog",
     "alert-dialog",
     "popover",
+    "radio-group",
+    "roving-focus",
     "toast",
     "tooltip",
     "dismissable-layer",

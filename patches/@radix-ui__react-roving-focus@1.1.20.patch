@@ -1,0 +1,71 @@
+diff --git a/dist/index.js b/dist/index.js
+index 3e7d36c508597ae5923ee7c88f86d69cf6235a73..b895940b2ca1eff126889c493752b2ad972fbbc2 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -88,6 +88,7 @@ var RovingFocusGroupImpl = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */ __na
+     onCurrentTabStopIdChange,
+     onEntryFocus,
+     preventScrollOnEntryFocus = false,
++    onArrowFocus,
+     ...groupProps
+   } = props;
+   const ref = React.useRef(null);
+@@ -119,6 +120,7 @@ var RovingFocusGroupImpl = /* @__PURE__ */ React.forwardRef(/* @__PURE__ */ __na
+       dir: direction,
+       loop,
+       currentTabStopId,
++      onArrowFocus,
+       onItemFocus: React.useCallback(
+         (tabStopId) => setCurrentTabStopId(tabStopId),
+         [setCurrentTabStopId]
+@@ -237,7 +239,14 @@ var RovingFocusGroupItem = /* @__PURE__ */ React.forwardRef(
+                   const currentIndex = candidateNodes.indexOf(event.currentTarget);
+                   candidateNodes = context.loop ? wrapArray(candidateNodes, currentIndex + 1) : candidateNodes.slice(currentIndex + 1);
+                 }
+-                setTimeout(() => focusFirst(candidateNodes));
++                if (context.onArrowFocus && event.key.startsWith("Arrow")) {
++                  const previous = event.currentTarget;
++                  focusFirst(candidateNodes);
++                  const focused = previous.ownerDocument.activeElement;
++                  if (focused !== previous && candidateNodes.includes(focused)) context.onArrowFocus(focused);
++                } else {
++                  setTimeout(() => focusFirst(candidateNodes));
++                }
+               }
+             }),
+             children: typeof children === "function" ? children({ isCurrentTabStop, hasTabStop: currentTabStopId != null }) : children
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -50,6 +50,7 @@
+     onCurrentTabStopIdChange,
+     onEntryFocus,
+     preventScrollOnEntryFocus = false,
++    onArrowFocus,
+     ...groupProps
+   } = props;
+   const ref = React.useRef(null);
+@@ -81,6 +82,7 @@
+       dir: direction,
+       loop,
+       currentTabStopId,
++      onArrowFocus,
+       onItemFocus: React.useCallback(
+         (tabStopId) => setCurrentTabStopId(tabStopId),
+         [setCurrentTabStopId]
+@@ -199,7 +201,14 @@
+                   const currentIndex = candidateNodes.indexOf(event.currentTarget);
+                   candidateNodes = context.loop ? wrapArray(candidateNodes, currentIndex + 1) : candidateNodes.slice(currentIndex + 1);
+                 }
+-                setTimeout(() => focusFirst(candidateNodes));
++                if (context.onArrowFocus && event.key.startsWith("Arrow")) {
++                  const previous = event.currentTarget;
++                  focusFirst(candidateNodes);
++                  const focused = previous.ownerDocument.activeElement;
++                  if (focused !== previous && candidateNodes.includes(focused)) context.onArrowFocus(focused);
++                } else {
++                  setTimeout(() => focusFirst(candidateNodes));
++                }
+               }
+             }),
+             children: typeof children === "function" ? children({ isCurrentTabStop, hasTabStop: currentTabStopId != null }) : children

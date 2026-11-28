@@ -4,9 +4,8 @@ import { defineConfig } from "vitest/config";
 
 import { externalSelectViewportStyles } from "./select-viewport-styles.js";
 
-// Bundle the scroll-lock integration and every Base consumer of Radix's
-// dismissal stack so the shipped package includes the nested Escape fix.
-const modalPrimitives = new Set([
+// Ship the adapted dismissal stack and the patched radio arrow behavior.
+const bundledPrimitives = new Set([
   "@radix-ui/react-alert-dialog",
   "@radix-ui/react-context-menu",
   "@radix-ui/react-dialog",
@@ -14,9 +13,13 @@ const modalPrimitives = new Set([
   "@radix-ui/react-dropdown-menu",
   "@radix-ui/react-menu",
   "@radix-ui/react-popover",
+  "@radix-ui/react-radio-group",
+  "@radix-ui/react-roving-focus",
   "@radix-ui/react-select",
   "@radix-ui/react-toast",
   "@radix-ui/react-tooltip",
+  "@radix-ui/react-use-is-hydrated",
+  "@radix-ui/react-use-size",
 ]);
 const externalDependencies =
   /^(?:react|react-dom|react-hook-form|lucide-react|@radix-ui\/react-[\w-]+)(?:\/.*)?$/u;
@@ -31,7 +34,7 @@ export default defineConfig({
     },
     rolldownOptions: {
       external: (id) =>
-        externalDependencies.test(id) && !modalPrimitives.has(id),
+        externalDependencies.test(id) && !bundledPrimitives.has(id),
     },
     sourcemap: true,
   },
