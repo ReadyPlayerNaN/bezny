@@ -139,6 +139,28 @@ for (const [portal, scope, theme, direction, search] of [
   });
 }
 
+for (const forcedColors of ["none", "active"]) {
+  test(`dropdown separator remains visible in ${forcedColors} forced colors`, async (context) => {
+    const page = await browser.newPage({ forcedColors });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html?menuSeparator`);
+    await page.getByRole("button", { name: "Open dropdown" }).press("Enter");
+    const separator = page.getByRole("separator");
+    await expect(separator).toHaveCSS("border-block-start-style", "solid");
+    await expect(separator).toHaveCSS("border-block-start-width", "1px");
+    const paint = await separator.evaluate((element) => ({
+      background: getComputedStyle(element.closest('[role="menu"]'))
+        .backgroundColor,
+      border: getComputedStyle(element).borderBlockStartColor,
+    }));
+    assert.notEqual(paint.border, paint.background);
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      page.getByRole("menuitem", { name: "Second action" })
+    ).toBeFocused();
+  });
+}
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());

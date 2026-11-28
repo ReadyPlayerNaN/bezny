@@ -23,6 +23,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -240,6 +241,12 @@ const Fixture = () => {
             <DropdownMenuItem>
               {stressLabel || "Dropdown action"}
             </DropdownMenuItem>
+            {parameters.has("menuSeparator") && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>Second action</DropdownMenuItem>
+              </>
+            )}
             {parameters.has("longSubmenu") && (
               <>
                 <DropdownMenuItem>
