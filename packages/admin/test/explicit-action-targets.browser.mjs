@@ -83,6 +83,9 @@ for (const theme of ["light", "dark"]) {
           })
         );
         await expect(dialog.getByRole("alert")).toHaveText("Beta needs retry");
+        await expect(
+          dialog.getByRole("button", { exact: true, name: "Archive group" })
+        ).toBeFocused();
         assert.deepEqual(
           await page.evaluate(() => window.explicitActions.selection()),
           ["other"]
@@ -93,7 +96,7 @@ for (const theme of ["light", "dark"]) {
           });
         }
         await page.evaluate(() => window.explicitActions.select(["a"]));
-        await submit(page);
+        await page.keyboard.press("Enter");
         await expect(reason).toBeDisabled();
         await page.evaluate(() =>
           window.explicitActions.resolve({ message: "Completed" })

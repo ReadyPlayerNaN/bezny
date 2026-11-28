@@ -91,10 +91,11 @@ const ActionForm = ({
   const controller = useRef<AbortController | null>(null);
   const locked = useRef(false);
   const dismiss = useRef<HTMLButtonElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
   const complete = result !== null && !result.failedIds?.length;
   useEffect(() => {
-    const button = dismiss.current;
-    if (!complete || !button) {
+    const button = complete ? dismiss.current : retry.current;
+    if (busy || !result || !button) {
       return;
     }
     const { activeElement, body } = button.ownerDocument;
@@ -104,7 +105,7 @@ const ActionForm = ({
     ) {
       button.focus();
     }
-  }, [complete]);
+  }, [busy, complete, result]);
   const applyErrors = useAdminFormErrors(form, operation?.input, {
     disabled: busy || complete || form.formState.isSubmitting,
     isCurrent: () =>
@@ -226,6 +227,7 @@ const ActionForm = ({
         <div className={styles.actions}>
           {!complete && (
             <Submit
+              ref={retry}
               disabled={busy}
               variant={action.destructive ? "critical" : "primary"}
             >
