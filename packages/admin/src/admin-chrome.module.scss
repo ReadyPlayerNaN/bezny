@@ -175,7 +175,6 @@
   border-radius: appearance.token("radius");
   background: transparent;
   color: appearance.token("muted");
-  cursor: pointer;
   &:focus-visible {
     outline: none;
     box-shadow: appearance.token("focus-ring");
@@ -240,7 +239,6 @@
   border-radius: appearance.token("radius");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
-  cursor: pointer;
   > span {
     min-inline-size: 0;
     overflow-wrap: anywhere;

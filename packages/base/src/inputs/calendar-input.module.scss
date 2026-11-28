@@ -75,7 +75,6 @@
   color: appearance.token(text);
   font: inherit;
   overflow-wrap: anywhere;
-  cursor: pointer;
   &[data-outside] {
     color: appearance.token(muted);
   }

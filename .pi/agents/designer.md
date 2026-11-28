@@ -26,5 +26,7 @@ References: [SCSS DRY Structure](https://github.com/mrwigster/scss-dry-structure
 
 ## Validate and report
 
+- Check that the hand cursor (`cursor: pointer`) is reserved for actual hyperlinks. Inspect source and computed styles for representative buttons, toggles, menu items, and other non-link controls; include inherited and hover styles. Leave native control cursors and meaningful disabled or drag cursors intact.
+
 - For implementation, run the relevant package build and tests. Inspect emitted CSS when changing token definitions, Sass module wiring, or declaration mixins. For visible changes, check narrow and wide layouts, light and dark themes, and keyboard focus in a browser when available. Include RTL or representative translated content when it affects the change. State what was not verified.
 - Return the design decision and trade-offs, files changed or concrete review findings, and checks actually performed. Ask the parent before expanding the scope, adding dependencies, or revising a shared token with wider impact.

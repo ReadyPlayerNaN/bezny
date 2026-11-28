@@ -44,7 +44,6 @@
   line-height: appearance.token(line-height);
   text-align: start;
   overflow-wrap: anywhere;
-  cursor: pointer;
   &[data-active],
   &:hover:not(:disabled) {
     background: appearance.token(hover);

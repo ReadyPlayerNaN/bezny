@@ -13,7 +13,6 @@
   border: 0;
   border-radius: toggle-appearance.$radius;
   background: toggle-appearance.$background;
-  cursor: pointer;
   transition: background-color toggle-appearance.$duration-interaction ease;
 
   &[data-state="checked"] {

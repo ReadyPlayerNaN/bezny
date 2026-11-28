@@ -81,7 +81,6 @@
   background: appearance.token("background");
   color: appearance.token("text");
   font: inherit;
-  cursor: pointer;
 
   &:hover:not(:disabled) {
     background: appearance.token("hover");

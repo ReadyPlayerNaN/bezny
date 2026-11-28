@@ -35,7 +35,6 @@
   background: appearance.token(background);
   font: inherit;
   font-weight: appearance.token(font-weight);
-  cursor: pointer;
   &:hover:not(:disabled):not([data-state="active"]) {
     background: appearance.token(hover);
   }
