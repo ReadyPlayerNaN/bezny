@@ -81,6 +81,8 @@ for (const portal of ["default", "custom"]) {
     await expect(list.getByRole("option", { name: "Published" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(status).toHaveText("Published");
+    await expect(list).toBeHidden();
+    await expect(status).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(apply).toBeFocused();
     await page.keyboard.press("Enter");
