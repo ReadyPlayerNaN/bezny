@@ -16,6 +16,7 @@
 .description {
   display: block;
   margin-block-start: appearance.token(gap);
+  overflow-wrap: anywhere;
   color: appearance.token(muted);
   font-family: appearance.token(font-family);
   font-size: appearance.token(font-size);
@@ -45,7 +46,21 @@
 }
 .monthDays {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  // Keep seven columns where they fit; otherwise preserve usable day widths.
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(
+          #{appearance.token(height)},
+          (100% - 6 * #{appearance.token(gap)}) / 7
+        )
+      ),
+      1fr
+    )
+  );
+  gap: appearance.token(gap);
 }
 .day {
   padding-inline: appearance.token(compact);

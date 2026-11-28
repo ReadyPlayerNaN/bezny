@@ -9,6 +9,42 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 
 const fixture = await startComponentBrowser("cron-browser");
 test.after(fixture.close);
+
+test("monthly day controls stay readable at 320px with doubled text", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 720, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?dir=rtl`);
+  await page.locator("html").evaluate((element) => {
+    element.dir = "rtl";
+    element.style.fontSize = "200%";
+  });
+  const trigger = page.getByRole("button", { name: "Cron builder" });
+  await trigger.press("Enter");
+  await page.getByRole("radio", { name: "Monthly" }).click();
+  const day = page.getByRole("button", { exact: true, name: "31" });
+  await day.press("Space");
+  await expect(day).toBeFocused();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  const geometry = await day.evaluate((element) => {
+    const group = element.closest("[role=toolbar]");
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    const button = element.getBoundingClientRect();
+    return Boolean(
+      group &&
+      group.scrollWidth === group.clientWidth &&
+      text.left >= button.left &&
+      text.right <= button.right
+    );
+  });
+  assert.ok(geometry);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`cron builder ${theme} ${direction}`, async (context) => {
