@@ -151,7 +151,8 @@ test(
       const closed = Promise.withResolvers();
       server.httpServer.close(closed.resolve);
       await closed.promise;
-      await rm(directory, { force: true, recursive: true });
+      // Chromium subprocesses can still finish writing after the main process exits.
+      await rm(directory, { force: true, maxRetries: 5, recursive: true });
     });
     const endpoint = Promise.withResolvers();
     const startupTimeout = setTimeout(
