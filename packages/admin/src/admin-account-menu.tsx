@@ -42,6 +42,7 @@ export interface AdminAccountMenuProps {
   container?: DialogContentProps["container"];
 }
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 const AccountForm = ({
   user,
   onSave,
@@ -121,9 +122,9 @@ export const AdminAccountMenu = ({
       .trim()
       .split(/\s+/u)
       .slice(0, 2)
-      .map((part) => part[0])
+      .map((part) => graphemes.segment(part).containing(0)?.segment)
       .join("")
-      .toLocaleUpperCase() || "?";
+      .toLocaleUpperCase(i18n.resolvedLanguage) || "?";
   const handleSave = async (values: AdminAccountValues) => {
     await onSave?.(values);
     setEditing(false);
@@ -159,9 +160,9 @@ export const AdminAccountMenu = ({
           }}
         >
           <DropdownMenuLabel>
-            {user.name}
+            <bdi>{user.name}</bdi>
             <br />
-            {user.email}
+            <bdi dir="ltr">{user.email}</bdi>
           </DropdownMenuLabel>
           {onSave && (
             <DropdownMenuItem onSelect={() => setEditing(true)}>

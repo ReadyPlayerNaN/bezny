@@ -221,6 +221,18 @@ describe("admin header chrome", () => {
     ).resolves.toBeDefined();
   });
 
+  it("preserves grapheme initials and isolates bidirectional account identity", async () => {
+    const user = userEvent.setup();
+    const name = "👩🏽‍💻 e\u0301lodie";
+    const email = "long.account@example.com";
+    mount(<AdminAccountMenu user={{ email, name }} />);
+    const trigger = screen.getByRole("button", { name: "Account menu" });
+    expect(trigger.textContent).toBe("👩🏽‍💻E\u0301");
+    await user.click(trigger);
+    expect(screen.getByText(name).tagName).toBe("BDI");
+    expect(screen.getByText(email).getAttribute("dir")).toBe("ltr");
+  });
+
   it("validates and saves account values through the supplied host callback", async () => {
     const user = userEvent.setup();
     const save = vi.fn<(values: AdminAccountValues) => Promise<void>>(
