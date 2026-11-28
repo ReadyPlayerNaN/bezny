@@ -5,11 +5,15 @@ import { createRoot } from "react-dom/client";
 import "@bezny/base/style.css";
 
 const options = [{ label: "Bravo", value: "bravo" }];
+const portal = new URLSearchParams(location.search).has("body")
+  ? { container: null }
+  : {};
 const App = () => {
   const [tags, setTags] = useState<string[]>([]);
   return (
     <main className="bezny-dark" dir="rtl">
       <Filters
+        {...portal}
         items={[
           {
             active: tags.length > 0,
@@ -17,6 +21,7 @@ const App = () => {
             label: "Tags",
             render: ({ autoOpen }) => (
               <TagFilter
+                {...portal}
                 allLabel="Everything"
                 autoOpen={autoOpen}
                 label="Tags"

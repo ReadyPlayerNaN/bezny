@@ -90,7 +90,7 @@ export const ValueFilter = ({
     label={summarize(props.label, props.value)}
     selected={Boolean(props.value)}
     {...(props.autoOpen === undefined ? {} : { autoOpen: props.autoOpen })}
-    {...(props.container ? { container: props.container } : {})}
+    {...(props.container === undefined ? {} : { container: props.container })}
   >
     {(close) => <ValueFilterEditor {...props} close={close} />}
   </FilterPanel>

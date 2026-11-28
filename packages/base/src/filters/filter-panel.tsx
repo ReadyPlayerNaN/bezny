@@ -1,6 +1,12 @@
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Root, Trigger, Content, Portal } from "@radix-ui/react-popover";
-import { createContext, useContext, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { useInheritedDirection } from "../layout/use-inherited-direction.js";
@@ -32,7 +38,19 @@ export const FilterPanel = ({
 }: FilterPanelProps) => {
   const { direction, directionRef } = useInheritedDirection();
   const trigger = useRef<HTMLButtonElement>(null);
-  const ref = useComposedRefs(trigger, triggerRef, directionRef);
+  const [themeScope, setThemeScope] = useState<HTMLElement | null>(null);
+  const captureThemeScope = useCallback((node: HTMLButtonElement | null) => {
+    setThemeScope(
+      node?.closest<HTMLElement>(".bezny-light, .bezny-dark") ?? null
+    );
+  }, []);
+  const ref = useComposedRefs(
+    trigger,
+    triggerRef,
+    directionRef,
+    captureThemeScope
+  );
+  const portalContainer = container === undefined ? themeScope : container;
   const focusFallback = useContext(FilterTriggerFallback);
   const [open, setOpen] = useState(autoOpen);
   const [wasAutoOpen, setWasAutoOpen] = useState(autoOpen);
@@ -52,7 +70,7 @@ export const FilterPanel = ({
           disabled={disabled}
         />
       </Trigger>
-      <Portal {...(container ? { container } : {})}>
+      <Portal {...(portalContainer ? { container: portalContainer } : {})}>
         <Content
           className={styles.panel}
           align="start"

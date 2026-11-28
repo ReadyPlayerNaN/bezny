@@ -106,7 +106,7 @@ export const Filters = ({
         disabled={addable.length === 0}
         suppressReturnFocus={Boolean(staged)}
         triggerRef={handlePickerRef}
-        {...(container ? { container } : {})}
+        {...(container === undefined ? {} : { container })}
       >
         {(close) => (
           <FilterPicker

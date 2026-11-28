@@ -165,7 +165,7 @@ export const ModeFilter = <TValue extends string = string>({
       }
       selected={selectedValues.length > 0}
       {...(props.autoOpen === undefined ? {} : { autoOpen: props.autoOpen })}
-      {...(props.container ? { container: props.container } : {})}
+      {...(props.container === undefined ? {} : { container: props.container })}
     >
       {(close) => <ModeFilterEditor {...props} close={close} />}
     </FilterPanel>
