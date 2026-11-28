@@ -71,8 +71,24 @@ const entity = defineAdminEntity({
   reference: (record) => record,
   singularLabel: "Document",
 });
+const crowdedHeader = parameters.has("crowdedHeader");
 const Root = () => (
-  <AdminLayout header={<AdminHeader title="Library" />}>
+  <AdminLayout
+    header={
+      <AdminHeader
+        title={crowdedHeader ? "Editorial document administration" : "Library"}
+        tools={
+          crowdedHeader && (
+            <>
+              <button type="button">Review queue</button>
+              <button type="button">Publishing tools</button>
+            </>
+          )
+        }
+      />
+    }
+    navigation={crowdedHeader && <a href="/documents">Documents</a>}
+  >
     <Outlet />
   </AdminLayout>
 );

@@ -36,6 +36,27 @@ test("forced colors show keyboard focus on the form and palette", async (context
   await expect(search.locator("..")).toHaveCSS("outline-style", "auto");
 });
 
+test("a crowded header keeps every tab stop in view at 320 pixels", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 720, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(
+    `${new URL(fixture.url).origin}/documents/create?crowdedHeader&language=ar`
+  );
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("button")).toHaveCount(4);
+  /* oxlint-disable eslint/no-await-in-loop -- Tab must advance serially through the header. */
+  for (let index = 0; index < 4; index += 1) {
+    await page.keyboard.press("Tab");
+    const focused = header.locator(":focus");
+    await expect(focused).toBeFocused();
+    const box = await focused.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= 320);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

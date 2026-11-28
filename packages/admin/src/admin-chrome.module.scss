@@ -1,5 +1,6 @@
 @use "./admin-chrome-appearance" as appearance;
 @use "../../base/src/tokens/forced-colors-focus";
+@use "../../base/src/tokens/viewports";
 .header,
 .palette,
 .commands,
@@ -28,6 +29,24 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: appearance.token("gap");
+}
+@include viewports.below(compact) {
+  .header {
+    flex-wrap: wrap;
+    height: auto;
+    max-height: none;
+    padding-block: appearance.token("padding-small");
+    > strong {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+  .headerTools {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+  }
 }
 .actions {
   display: flex;
