@@ -13,6 +13,9 @@ import {
   Heading,
   LoginScreen,
   TextInput,
+  ToggleGroup,
+  ToggleGroupItem,
+  ToggleInput,
   ValueFilter,
 } from "@bezny/base";
 import { chromium, expect } from "@playwright/test";
@@ -80,6 +83,62 @@ const loginMarkup = renderToStaticMarkup(
     ],
   })
 );
+
+const readColorsAndThumbPosition = (control) =>
+  control.evaluate((element) => ({
+    inset: Number(
+      getComputedStyle(element.firstElementChild).insetInlineStart.replace(
+        "px",
+        ""
+      )
+    ),
+    thumb: getComputedStyle(element.firstElementChild).backgroundColor,
+    track: getComputedStyle(element).backgroundColor,
+  }));
+
+test("forced colors distinguish switch state, invalidity and focus", async (context) => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+  });
+  context.after(() => browser.close());
+  const page = await browser.newPage({ forcedColors: "active" });
+  const markup = renderToStaticMarkup(
+    createElement(
+      "main",
+      null,
+      createElement(ToggleInput, { "aria-invalid": true, "aria-label": "Off" }),
+      createElement(ToggleInput, { "aria-label": "On", defaultChecked: true }),
+      createElement(
+        ToggleGroup,
+        { defaultValue: "first", type: "single" },
+        createElement(ToggleGroupItem, { value: "first" }, "First"),
+        createElement(ToggleGroupItem, { value: "second" }, "Second")
+      )
+    )
+  );
+  await page.setContent(`<style>${css}</style>${markup}`);
+  const off = page.getByRole("switch", { name: "Off" });
+  const on = page.getByRole("switch", { name: "On" });
+  await expect(off).toHaveCSS("border-top-style", "dashed");
+  await expect(on).toHaveCSS("border-top-style", "solid");
+  const unchecked = await readColorsAndThumbPosition(off);
+  const checked = await readColorsAndThumbPosition(on);
+  assert.notEqual(unchecked.track, unchecked.thumb);
+  assert.notEqual(checked.track, checked.thumb);
+  assert.ok(checked.inset > unchecked.inset);
+  await page.keyboard.press("Tab");
+  await expect(off).toBeFocused();
+  await expect(off).toHaveCSS("outline-style", "auto");
+  await expect(off).toHaveCSS("border-top-style", "dashed");
+  await expect(page.getByText("First", { exact: true })).toHaveCSS(
+    "text-decoration-line",
+    "underline"
+  );
+  await expect(page.getByText("Second", { exact: true })).toHaveCSS(
+    "text-decoration-line",
+    "none"
+  );
+});
 
 for (const direction of ["ltr", "rtl"]) {
   test(`long text input prefixes preserve editing space (${direction})`, async (context) => {

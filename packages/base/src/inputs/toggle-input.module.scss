@@ -33,6 +33,16 @@
     opacity: toggle-appearance.$opacity-disabled;
     cursor: not-allowed;
   }
+  @media (forced-colors: active) {
+    border: toggle-appearance.$border-width solid ButtonText;
+    &[aria-invalid="true"] {
+      border-style: dashed;
+      outline: none;
+    }
+    &:focus-visible {
+      outline: auto;
+    }
+  }
 }
 
 .thumb {
@@ -46,6 +56,13 @@
   background: toggle-appearance.$thumb-background;
   transform: translateY(-50%);
   pointer-events: none;
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: ButtonText;
+    .toggle[data-disabled] & {
+      background: GrayText;
+    }
+  }
   transition: inset-inline-start toggle-appearance.$duration-interaction ease;
 
   &[data-state="checked"] {

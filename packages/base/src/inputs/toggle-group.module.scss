@@ -24,6 +24,9 @@
   &[data-state="on"] {
     background: appearance.token("accent");
     color: appearance.token("on-accent");
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
   }
   &:focus-visible {
     outline: none;
