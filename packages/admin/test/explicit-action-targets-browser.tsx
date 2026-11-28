@@ -131,7 +131,7 @@ createRoot(container).render(
 );
 Object.assign(window, {
   explicitActions: {
-    cancel: translations.t("beznyAdmin:chrome.cancel"),
+    done: translations.t("beznyAdmin:chrome.done"),
     navigate: () => application.router.navigate({ to: "/others" }),
     reject: () => pending?.reject(new Error("private diagnostics")),
     resolve: (result: AdminActionResult) => pending?.resolve(result),

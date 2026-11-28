@@ -111,8 +111,8 @@ for (const theme of ["light", "dark"]) {
             { ids: ["b"], values: { reason: "A draft" } },
           ]
         );
-        const cancel = await page.evaluate(() => window.explicitActions.cancel);
-        await dialog.getByRole("button", { exact: true, name: cancel }).focus();
+        const done = await page.evaluate(() => window.explicitActions.done);
+        await dialog.getByRole("button", { exact: true, name: done }).focus();
         await page.keyboard.press("Enter");
         await expect(trigger).toBeFocused();
         assert.deepEqual(
