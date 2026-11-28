@@ -247,6 +247,46 @@ describe("admin header chrome", () => {
     );
   });
 
+  it.each(["{", '["ghost"]', '["alpha"]'])(
+    "blocks invalid command choices and permits correction (%s)",
+    async (value) => {
+      const user = userEvent.setup();
+      const execute = vi.fn<(value: string) => void>();
+      const command: AdminCommand = {
+        execute: vi.fn<() => void>(),
+        id: "topics",
+        input: {
+          execute,
+          label: "Topics",
+          multiple: true,
+          options: [
+            { label: "Beta", value: "beta" },
+            { label: "Alpha", value: "alpha" },
+          ],
+          validate: (draft) => draft.includes('"beta"'),
+          value,
+        },
+        label: "Set topics",
+      };
+      mount(<AdminCommandPalette commands={[command]} shortcut={false} />);
+      await user.click(screen.getByRole("button", { name: "Command palette" }));
+      await user.click(screen.getByRole("option", { name: "Set topics" }));
+      const first = screen.getByRole("checkbox", { name: "Beta" });
+      const apply = screen.getByRole("button", { name: "Apply command" });
+      await user.click(apply);
+      const feedback = await screen.findByRole("alert");
+      expect(document.activeElement).toBe(first);
+      expect(first.getAttribute("aria-describedby")).toBe(feedback.id);
+      expect(execute).not.toHaveBeenCalled();
+      await user.keyboard(" ");
+      await user.click(apply);
+      const expected = value === '["alpha"]' ? '["alpha","beta"]' : '["beta"]';
+      await waitFor(() =>
+        expect(execute).toHaveBeenCalledExactlyOnceWith(expected)
+      );
+    }
+  );
+
   it.each([
     { allowEmpty: false, value: "" },
     { allowEmpty: true, value: "draft" },
