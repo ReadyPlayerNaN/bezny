@@ -323,6 +323,25 @@ test("invalid checkbox and radio keep a distinct cue in forced colors", async (c
   await expect(radio).toHaveCSS("outline-style", "auto");
 });
 
+for (const reducedMotion of ["no-preference", "reduce"]) {
+  test(`dropdown entry respects ${reducedMotion} motion preference`, async (context) => {
+    const page = await browser.newPage({ reducedMotion });
+    context.after(() => page.close());
+    await page.goto(`${origin}/test/scroll-lock-browser.html`);
+    const trigger = page.getByRole("button", { name: "Open dropdown" });
+    await trigger.press("Enter");
+    await expect(page.getByRole("menu")).toHaveCSS(
+      "animation-duration",
+      reducedMotion === "reduce" ? "0s" : "0.12s"
+    );
+    await expect(
+      page.getByRole("menuitem", { name: "Dropdown action" })
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+  });
+}
+
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());

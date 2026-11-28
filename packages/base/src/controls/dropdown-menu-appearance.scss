@@ -6,6 +6,8 @@ $-definitions: (
   "surface-inset": structural.token("menu-surface-inset"),
   "row-block-inset": structural.token("menu-row-block-inset"),
   "row-inline-inset": structural.token("menu-row-inline-inset"),
+  "duration-enter": structural.token("menu-duration-enter"),
+  "easing-enter": structural.token("menu-easing-enter"),
 );
 @each $name
     in (

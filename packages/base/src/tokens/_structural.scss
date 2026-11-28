@@ -122,6 +122,8 @@ $-definitions: (
   "menu-surface-inset": logical.token("spacing-compact"),
   "menu-row-block-inset": logical.token("spacing-tight"),
   "menu-row-inline-inset": logical.token("spacing-small"),
+  "menu-duration-enter": logical.token("duration-interaction"),
+  "menu-easing-enter": logical.token("easing-enter"),
   "field-label-font-family": logical.$font-family-body,
   "field-label-font-size": logical.token("field-font-size"),
   "field-label-line-height": logical.token("field-line-height"),

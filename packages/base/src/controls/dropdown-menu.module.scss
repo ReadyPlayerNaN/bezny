@@ -21,6 +21,20 @@
   line-height: appearance.token("line-height");
   box-shadow: appearance.token("shadow");
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    &[data-state="open"] {
+      animation: dropdown-enter appearance.token("duration-enter")
+        appearance.token("easing-enter");
+    }
+  }
+}
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .subContent {
   // Keep Radix's side placement when there is room. Otherwise overlap the
