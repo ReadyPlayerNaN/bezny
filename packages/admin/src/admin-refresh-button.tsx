@@ -37,6 +37,7 @@ export const AdminRefreshButton = ({
         icon={RefreshCw}
         aria-label={command.label}
         loading={busy}
+        focusableWhenLoading
         onClick={async () => {
           setPending(true);
           setFeedbackActive(true);

@@ -20,6 +20,8 @@ export interface ButtonOwnProps<C extends ElementType> {
   asComponent?: C;
   children?: ReactNode;
   disabled?: boolean;
+  /** Keep the loading button focusable while blocking activation. */
+  focusableWhenLoading?: boolean;
   fullWidth?: boolean;
   loading?: boolean;
   size?: ButtonSize;
@@ -75,11 +77,26 @@ const resolveNativeButtonType = (
   return type;
 };
 
+const resolveButtonAvailability = (
+  disabled: boolean,
+  loading: boolean,
+  focusableWhenLoading: boolean
+) => {
+  const isDisabled = disabled || loading;
+  const isFocusableBusy = loading && focusableWhenLoading && !disabled;
+  return {
+    isDisabled,
+    isFocusableBusy,
+    isUnavailable: isDisabled && !isFocusableBusy,
+  };
+};
+
 export const Button = <C extends ElementType = "button">({
   asComponent,
   children,
   className,
   disabled = false,
+  focusableWhenLoading = false,
   fullWidth = false,
   loading = false,
   onBlur,
@@ -94,7 +111,10 @@ export const Button = <C extends ElementType = "button">({
 }: ButtonProps<C>) => {
   const Component = (asComponent ?? "button") as ElementType;
   const isNativeButton = Component === "button";
-  const isDisabled = disabled || loading;
+  const { isDisabled, isFocusableBusy, isUnavailable } =
+    resolveButtonAvailability(disabled, loading, focusableWhenLoading);
+  const blocksKey = (key: string) =>
+    isUnavailable || (isFocusableBusy && (key === "Enter" || key === " "));
   const spacePressed = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (isDisabled) {
@@ -125,7 +145,7 @@ export const Button = <C extends ElementType = "button">({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (isDisabled) {
+    if (blocksKey(event.key)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -157,7 +177,7 @@ export const Button = <C extends ElementType = "button">({
     if (event.key === " ") {
       spacePressed.current = null;
     }
-    if (isDisabled) {
+    if (blocksKey(event.key)) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -199,8 +219,9 @@ export const Button = <C extends ElementType = "button">({
         {...nativeProps}
         type={nativeType}
         aria-busy={loading || undefined}
+        aria-disabled={isFocusableBusy || nativeProps["aria-disabled"]}
         className={classes}
-        disabled={isDisabled}
+        disabled={isUnavailable}
         onBlur={onBlur as ComponentPropsWithRef<"button">["onBlur"]}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
@@ -223,7 +244,7 @@ export const Button = <C extends ElementType = "button">({
       onKeyUp={handleKeyUp}
       role="button"
       tabIndex={
-        isDisabled ? -1 : ((props as { tabIndex?: number }).tabIndex ?? 0)
+        isUnavailable ? -1 : ((props as { tabIndex?: number }).tabIndex ?? 0)
       }
     >
       {label}

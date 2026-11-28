@@ -99,12 +99,14 @@ describe("admin header chrome", () => {
     await user.keyboard("{Enter}");
     expect({
       busy: button.getAttribute("aria-busy"),
-      disabled: button.hasAttribute("disabled"),
-    }).toStrictEqual({ busy: "true", disabled: true });
+      disabled: button.getAttribute("aria-disabled"),
+    }).toStrictEqual({ busy: "true", disabled: "true" });
     await user.click(button);
     expect(execute).toHaveBeenCalledOnce();
     gate.resolve(null);
-    await waitFor(() => expect(button.hasAttribute("disabled")).toBeFalsy());
+    await waitFor(() =>
+      expect(button.getAttribute("aria-disabled")).toBeNull()
+    );
     expect(button.getAttribute("aria-busy")).toBeNull();
   });
 
@@ -122,10 +124,13 @@ describe("admin header chrome", () => {
       />
     );
     const button = screen.getByRole("button", { name: "Refresh records" });
-    await user.click(button);
+    button.focus();
+    await user.keyboard("{Enter}");
     await expect(screen.findByRole("alert")).resolves.toBeTruthy();
-    await waitFor(() => expect(button.hasAttribute("disabled")).toBeFalsy());
-    await user.click(button);
+    await waitFor(() =>
+      expect(button.getAttribute("aria-disabled")).toBeNull()
+    );
+    await user.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
     expect(execute).toHaveBeenCalledTimes(2);
   });

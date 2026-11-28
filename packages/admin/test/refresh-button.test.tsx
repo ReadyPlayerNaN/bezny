@@ -23,11 +23,11 @@ const mount = (execute: AdminCommand["execute"]) =>
   );
 const feedbackState = (button: HTMLElement) => ({
   busy: button.getAttribute("aria-busy"),
-  disabled: button.hasAttribute("disabled"),
+  disabled: button.getAttribute("aria-disabled"),
   spinner: button.querySelector('[class*="spinner"]') !== null,
 });
-const activeFeedback = { busy: "true", disabled: true, spinner: true };
-const idleFeedback = { busy: null, disabled: false, spinner: false };
+const activeFeedback = { busy: "true", disabled: "true", spinner: true };
+const idleFeedback = { busy: null, disabled: null, spinner: false };
 const clickRefresh = async (button: HTMLElement) => {
   await act(async () => {
     fireEvent.click(button);
@@ -91,14 +91,26 @@ describe("refresh loading feedback", () => {
       .mockRejectedValue(new Error("offline"));
     mount(execute);
     const button = screen.getByRole("button", { name: "Refresh records" });
+    button.focus();
     await clickRefresh(button);
     expect(screen.getByRole("alert")).toBeTruthy();
+    expect(document.activeElement).toBe(button);
     await advanceTime(665);
     expect(feedbackState(button)).toStrictEqual(activeFeedback);
     fireEvent.click(button);
     expect(execute).toHaveBeenCalledOnce();
     await advanceTime(1);
     expect(feedbackState(button)).toStrictEqual(idleFeedback);
+  });
+
+  it("blocks activation keys while allowing keyboard navigation during refresh", async () => {
+    mount(vi.fn<() => Promise<void>>().mockResolvedValue());
+    const button = screen.getByRole("button", { name: "Refresh records" });
+    await clickRefresh(button);
+    expect(button.hasAttribute("disabled")).toBeFalsy();
+    expect(fireEvent.keyDown(button, { key: "Enter" })).toBeFalsy();
+    expect(fireEvent.keyDown(button, { key: " " })).toBeFalsy();
+    expect(fireEvent.keyDown(button, { key: "Tab" })).toBeTruthy();
   });
 
   it("clears the feedback timer when the refresh control unmounts", async () => {

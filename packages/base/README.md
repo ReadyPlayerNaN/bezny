@@ -90,7 +90,7 @@ import { Plane } from "lucide-react";
 
 - Variants: `primary` (default), `secondary`, and `critical`.
 - Sizes: `normal` (default) and `small`; `fullWidth` expands the control.
-- `disabled` and `loading` block interaction. Loading adds a decorative spinner, hides the label visually without changing its accessible name, and sets `aria-busy`.
+- `disabled` and `loading` block activation. Loading adds a decorative spinner, hides the label visually without changing its accessible name, and sets `aria-busy`. Set `focusableWhenLoading` to keep the button in the tab order with `aria-disabled` while loading; explicit `disabled` still takes precedence.
 - Native buttons default to `type="button"`. `type="submit"`, `submit`, and `Submit` support form submission; `type="reset"` is supported too.
 - The source's legacy `type="secondary"` and `type="critical"` appearance aliases are retained. Prefer `variant` in new code.
 - `asComponent` accepts an element or component and preserves its props and React 19 ref. Non-native controls receive button semantics, keyboard activation, and a focusable default tab index. Custom components must forward the provided props/ref.
