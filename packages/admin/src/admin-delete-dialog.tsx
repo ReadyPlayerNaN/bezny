@@ -35,6 +35,7 @@ export const AdminDeleteDialog = () => {
   const [failureRequest, setFailureRequest] = useState<typeof request>(null);
   const focusTarget = useRef<HTMLElement | null>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
+  const dialogContent = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (request) {
       focusTarget.current = request.returnFocus;
@@ -44,10 +45,11 @@ export const AdminDeleteDialog = () => {
   useEffect(() => {
     if (!busy && request && failureRequest === request) {
       const button = confirmButton.current;
-      if (
-        button &&
-        button.ownerDocument.activeElement === button.ownerDocument.body
-      ) {
+      if (!button) {
+        return;
+      }
+      const { activeElement, body } = button.ownerDocument;
+      if (activeElement === body || activeElement === dialogContent.current) {
         button.focus();
       }
     }
@@ -94,6 +96,7 @@ export const AdminDeleteDialog = () => {
       }}
     >
       <AlertDialogContent
+        ref={dialogContent}
         dir={i18n.dir()}
         onEscapeKeyDown={(event) => {
           if (busy) {

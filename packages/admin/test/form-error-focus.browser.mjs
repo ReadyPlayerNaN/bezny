@@ -159,6 +159,34 @@ test("an RTL field wraps its label and help without losing the accessible descri
   );
 });
 
+test("a rejected keyboard deletion restores focus for one retry", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 700, width: 320 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents/1?deleteRetry`);
+  await page.getByRole("button", { name: "Actions" }).press("Enter");
+  await page.getByRole("menuitem", { name: "Delete" }).press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  const confirm = dialog.getByRole("button", { name: "Delete" });
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("status")).toHaveText("Deleting records…");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  assert.equal(await page.evaluate(() => window.formErrorFocus.deletes()), 1);
+  await page.evaluate(() => window.formErrorFocus.rejectDelete());
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("status")).toHaveText("Deleting records…");
+  assert.equal(await page.evaluate(() => window.formErrorFocus.deletes()), 2);
+  await page.evaluate(() => window.formErrorFocus.rejectDelete());
+  await expect(dialog.getByRole("alert")).toBeVisible();
+});
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     for (const view of ["create", "edit", "action"]) {

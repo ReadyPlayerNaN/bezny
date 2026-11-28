@@ -26,6 +26,15 @@ let pending:
   | ReturnType<typeof Promise.withResolvers<{ id: string; label: string }>>
   | undefined;
 let writes = 0;
+let pendingDelete:
+  | ReturnType<typeof Promise.withResolvers<undefined>>
+  | undefined;
+let deletes = 0;
+const remove = () => {
+  deletes += 1;
+  pendingDelete = Promise.withResolvers<undefined>();
+  return pendingDelete.promise;
+};
 const mutate = () => {
   writes += 1;
   pending = Promise.withResolvers<{ id: string; label: string }>();
@@ -77,6 +86,7 @@ const entity = defineAdminEntity({
     list: () =>
       Promise.resolve({ items: [{ id: "1", label: "Document" }], total: 1 }),
     update: mutate,
+    ...(parameters.has("deleteRetry") && { remove }),
   },
   category: [
     { key: "content", label: "Editorial content" },
@@ -136,11 +146,13 @@ const root = createRoot(container);
 root.render(<AdminApplicationProvider application={application} />);
 Object.assign(window, {
   formErrorFocus: {
+    deletes: () => deletes,
     labels: {
       palette: translations.t("beznyAdmin:chrome.palette"),
       save: translations.t("beznyAdmin:defaults.save"),
     },
     reject: () => pending?.reject(new Error("conflict")),
+    rejectDelete: () => pendingDelete?.reject(new Error("conflict")),
     resolve: () => pending?.resolve({ id: "1", label: "Document" }),
     writes: () => writes,
   },
