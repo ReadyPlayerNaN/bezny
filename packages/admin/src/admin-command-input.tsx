@@ -23,8 +23,10 @@ import { AdminReferenceFilterInput } from "./admin-reference-filter-input.js";
 
 const CommandTextField = ({
   input,
+  formElement,
 }: {
   input: NonNullable<AdminCommand["input"]>;
+  formElement: HTMLFormElement | null;
 }) => {
   const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const validate = (value: string) =>
@@ -51,6 +53,24 @@ const CommandTextField = ({
       />
     );
   }
+  const validateNumber = (value: string) => {
+    // Browsers expose an unfinished number (for example `e`) as an empty value.
+    // The form opts out of native validation, so reject badInput through RHF.
+    const control = formElement?.elements.namedItem("value");
+    if (control instanceof HTMLInputElement && control.validity.badInput) {
+      return t("numberInvalid");
+    }
+    return (
+      (((input.allowEmpty && value === "") ||
+        isAdminNumberValue(value, {
+          max: input.max ?? Number.MAX_SAFE_INTEGER,
+          min: input.min ?? 1,
+          step: input.step ?? 1,
+        })) &&
+        validate(value)) ||
+      t(input.step === undefined ? "numberInvalid" : "valueInvalid")
+    );
+  };
   return (
     <TextField<{ value: string }>
       name="value"
@@ -65,15 +85,7 @@ const CommandTextField = ({
         input.type === "number"
           ? {
               required: input.allowEmpty ? false : t("numberRequired"),
-              validate: (value: string) =>
-                (((input.allowEmpty && value === "") ||
-                  isAdminNumberValue(value, {
-                    max: input.max ?? Number.MAX_SAFE_INTEGER,
-                    min: input.min ?? 1,
-                    step: input.step ?? 1,
-                  })) &&
-                  validate(value)) ||
-                t(input.step === undefined ? "numberInvalid" : "valueInvalid"),
+              validate: validateNumber,
             }
           : { validate }
       }
@@ -164,7 +176,7 @@ export const AdminCommandInput = ({
   if (!input) {
     return null;
   }
-  let editor = <CommandTextField input={input} />;
+  let editor = <CommandTextField input={input} formElement={formElement} />;
   if (input.options) {
     editor = <CommandSelectField input={input} container={formElement} />;
   }

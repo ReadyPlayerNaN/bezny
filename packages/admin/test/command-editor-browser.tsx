@@ -1,0 +1,39 @@
+import "@bezny/base/style.css";
+import "@bezny/admin/style.css";
+import { AdminCommandPalette } from "@bezny/admin/header";
+import { createAdminI18n } from "@bezny/admin/i18n";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { I18nextProvider } from "react-i18next";
+
+const language = new URLSearchParams(location.search).get("language") ?? "en";
+const i18n = createAdminI18n({ lng: language });
+const Fixture = () => {
+  const [result, setResult] = useState("not executed");
+  return (
+    <I18nextProvider i18n={i18n}>
+      <AdminCommandPalette
+        commands={[
+          {
+            execute: () => setResult("unexpected direct execution"),
+            id: "optional",
+            input: {
+              allowEmpty: true,
+              execute: (value) => setResult(JSON.stringify(value)),
+              label: "Quantity",
+              type: "number",
+              value: "",
+            },
+            label: "Optional quantity",
+          },
+        ]}
+      />
+      <output aria-label="Result">{result}</output>
+    </I18nextProvider>
+  );
+};
+const root = document.querySelector("#root");
+if (!root) {
+  throw new Error("Missing command fixture root");
+}
+createRoot(root).render(<Fixture />);
