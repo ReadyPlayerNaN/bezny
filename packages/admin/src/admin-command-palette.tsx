@@ -53,6 +53,8 @@ const CommandPalette = ({
   searchContext?: AdminSearchContext | null;
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [failure, setFailure] = useState(false);
@@ -126,7 +128,8 @@ const CommandPalette = ({
         />
       </DialogTrigger>
       <DialogContent
-        container={container}
+        container={container ?? portalHost}
+        lang={language}
         className={styles.palette}
         aria-describedby={undefined}
         dir={i18n.dir()}
@@ -256,6 +259,7 @@ const CommandPalette = ({
           </CommandMenu>
         )}
       </DialogContent>
+      <div className={styles.portalHost} ref={setPortalHost} />
     </Dialog>
   );
 };

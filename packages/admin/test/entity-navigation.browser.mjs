@@ -11,6 +11,55 @@ const fixture = await startComponentBrowser("entity-navigation-browser", {
 });
 test.after(fixture.close);
 
+const expectPortalPresentation = async (overlay, language, color) => {
+  await expect(overlay).toHaveAttribute("lang", language);
+  await expect(overlay).toHaveCSS(
+    "direction",
+    language === "ar" ? "rtl" : "ltr"
+  );
+  await expect(overlay).toHaveCSS("background-color", color);
+};
+
+for (const portal of ["default", "custom"]) {
+  test(`chrome portals keep locale and the ${portal} theme`, async (context) => {
+    const page = await fixture.browser.newPage({
+      colorScheme: "light",
+      reducedMotion: "reduce",
+      viewport: { height: 800, width: 390 },
+    });
+    context.after(() => page.close());
+    await page.goto(`${fixture.url}?portal=${portal}`);
+    const color =
+      portal === "default" ? "rgb(37, 43, 47)" : "rgb(255, 255, 255)";
+    const account = page.getByRole("button", { name: "Account menu" });
+    await account.press("Enter");
+    const menu = page.getByRole("menu");
+    await expectPortalPresentation(menu, "en", color);
+    await menu.getByRole("menuitemradio", { name: "العربية" }).press("Enter");
+    const arabicAccount = page.getByRole("button", { name: "قائمة الحساب" });
+    await expect(arabicAccount).toBeFocused();
+    await arabicAccount.press("Enter");
+    await expectPortalPresentation(menu, "ar", color);
+    await menu.getByRole("menuitem", { name: "تعديل الحساب" }).press("Enter");
+    await expectPortalPresentation(
+      page.getByRole("dialog", { name: "تعديل الحساب" }),
+      "ar",
+      color
+    );
+    await page.keyboard.press("Escape");
+    await expect(arabicAccount).toBeFocused();
+    const palette = page.getByRole("button", { name: "لوحة الأوامر" });
+    await palette.press("Enter");
+    await expectPortalPresentation(
+      page.getByRole("dialog", { name: "لوحة الأوامر" }),
+      "ar",
+      color
+    );
+    await page.keyboard.press("Escape");
+    await expect(palette).toBeFocused();
+  });
+}
+
 for (const direction of ["ltr", "rtl"]) {
   test(`compact drawer closes and focuses the new heading (${direction})`, async (context) => {
     const page = await fixture.browser.newPage({

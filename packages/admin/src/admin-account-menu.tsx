@@ -125,6 +125,9 @@ export const AdminAccountMenu = ({
   container,
 }: AdminAccountMenuProps) => {
   const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
+  const portalContainer = container ?? portalHost;
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -156,6 +159,7 @@ export const AdminAccountMenu = ({
   };
   return (
     <Dialog open={editing} onOpenChange={changeEditing}>
+      <div className={styles.portalHost} ref={setPortalHost} />
       <DropdownMenu dir={i18n.dir()} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <IconButton
@@ -176,7 +180,8 @@ export const AdminAccountMenu = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          container={container}
+          container={portalContainer}
+          lang={language}
           aria-label={t("accountMenu")}
           onKeyDownCapture={(event) => {
             const menu = event.currentTarget;
@@ -248,7 +253,8 @@ export const AdminAccountMenu = ({
       </DropdownMenu>
       {onSave && (
         <DialogContent
-          container={container}
+          container={portalContainer}
+          lang={language}
           dir={i18n.dir()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
