@@ -95,6 +95,9 @@
   &[aria-current="page"] {
     background: appearance.token("hover");
   }
+  &[aria-current="page"] {
+    text-decoration: underline;
+  }
   &:focus-visible {
     outline: none;
     box-shadow: appearance.token("focus-ring");

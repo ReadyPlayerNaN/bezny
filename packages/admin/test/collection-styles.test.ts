@@ -32,6 +32,13 @@ describe("admin collection styling", () => {
     expect(css).toMatch(/\.filters,[\s\S]*?flex-wrap: wrap;/u);
   });
 
+  it("distinguishes the current page without relying on hover color", () => {
+    const { css } = compile(path.resolve("src/admin-collection.module.scss"));
+    expect(css).toMatch(
+      /\.pageLink\[aria-current=page\] \{[^}]*text-decoration: underline;/u
+    );
+  });
+
   it("removes browser definition-list spacing and wraps compact metadata without overflow", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(
