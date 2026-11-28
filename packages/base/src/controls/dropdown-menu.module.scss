@@ -37,10 +37,10 @@
     max(var(--submenu-readable-width), var(--submenu-available-width))
   );
   &[data-side="right"] {
-    translate: min(0px, calc(var(--submenu-available-width) - 100%));
+    translate: min(0rem, calc(var(--submenu-available-width) - 100%));
   }
   &[data-side="left"] {
-    translate: max(0px, calc(100% - var(--submenu-available-width)));
+    translate: max(0rem, calc(100% - var(--submenu-available-width)));
   }
 }
 .item {

@@ -46,7 +46,7 @@
   z-index: appearance.token("z-index");
   --select-available-width: var(--radix-select-content-available-width, 100dvw);
   min-width: min(
-    var(--radix-select-trigger-width, 0px),
+    var(--radix-select-trigger-width, 0rem),
     var(--select-available-width)
   );
   max-width: var(--select-available-width);
