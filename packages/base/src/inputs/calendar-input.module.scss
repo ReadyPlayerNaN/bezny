@@ -101,8 +101,12 @@
   }
 }
 @media (forced-colors: active) {
+  .cell[aria-current="date"] {
+    border-style: dashed;
+  }
   .cell[data-selected] {
     border-color: currentColor;
+    text-decoration: underline;
   }
   .cell:focus-visible,
   .grid:focus-visible {

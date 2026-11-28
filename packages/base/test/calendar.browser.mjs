@@ -224,10 +224,32 @@ test("calendar focus remains visible in forced colors", async (context) => {
     ),
     "solid"
   );
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    page.getByRole("button", { name: "March 1, 2024" })
+  ).toBeFocused();
+  const current = page.getByRole("button", { name: "March 2, 2024" });
+  await expect(current).toHaveAttribute("aria-current", "date");
+  await expect(current).toHaveCSS("border-top-style", "dashed");
+  await expect(current).toHaveCSS("text-decoration-line", "none");
+  await expect(selected).toHaveCSS("text-decoration-line", "underline");
   await page.screenshot({
     fullPage: true,
     path: path.join(fixture.artifacts, "forced-colors.png"),
   });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Choose month" }).focus();
+  await page.keyboard.press("Enter");
+  const selectedMonth = page.getByRole("button", { name: "February 2024" });
+  await expect(selectedMonth).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "April 2024" })).toBeFocused();
+  const currentMonth = page.getByRole("button", { name: "March 2024" });
+  await expect(currentMonth).toHaveAttribute("aria-current", "date");
+  await expect(currentMonth).toHaveCSS("border-top-style", "dashed");
+  await expect(currentMonth).toHaveCSS("text-decoration-line", "none");
+  await expect(selectedMonth).toHaveCSS("text-decoration-line", "underline");
 });
 
 test("localized typed values remain ISO-only after committing", async (context) => {
