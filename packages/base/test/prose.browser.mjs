@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { Prose } from "@bezny/base";
+import { Prose, TableScrollArea } from "@bezny/base";
 import { chromium, expect } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -61,6 +61,53 @@ const markup = renderToStaticMarkup(
     createElement("p", null, "Final paragraph")
   )
 );
+const denseTable = renderToStaticMarkup(
+  createElement(
+    Prose,
+    null,
+    createElement(
+      TableScrollArea,
+      { label: "Policy columns" },
+      createElement(
+        "table",
+        null,
+        createElement("caption", null, "Policy comparison"),
+        createElement(
+          "thead",
+          null,
+          createElement(
+            "tr",
+            null,
+            ...Array.from({ length: 12 }, (_, index) =>
+              createElement(
+                "th",
+                { key: index, scope: "col" },
+                `Policy ${index + 1}`
+              )
+            )
+          )
+        ),
+        createElement(
+          "tbody",
+          null,
+          createElement(
+            "tr",
+            null,
+            ...Array.from({ length: 12 }, (_, index) =>
+              createElement("td", { key: index }, `Rating ${index + 1}`)
+            )
+          )
+        )
+      )
+    )
+  )
+);
+const cellFitsScrollport = (cell) =>
+  cell.evaluate((element) => {
+    const cellRect = element.getBoundingClientRect();
+    const clip = element.closest("section").getBoundingClientRect();
+    return cellRect.left >= clip.left && cellRect.right <= clip.right;
+  });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
   headless: true,
@@ -68,6 +115,48 @@ const browser = await chromium.launch({
 test.after(async () => {
   await browser.close();
 });
+for (const direction of ["ltr", "rtl"]) {
+  test(`dense Prose tables scroll locally by keyboard (${direction})`, async (context) => {
+    const page = await browser.newPage({
+      forcedColors: "active",
+      viewport: { height: 900, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.setContent(
+      `<!doctype html><html dir="${direction}"><style>${css}html{font-size:200%} table{min-inline-size:24rem}</style><body>${denseTable}</body></html>`
+    );
+    const scroller = page.getByRole("region", { name: "Policy columns" });
+    await expect(
+      scroller.getByRole("table", { name: "Policy comparison" })
+    ).toBeVisible();
+    const start = scroller.getByRole("columnheader", {
+      exact: true,
+      name: "Policy 1",
+    });
+    const end = scroller.getByRole("columnheader", { name: "Policy 12" });
+    await page.keyboard.press("Tab");
+    await expect(scroller).toBeFocused();
+    await expect(scroller).toHaveCSS("outline-style", "auto");
+    assert.equal(await cellFitsScrollport(start), true);
+    assert.equal(await cellFitsScrollport(end), false);
+    const towardsEnd = direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const towardsStart = direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+    for (let step = 0; step < 16; step += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Keyboard scrolling is sequential.
+      await page.keyboard.press(towardsEnd);
+    }
+    await expect.poll(() => cellFitsScrollport(end)).toBe(true);
+    for (let step = 0; step < 16; step += 1) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- Keyboard scrolling is sequential.
+      await page.keyboard.press(towardsStart);
+    }
+    await expect.poll(() => cellFitsScrollport(start)).toBe(true);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      320
+    );
+  });
+}
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`prose ${theme} ${direction}`, async (context) => {
