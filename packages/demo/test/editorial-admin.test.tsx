@@ -128,9 +128,9 @@ describe("registration-driven editorial admin", () => {
       main.getByRole("heading", { level: 1, name: "Articles" })
     ).toBeDefined();
     expect(screen.getByRole("navigation", { name: "Entities" })).toBeDefined();
-    expect(screen.getByRole("main").parentElement?.className).toContain(
-      "application"
-    );
+    expect(
+      screen.getByRole("main").closest('[class*="application"]')
+    ).not.toBeNull();
   });
 
   it("keeps the custom shell context in the bottom status bar, not the banner", async () => {

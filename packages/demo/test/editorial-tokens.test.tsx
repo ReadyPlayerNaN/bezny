@@ -47,9 +47,6 @@ describe("editorial demo tokens", () => {
       const reference = value?.match(/^var\((?<token>--bezny-[\w-]+)\)$/u);
       return reference?.groups?.token ? resolve(reference.groups.token) : value;
     };
-    expect(resolve("--bezny-control-editorial-demo-header-height")).toBe(
-      "3rem"
-    );
     expect(resolve("--bezny-control-editorial-demo-status-font-size")).toBe(
       "0.5rem"
     );
@@ -68,11 +65,10 @@ describe("editorial demo tokens", () => {
     expect(css).not.toMatch(/\.headerTools/u);
   });
 
-  it("caps the banner and reserves bottom space without retaining custom CRUD styles", () => {
+  it("leaves banner sizing to Shell and reserves space for the status bar", () => {
     const { css } = compile(path.resolve("src/editorial-admin.module.scss"));
-    expect(css).toMatch(
-      /\.application > header \{[^}]*max-height: var\(--bezny-control-editorial-demo-header-height\);[^}]*padding-block: 0;/u
-    );
+    expect(css).not.toContain("header-height");
+    expect(css).not.toMatch(/\.application > main/u);
     expect(css).toMatch(
       /\.statusBar \{[^}]*position: fixed;[^}]*inset-block-end: 0;[^}]*font-size: var\(--bezny-control-editorial-demo-status-font-size\);/u
     );

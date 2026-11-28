@@ -5,7 +5,6 @@
 
 // Demo-owned control aliases consume structural purposes only.
 $-definitions: (
-  "header-height": structural.token("shell-header-height"),
   "status-height": structural.token("shell-status-height"),
   "status-font-size": structural.token("shell-status-font-size"),
   "status-line-height": structural.token("shell-status-line-height"),

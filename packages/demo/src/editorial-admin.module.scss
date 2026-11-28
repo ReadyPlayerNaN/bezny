@@ -12,8 +12,7 @@
   padding-block-end: appearance.token("status-height");
   > header,
   > nav,
-  > footer,
-  > main {
+  > footer {
     padding: appearance.token("padding-large");
   }
   > header,
@@ -22,12 +21,6 @@
     background: appearance.token("background");
     border-block-end: appearance.token("border-width") solid
       appearance.token("border");
-  }
-  > header {
-    box-sizing: border-box;
-    height: appearance.token("header-height");
-    max-height: appearance.token("header-height");
-    padding-block: 0;
   }
   > footer {
     color: appearance.token("muted");
