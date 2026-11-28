@@ -1,0 +1,82 @@
+diff --git a/dist/index.js b/dist/index.js
+index 236b2cc662688d3567fdb9304f80e8651fccc228..63232441c39fba6c4d482143b5b93323a642f59c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -143,7 +143,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
+     onChange: /* @__PURE__ */ __name((open2) => {
+       if (open2) {
+         providerContext.onOpen();
+-        document.dispatchEvent(new CustomEvent(TOOLTIP_OPEN));
++        document.dispatchEvent(new CustomEvent(TOOLTIP_OPEN, { detail: openTimerRef }));
+       } else {
+         providerContext.onClose();
+       }
+@@ -187,6 +187,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
+     {
+       scope: __scopeTooltip,
+       contentId,
++      openEventSource: openTimerRef,
+       setContentId,
+       open,
+       stateAttribute,
+@@ -354,11 +355,15 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+     } = props;
+     const context = useTooltipContext(CONTENT_NAME, __scopeTooltip);
+     const popperScope = usePopperScope(__scopeTooltip);
+-    const { onClose } = context;
++    const { onClose, openEventSource } = context;
+     React.useEffect(() => {
+-      document.addEventListener(TOOLTIP_OPEN, onClose);
+-      return () => document.removeEventListener(TOOLTIP_OPEN, onClose);
+-    }, [onClose]);
++      if (!context.open) return;
++      const closeForOtherTooltip = (event) => {
++        if (event.detail !== openEventSource) onClose();
++      };
++      document.addEventListener(TOOLTIP_OPEN, closeForOtherTooltip);
++      return () => document.removeEventListener(TOOLTIP_OPEN, closeForOtherTooltip);
++    }, [context.open, onClose, openEventSource]);
+     React.useEffect(() => {
+       if (context.trigger) {
+         const handleScroll = /* @__PURE__ */ __name((event) => {
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 0df46bc4360f1731e0f8cfe810985d67d3eab4eb..335d8c64a97a2068c0a0831d1487f61a60364b80 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -97,7 +97,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
+     onChange: /* @__PURE__ */ __name((open2) => {
+       if (open2) {
+         providerContext.onOpen();
+-        document.dispatchEvent(new CustomEvent(TOOLTIP_OPEN));
++        document.dispatchEvent(new CustomEvent(TOOLTIP_OPEN, { detail: openTimerRef }));
+       } else {
+         providerContext.onClose();
+       }
+@@ -141,6 +141,7 @@ var Tooltip = /* @__PURE__ */ __name((props) => {
+     {
+       scope: __scopeTooltip,
+       contentId,
++      openEventSource: openTimerRef,
+       setContentId,
+       open,
+       stateAttribute,
+@@ -308,11 +309,15 @@ var TooltipContentImpl = /* @__PURE__ */ React.forwardRef(
+     } = props;
+     const context = useTooltipContext(CONTENT_NAME, __scopeTooltip);
+     const popperScope = usePopperScope(__scopeTooltip);
+-    const { onClose } = context;
++    const { onClose, openEventSource } = context;
+     React.useEffect(() => {
+-      document.addEventListener(TOOLTIP_OPEN, onClose);
+-      return () => document.removeEventListener(TOOLTIP_OPEN, onClose);
+-    }, [onClose]);
++      if (!context.open) return;
++      const closeForOtherTooltip = (event) => {
++        if (event.detail !== openEventSource) onClose();
++      };
++      document.addEventListener(TOOLTIP_OPEN, closeForOtherTooltip);
++      return () => document.removeEventListener(TOOLTIP_OPEN, closeForOtherTooltip);
++    }, [context.open, onClose, openEventSource]);
+     React.useEffect(() => {
+       if (context.trigger) {
+         const handleScroll = /* @__PURE__ */ __name((event) => {

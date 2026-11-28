@@ -25,7 +25,13 @@ createRoot(root).render(
       </TooltipContent>
     </Tooltip>
     <Icon icon={Info} aria-label="Icon details" />
-    <Tooltip open={false}>
+    <Tooltip
+      open={
+        new URLSearchParams(location.search).has("interactive")
+          ? undefined
+          : false
+      }
+    >
       <TooltipTrigger>Pinned trigger</TooltipTrigger>
       <TooltipContent container={root} data-testid="pinned" forceMount>
         Hidden pinned content

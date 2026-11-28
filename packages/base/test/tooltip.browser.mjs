@@ -9,6 +9,25 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 const fixture = await startComponentBrowser("tooltip-browser");
 test.after(fixture.close);
 
+test("force-mounted tooltip can open on keyboard focus and reopen after Escape", async (context) => {
+  const page = await fixture.browser.newPage();
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?interactive`);
+  const trigger = page.getByRole("button", { name: "Pinned trigger" });
+  const panel = page.getByTestId("pinned");
+  await expect(panel).toBeHidden();
+  await trigger.focus();
+  await expect(panel).toBeVisible();
+  await expect(trigger).toHaveAccessibleDescription("Hidden pinned content");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(panel).toHaveCount(1);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(panel).toBeVisible();
+});
+
 for (const direction of ["ltr", "rtl"]) {
   test(`tooltip containment and closed presence (${direction})`, async (context) => {
     const page = await fixture.browser.newPage({
