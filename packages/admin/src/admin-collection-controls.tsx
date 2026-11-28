@@ -11,7 +11,7 @@ import {
 } from "@bezny/base";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAdminEntityContext } from "./admin-entity-context.js";
@@ -37,8 +37,10 @@ const useCollectionExecution = () => {
       await (value !== undefined && command.input
         ? command.input.execute(value)
         : command.execute());
+      return true;
     } catch {
       setFailed(true);
+      return false;
     }
   };
   return { execute, failed };
@@ -47,8 +49,9 @@ export const AdminCollectionFilters = () => {
   const { filterCommands, clear } = useAdminListControls();
   const { t } = useTranslation("beznyAdmin");
   const { execute, failed } = useCollectionExecution();
+  const controls = useRef<HTMLElement>(null);
   return (
-    <section aria-label={t("defaults.controls")}>
+    <section ref={controls} aria-label={t("defaults.controls")} tabIndex={-1}>
       <div className={styles.filters}>
         {filterCommands.map((command) => {
           const { input } = command;
@@ -125,8 +128,13 @@ export const AdminCollectionFilters = () => {
         {clear && (
           <Button
             variant="secondary"
-            onClick={() => {
-              void execute(clear);
+            onClick={async ({ currentTarget: button }) => {
+              if (await execute(clear)) {
+                const { activeElement, body } = button.ownerDocument;
+                if (activeElement === button || activeElement === body) {
+                  controls.current?.focus();
+                }
+              }
             }}
           >
             {clear.label}

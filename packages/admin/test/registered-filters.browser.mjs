@@ -282,6 +282,25 @@ for (const theme of ["light", "dark"]) {
       ).toBeChecked();
       await page.keyboard.press("Escape");
       await expect(filter).toBeFocused();
+      await expect(page.getByText(labels.empty, { exact: true })).toBeVisible();
+      const clear = page.getByRole("button", {
+        exact: true,
+        name: labels.clear,
+      });
+      const controls = page.getByRole("region", {
+        exact: true,
+        name: labels.controls,
+      });
+      await clear.press("Enter");
+      await expect(clear).toHaveCount(0);
+      await expect(
+        page.getByRole("link", { exact: true, name: "Alpha" })
+      ).toBeVisible();
+      await expect(controls).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("combobox", { exact: true, name: "Related category" })
+      ).toBeFocused();
       assert.deepEqual(errors, []);
     });
   }

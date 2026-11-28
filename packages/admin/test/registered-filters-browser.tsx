@@ -170,6 +170,8 @@ Object.assign(window, {
     apply: translations.t("beznyAdmin:chrome.applyCommand"),
     category: translations.t("beznyAdmin:filter", { label: "Category" }),
     clear: translations.t("beznyAdmin:clearFilters"),
+    controls: translations.t("beznyAdmin:defaults.controls"),
+    empty: translations.t("beznyAdmin:defaults.empty"),
     palette: translations.t("beznyAdmin:chrome.palette"),
     related: translations.t("beznyAdmin:filter", { label: "Related category" }),
     removeGuides: translations.t("beznyAdmin:referenceFilter.remove", {
