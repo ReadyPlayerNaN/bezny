@@ -302,12 +302,13 @@ for (const direction of ["ltr", "rtl"]) {
       viewport: { height: 720, width: 320 },
     });
     await page.setContent(
-      `<html dir="${direction}"><style>${css}</style>${loginMarkup}</html>`
+      `<html dir="${direction}"><style>${css}html{font-size:200%}</style>${loginMarkup}</html>`
     );
     const form = page.getByRole("form");
     assert.equal(
       await form.evaluate(
         (element) =>
+          element.clientWidth >= innerWidth * 0.75 &&
           element.scrollWidth === element.clientWidth &&
           document.documentElement.scrollWidth === innerWidth
       ),

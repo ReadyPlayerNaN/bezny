@@ -7,7 +7,7 @@
   place-items: center;
   min-block-size: 100dvh;
   box-sizing: border-box;
-  padding: appearance.token("padding-large");
+  padding: min(appearance.token("padding-large"), 4vi);
   background: appearance.token("background");
   color: appearance.token("text");
   font-family: appearance.token("font-family");
@@ -20,7 +20,7 @@
   inline-size: 100%;
   max-inline-size: appearance.token("dialog-width");
   overflow-wrap: anywhere;
-  padding: appearance.token("padding-large");
+  padding: min(appearance.token("padding-large"), 4vi);
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");
   box-shadow: appearance.token("shadow");
