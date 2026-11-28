@@ -52,9 +52,18 @@ for (const language of ["en", "ar"]) {
     await expect(options.getByRole("option").last()).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(direction).toBeFocused();
+    const field = form.getByRole("combobox").first();
+    await field.press("Space");
+    await expect(options.getByRole("option", { name: "Title" })).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(options.getByRole("option", { name: "Date" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(options).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveText("Date");
     await apply.press("Enter");
     await expect(page.getByLabel("Result")).toHaveText(
-      '[{"direction":"desc","key":"title"}]'
+      '[{"direction":"desc","key":"date"}]'
     );
     await expect(trigger).toBeFocused();
   });

@@ -41,6 +41,8 @@ export const AdminCommandSorting = ({
   });
   const describedBy = fieldState.error ? errorId : undefined;
   const editor = useRef<HTMLFieldSetElement>(null);
+  const nextRowId = useRef(0);
+  const [rowIds, setRowIds] = useState(() => new Map<string, string>());
   const [focusRequest, setFocusRequest] = useState<{ selector: string }>();
   useLayoutEffect(() => {
     if (focusRequest) {
@@ -88,8 +90,9 @@ export const AdminCommandSorting = ({
           const label =
             sorting.fields.find(({ key }) => key === rule.key)?.label ??
             rule.key;
+          const rowId = rowIds.get(rule.key) ?? `field:${rule.key}`;
           return (
-            <li key={rule.key}>
+            <li key={rowId}>
               <span>{t("priority", { priority: index + 1 })}</span>
               <Select
                 dir={i18n.dir()}
@@ -100,6 +103,14 @@ export const AdminCommandSorting = ({
                     sorting.fields.some((candidate) => candidate.key === key) &&
                     (key === rule.key || !selected.has(key))
                   ) {
+                    // Keep the Select mounted through its own value change so Radix
+                    // can close it and return focus to the same trigger.
+                    setRowIds((current) => {
+                      const updated = new Map(current);
+                      updated.delete(rule.key);
+                      updated.set(key, rowId);
+                      return updated;
+                    });
                     change(
                       rules.map((current, position) =>
                         position === index ? { ...current, key } : current
@@ -212,6 +223,9 @@ export const AdminCommandSorting = ({
           disabled={!next}
           onClick={() => {
             if (next) {
+              const rowId = `added:${nextRowId.current}`;
+              nextRowId.current += 1;
+              setRowIds((current) => new Map(current).set(next.key, rowId));
               change([...rules, { direction: "asc", key: next.key }]);
             }
           }}
@@ -224,7 +238,10 @@ export const AdminCommandSorting = ({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => change(sorting.default ?? [])}
+          onClick={() => {
+            setRowIds(new Map());
+            change(sorting.default ?? []);
+          }}
         >
           {t("reset")}
         </Button>
