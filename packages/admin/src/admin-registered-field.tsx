@@ -11,12 +11,15 @@ import {
   SelectContent,
   SelectItem,
 } from "@bezny/base";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { useAdminCalendarPresentation } from "./admin-calendar-presentation.js";
 import type { AdminEntityField } from "./admin-entity-fields.js";
 import { isAdminNumberValue } from "./admin-number-value.js";
+
+import styles from "./admin-chrome.module.scss";
 
 export const AdminRegisteredField = ({
   field,
@@ -29,6 +32,8 @@ export const AdminRegisteredField = ({
 }) => {
   const { t } = useTranslation("beznyAdmin");
   const id = useId();
+  const calendar = useAdminCalendarPresentation();
+  const [portalHost, setPortalHost] = useState<HTMLDivElement | null>(null);
   const label = t(field.labelKey ?? field.label, { defaultValue: field.label });
   const rules = {
     ...(onValueChange ? { onChange: onValueChange } : {}),
@@ -49,11 +54,20 @@ export const AdminRegisteredField = ({
   }
   if (field.type === "date") {
     return (
-      <DateField
-        {...props}
-        {...(field.minDate ? { min: field.minDate } : {})}
-        {...(field.maxDate ? { max: field.maxDate } : {})}
-      />
+      <>
+        <DateField
+          {...props}
+          {...calendar}
+          portalContainer={portalHost}
+          {...(field.minDate ? { min: field.minDate } : {})}
+          {...(field.maxDate ? { max: field.maxDate } : {})}
+        />
+        <div
+          className={styles.portalHost}
+          lang={calendar.locale}
+          ref={setPortalHost}
+        />
+      </>
     );
   }
   if (field.type === "checkbox") {
@@ -85,6 +99,7 @@ export const AdminRegisteredField = ({
               {label}
             </FieldLabel>
             <Select
+              dir={calendar.dir}
               name={binding.name}
               required={field.required ?? false}
               disabled={disabled}
@@ -111,7 +126,7 @@ export const AdminRegisteredField = ({
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent container={portalHost}>
                 {!field.options?.some((option) => option.value === "") && (
                   <SelectItem value="empty">
                     {t("defaults.choose", { defaultValue: "Choose…" })}
@@ -129,6 +144,11 @@ export const AdminRegisteredField = ({
                 ))}
               </SelectContent>
             </Select>
+            <div
+              className={styles.portalHost}
+              lang={calendar.locale}
+              ref={setPortalHost}
+            />
             <FieldFeedback
               help={field.help}
               helpId={`${id}-help`}

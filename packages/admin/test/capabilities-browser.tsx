@@ -14,8 +14,10 @@ import "@bezny/base/style.css";
 import "@bezny/admin/style.css";
 
 const parameters = new URLSearchParams(location.search);
-document.documentElement.className =
-  parameters.get("theme") === "dark" ? "bezny-dark" : "bezny-light";
+const theme = parameters.get("theme") === "dark" ? "dark" : "light";
+const nestedTheme = parameters.has("nestedTheme");
+const oppositeTheme = theme === "dark" ? "light" : "dark";
+document.documentElement.className = `bezny-${nestedTheme ? oppositeTheme : theme}`;
 const translations = createAdminI18n({
   lng: parameters.get("language") ?? "en",
 });
@@ -67,6 +69,13 @@ const entity = defineAdminEntity({
       { key: "label", label: "Title", required: true },
       { key: "email", label: "Email", required: true, type: "email" },
       { key: "password", label: "Password", minLength: 8, type: "password" },
+      { key: "scheduled", label: "Scheduled", type: "date" },
+      {
+        key: "state",
+        label: "State",
+        options: [{ label: "Draft", value: "draft" }],
+        type: "select",
+      },
     ],
     resolver: (values) =>
       Promise.resolve(
@@ -133,6 +142,9 @@ const container = document.querySelector("#root");
 if (!container) {
   throw new Error("Missing root");
 }
+if (nestedTheme) {
+  container.classList.add(`bezny-${theme}`);
+}
 const root = createRoot(container);
 root.render(<AdminApplicationProvider application={application} />);
 Object.assign(window, {
@@ -144,6 +156,7 @@ Object.assign(window, {
     },
     labels: {
       apply: translations.t("beznyAdmin:chrome.applyCommand"),
+      calendar: translations.t("beznyAdmin:chrome.calendarOpen"),
       create: translations.t("beznyAdmin:create", { entity: "document" }),
       done: translations.t("beznyAdmin:chrome.done"),
       palette: translations.t("beznyAdmin:chrome.palette"),
@@ -154,6 +167,7 @@ Object.assign(window, {
       retry: translations.t("beznyAdmin:retry"),
       save: translations.t("beznyAdmin:defaults.save"),
       search: translations.t("beznyAdmin:chrome.searchCommands"),
+      today: translations.t("beznyAdmin:chrome.calendarToday"),
     },
     recover: () => {
       failure = false;

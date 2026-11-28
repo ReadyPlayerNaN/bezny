@@ -15,6 +15,7 @@ import { useId, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { useAdminCalendarPresentation } from "./admin-calendar-presentation.js";
 import { AdminCommandMultiChoice } from "./admin-command-multi-choice.js";
 import { AdminCommandSorting } from "./admin-command-sorting.js";
 import type { AdminCommand } from "./admin-entity-model.js";
@@ -29,7 +30,8 @@ const CommandTextField = ({
   input: NonNullable<AdminCommand["input"]>;
   formElement: HTMLFormElement | null;
 }) => {
-  const { t, i18n } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
+  const calendar = useAdminCalendarPresentation();
   const validate = (value: string) =>
     !input.validate || input.validate(value) || t("valueInvalid");
   if (input.type === "date") {
@@ -38,22 +40,9 @@ const CommandTextField = ({
         name="value"
         label={input.label}
         autoFocus
-        dir={i18n.dir()}
-        locale={i18n.resolvedLanguage ?? i18n.language}
+        {...calendar}
         portalContainer={formElement}
         focusCalendarOnOpen
-        labels={{
-          chooseYear: t("calendarChooseYear"),
-          clear: t("calendarClear"),
-          invalid: t("calendarInvalid"),
-          next: t("calendarNext"),
-          nextYears: t("calendarNextYears"),
-          open: t("calendarOpen"),
-          outOfRange: t("valueInvalid"),
-          previous: t("calendarPrevious"),
-          previousYears: t("calendarPreviousYears"),
-          today: t("calendarToday"),
-        }}
         rules={{ validate }}
         {...(input.minDate ? { min: input.minDate } : {})}
         {...(input.maxDate ? { max: input.maxDate } : {})}

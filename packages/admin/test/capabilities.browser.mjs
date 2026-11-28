@@ -15,6 +15,48 @@ const fixture = await startComponentBrowser("capabilities-browser", {
 test.after(fixture.close);
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
+    test(`registered field portals inherit nested theme and locale ${theme} ${direction}`, async (context) => {
+      const page = await fixture.browser.newPage({
+        viewport: { height: 720, width: 320 },
+      });
+      context.after(() => page.close());
+      const language = direction === "rtl" ? "ar" : "en";
+      await page.goto(
+        `${new URL(fixture.url).origin}/documents/create?theme=${theme}&language=${language}&nestedTheme`
+      );
+      const state = page.getByRole("combobox", { name: "State" });
+      await state.press("Space");
+      const options = page.getByRole("listbox");
+      await expect(options).toHaveCSS(
+        "background-color",
+        theme === "dark" ? "rgb(37, 43, 47)" : "rgb(255, 255, 255)"
+      );
+      await expect(options).toHaveCSS("direction", direction);
+      assert.equal(
+        await options.evaluate((node) => node.closest("[lang]")?.lang),
+        language
+      );
+      await page.keyboard.press("Escape");
+      await expect(state).toBeFocused();
+      const labels = await page.evaluate(() => window.capabilities.labels);
+      const opener = page.getByRole("button", {
+        exact: true,
+        name: labels.calendar,
+      });
+      await opener.press("Enter");
+      const calendar = page.getByRole("dialog", { name: labels.calendar });
+      await expect(calendar).toHaveCSS("color-scheme", theme);
+      await expect(calendar).toHaveCSS("direction", direction);
+      assert.equal(
+        await calendar.evaluate((node) => node.closest("[lang]")?.lang),
+        language
+      );
+      await expect(
+        calendar.getByRole("button", { name: labels.today })
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(opener).toBeFocused();
+    });
     test(`remote retry keeps keyboard workflow ${theme} ${direction}`, async (context) => {
       const page = await fixture.browser.newPage({
         forcedColors: theme === "dark" ? "active" : "none",
