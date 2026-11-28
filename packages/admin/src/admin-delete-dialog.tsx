@@ -34,12 +34,24 @@ export const AdminDeleteDialog = () => {
   const [busy, setBusy] = useState(false);
   const [failureRequest, setFailureRequest] = useState<typeof request>(null);
   const focusTarget = useRef<HTMLElement | null>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (request) {
       focusTarget.current = request.returnFocus;
     }
   }, [request]);
   useEffect(() => () => setRequest(null), [setRequest]);
+  useEffect(() => {
+    if (!busy && request && failureRequest === request) {
+      const button = confirmButton.current;
+      if (
+        button &&
+        button.ownerDocument.activeElement === button.ownerDocument.body
+      ) {
+        button.focus();
+      }
+    }
+  }, [busy, failureRequest, request]);
   const confirm = async () => {
     if (!request || busy || request.scope.entity.key !== context.entity?.key) {
       return;
@@ -107,6 +119,7 @@ export const AdminDeleteDialog = () => {
               .join(", "),
           })}
         </AlertDialogDescription>
+        <output>{busy ? t("defaults.deleting") : ""}</output>
         {request && failureRequest === request && (
           <p role="alert">
             {t("defaults.deleteError", {
@@ -121,6 +134,7 @@ export const AdminDeleteDialog = () => {
         </AlertDialogCancel>
         <AlertDialogAction asChild>
           <Button
+            ref={confirmButton}
             disabled={busy}
             variant="critical"
             onClick={async (event) => {

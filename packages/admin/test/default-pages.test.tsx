@@ -579,6 +579,30 @@ describe("registration-driven default pages", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("announces a pending deletion and offers retry after failure", async () => {
+    const pending = Promise.withResolvers<undefined>();
+    const { app } = fixture("/articles", { remove: () => pending.promise });
+    await mount(app);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select First" })
+    );
+    await user.click(screen.getByRole("button", { name: "Selection actions" }));
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete selected (1)" })
+    );
+    const panel = within(await screen.findByRole("alertdialog"));
+    const confirm = panel.getByRole("button", { name: "Delete" });
+    await user.click(confirm);
+    expect(panel.getByRole("status").textContent).toBe("Deleting records…");
+    expect(confirm.hasAttribute("disabled")).toBeTruthy();
+    pending.reject(new Error("Delete failed"));
+    const failure = await panel.findByRole("alert");
+    expect(failure.textContent).toBe("Could not delete. Try again.");
+    expect(panel.getByRole("status").textContent).toBe("");
+    expect(confirm.hasAttribute("disabled")).toBeFalsy();
+  });
+
   it("deletes selected records through confirmation and refreshes the page", async () => {
     const { app, adapter } = fixture();
     await mount(app);
