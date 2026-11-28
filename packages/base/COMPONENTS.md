@@ -193,7 +193,7 @@ Values and query/backend state remain application-owned; these are not RHF field
 
 ## Popover
 
-Use `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`, optional `PopoverAnchor`, and `PopoverArrow`. Content owns its portal; pass `container` for a nested theme boundary. Root supports controlled/uncontrolled state and optional modal behavior. Radix owns positioning, collision handling, focus, and dismissal. Trigger/Close can compose Bezny Button through `asChild`; Content/Anchor also preserve `asChild`, refs, and cancellable Radix events. Name the content with `aria-label` or `aria-labelledby`.
+Use `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`, optional `PopoverAnchor`, and `PopoverArrow`. Content owns its portal; pass `container` for a nested theme boundary. Root supports controlled/uncontrolled state and optional modal behavior. Radix owns positioning, collision handling, focus, and dismissal. Trigger/Close can compose Bezny Button through `asChild`; Content/Anchor also preserve `asChild`, refs, and cancellable Radix events. Name the content with `aria-label` or `aria-labelledby`. The panel uses Radix’s available viewport width and height; long text wraps, and overflow scrolls inside the panel.
 
 ```tsx
 <Popover>

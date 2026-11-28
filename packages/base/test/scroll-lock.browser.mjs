@@ -103,6 +103,44 @@ test("polymorphic Button activates once on Space release", async (context) => {
   await expect(completed).toHaveText("2");
 });
 
+test("a short Popover scrolls long content without clipping its arrow", async (context) => {
+  const page = await browser.newPage({ viewport: { height: 240, width: 320 } });
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?longPopover`);
+  const trigger = page.getByRole("button", { name: "Open popover" });
+  await trigger.press("Enter");
+  const panel = page.getByRole("dialog", { name: "Popover details" });
+  await expect(
+    panel.getByRole("button", { name: "Popover action" })
+  ).toBeFocused();
+  assert.ok(
+    await panel.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return (
+        rect.top >= 0 &&
+        rect.bottom <= innerHeight + 1 &&
+        element.scrollHeight > element.clientHeight &&
+        element.scrollWidth === element.clientWidth
+      );
+    })
+  );
+  assert.ok(
+    await panel.getByTestId("popover-arrow").evaluate((arrow) => {
+      const rect = arrow.getBoundingClientRect();
+      return document
+        .elementsFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+        .includes(arrow);
+    })
+  );
+  await page.keyboard.press("Tab");
+  const finalAction = panel.getByRole("button", { name: "Final action" });
+  await expect(finalAction).toBeFocused();
+  await expect(finalAction).toBeInViewport({ ratio: 1 });
+  assert.ok(await panel.evaluate((element) => element.scrollTop > 0));
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
 test("long menu items fit and retain keyboard highlight in forced colors", async (context) => {
   const page = await browser.newPage({
     forcedColors: "active",

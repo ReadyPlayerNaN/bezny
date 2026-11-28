@@ -5,6 +5,9 @@
   z-index: appearance.token("z-index");
   width: appearance.token("width");
   max-width: var(--radix-popover-content-available-width);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   padding: appearance.token("padding");
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");

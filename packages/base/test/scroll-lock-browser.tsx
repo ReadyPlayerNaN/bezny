@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   Popover,
+  PopoverArrow,
   PopoverContent,
   PopoverTrigger,
   Select,
@@ -128,8 +129,19 @@ const Fixture = () => {
         </DropdownMenu>
         <Popover modal>
           <PopoverTrigger>Open popover</PopoverTrigger>
-          <PopoverContent>
+          <PopoverContent
+            aria-label={
+              parameters.has("longPopover") ? "Popover details" : undefined
+            }
+          >
             <button type="button">Popover action</button>
+            {parameters.has("longPopover") && (
+              <>
+                <p>{"TranslatedPopoverDetails".repeat(150)}</p>
+                <button type="button">Final action</button>
+                <PopoverArrow data-testid="popover-arrow" />
+              </>
+            )}
           </PopoverContent>
         </Popover>
         <Select>
