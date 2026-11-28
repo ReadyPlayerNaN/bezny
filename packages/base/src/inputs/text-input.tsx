@@ -19,6 +19,7 @@ export const TextInput = ({
   max,
   className,
   disabled,
+  dir,
   type = "text",
   ...props
 }: TextInputProps) => (
@@ -31,6 +32,7 @@ export const TextInput = ({
       .filter(Boolean)
       .join(" ")}
     data-disabled={disabled ? "" : undefined}
+    dir={dir === "auto" ? undefined : dir}
   >
     {prefix ? (
       <span aria-hidden="true" className={styles.prefix}>
@@ -40,6 +42,7 @@ export const TextInput = ({
     <input
       {...props}
       type={type}
+      dir={dir}
       disabled={disabled}
       min={minValue ?? min}
       max={maxValue ?? max}

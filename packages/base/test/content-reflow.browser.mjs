@@ -12,6 +12,7 @@ import {
   EntityRowList,
   Heading,
   LoginScreen,
+  TextInput,
   ValueFilter,
 } from "@bezny/base";
 import { chromium, expect } from "@playwright/test";
@@ -81,6 +82,41 @@ const loginMarkup = renderToStaticMarkup(
 );
 
 for (const direction of ["ltr", "rtl"]) {
+  test(`long text input prefixes preserve editing space (${direction})`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { height: 720, width: 320 },
+    });
+    const markup = renderToStaticMarkup(
+      createElement(TextInput, {
+        "aria-label": "Identifier",
+        dir: direction,
+        prefix: longLabel,
+      })
+    );
+    await page.setContent(`<style>${css}</style>${markup}`);
+    const input = page.getByRole("textbox", { name: "Identifier" });
+    await page.keyboard.press("Tab");
+    await expect(input).toBeFocused();
+    assert.equal(
+      await input.evaluate((element) => {
+        const prefix = element.previousElementSibling.getBoundingClientRect();
+        const field = element.getBoundingClientRect();
+        const control = element.parentElement;
+        return (
+          field.width >= control.clientWidth / 2 &&
+          control.scrollWidth === control.clientWidth &&
+          (element.dir === "rtl"
+            ? prefix.left >= field.right
+            : prefix.right <= field.left)
+        );
+      }),
+      true
+    );
+  });
   test(`record rows wrap titles and trailing content (${direction})`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
