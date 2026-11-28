@@ -13,6 +13,10 @@ import { useForm } from "react-hook-form";
 
 import "@bezny/base/style.css";
 
+const parameters = new URLSearchParams(location.search);
+const horizontal = parameters.has("horizontal");
+const direction = parameters.get("dir") === "rtl" ? "rtl" : "ltr";
+
 const App = () => {
   const form = useForm({
     defaultValues: { draft: "" },
@@ -22,7 +26,13 @@ const App = () => {
   return (
     <main>
       <form onSubmit={form.handleSubmit(({ draft }) => setSaved(draft))}>
-        <Accordion type="single" collapsible defaultValue="draft">
+        <Accordion
+          type="single"
+          collapsible
+          defaultValue="draft"
+          orientation={horizontal ? "horizontal" : "vertical"}
+          {...(horizontal && { dir: direction })}
+        >
           <AccordionItem value="draft">
             <AccordionHeader>
               <AccordionTrigger>Draft</AccordionTrigger>
@@ -39,7 +49,9 @@ const App = () => {
             <AccordionHeader>
               <AccordionTrigger>Other</AccordionTrigger>
             </AccordionHeader>
-            <AccordionContent>Other body</AccordionContent>
+            <AccordionContent>
+              {horizontal ? <input aria-label="Native draft" /> : "Other body"}
+            </AccordionContent>
           </AccordionItem>
         </Accordion>
         <Button type="submit">Save</Button>

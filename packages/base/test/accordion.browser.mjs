@@ -9,6 +9,56 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 
 const fixture = await startComponentBrowser("accordion-browser");
 test.after(fixture.close);
+for (const direction of ["ltr", "rtl"]) {
+  test(`horizontal accordion contains native and bound inputs (${direction})`, async (context) => {
+    const page = await fixture.browser.newPage({
+      forcedColors: "active",
+      viewport: { height: 720, width: 320 },
+    });
+    context.after(() => page.close());
+    await page.goto(`${fixture.url}?horizontal&dir=${direction}`);
+    await page.locator("html").evaluate((html, dir) => {
+      html.dir = dir;
+      html.style.fontSize = "200%";
+    }, direction);
+    const draft = page.getByRole("textbox", { name: "Draft text" });
+    await draft.fill("Unsaved draft");
+    const draftTrigger = page.getByRole("button", {
+      exact: true,
+      name: "Draft",
+    });
+    await draftTrigger.press(direction === "rtl" ? "ArrowLeft" : "ArrowRight");
+    const other = page.getByRole("button", { exact: true, name: "Other" });
+    await expect(other).toBeFocused();
+    await expect(other).toHaveCSS("outline-style", "auto");
+    await page.keyboard.press("Enter");
+    const nativeDraft = page.getByRole("textbox", { name: "Native draft" });
+    await expect(nativeDraft).toBeVisible();
+    assert.ok(
+      await nativeDraft.evaluate((element) => {
+        const field = element.getBoundingClientRect();
+        const panel = element
+          .closest('[role="region"]')
+          ?.getBoundingClientRect();
+        return (
+          panel &&
+          field.left >= panel.left &&
+          field.right <= panel.right &&
+          document.documentElement.scrollWidth <= innerWidth
+        );
+      })
+    );
+    await expect(draft).toBeHidden();
+    await draftTrigger.press("Enter");
+    await expect(draft).toHaveValue("Unsaved draft");
+    assert.ok(
+      await page
+        .locator("html")
+        .evaluate((html) => html.scrollWidth <= innerWidth)
+    );
+  });
+}
+
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`accordion keeps drafts without hidden focus targets: ${theme} ${direction}`, async (context) => {

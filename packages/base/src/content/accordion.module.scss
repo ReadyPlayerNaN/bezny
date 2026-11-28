@@ -74,6 +74,11 @@
   min-inline-size: 0;
   padding: appearance.token(padding);
   overflow-wrap: anywhere;
+  &[data-orientation="horizontal"] :where(input, select, textarea) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
   // Radix forceMount keeps the body mounted; closed form fields must not remain focusable.
   &[data-state="closed"] {
     display: none;
