@@ -5,6 +5,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
   AlertDialogTrigger,
+  Button,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -82,6 +83,14 @@ const Fixture = () => {
         >
           Row menu
         </SelectableRow>
+        {parameters.has("buttonKeys") && (
+          <Button
+            asComponent="span"
+            onClick={() => setActions((count) => count + 1)}
+          >
+            Polymorphic action
+          </Button>
+        )}
         <output aria-label="Completed actions">{actions}</output>
         <Dialog>
           <DialogTrigger>Open dialog</DialogTrigger>

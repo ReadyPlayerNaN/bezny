@@ -82,6 +82,27 @@ test.after(async () => {
   await browser.close();
   await server[Symbol.asyncDispose]();
 });
+test("polymorphic Button activates once on Space release", async (context) => {
+  const page = await browser.newPage();
+  context.after(() => page.close());
+  await page.goto(`${origin}/test/scroll-lock-browser.html?buttonKeys`);
+  const button = page.getByRole("button", { name: "Polymorphic action" });
+  const completed = page.getByRole("status", { name: "Completed actions" });
+  await button.focus();
+  await page.keyboard.down("Space");
+  await page.keyboard.down("Space");
+  await expect(completed).toHaveText("0");
+  await page.keyboard.up("Space");
+  await expect(completed).toHaveText("1");
+  await page.keyboard.down("Space");
+  await page.keyboard.press("Tab");
+  await expect(button).not.toBeFocused();
+  await page.keyboard.up("Space");
+  await expect(completed).toHaveText("1");
+  await button.press("Enter");
+  await expect(completed).toHaveText("2");
+});
+
 test("long menu items fit and retain keyboard highlight in forced colors", async (context) => {
   const page = await browser.newPage({
     forcedColors: "active",

@@ -142,15 +142,61 @@ describe("button", () => {
     expect(ref.current).toBe(button);
   });
 
-  it.each(["Enter", " "])("activates non-native buttons with %j", (key) => {
+  it("activates non-native buttons on Enter keydown", () => {
     const onClick = vi.fn<() => void>();
     render(
       <Button asComponent="span" onClick={onClick}>
         Action
       </Button>
     );
-    fireEvent.keyDown(screen.getByRole("button", { name: "Action" }), { key });
+    fireEvent.keyDown(screen.getByRole("button", { name: "Action" }), {
+      key: "Enter",
+    });
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("waits for Space release and does not repeat or activate after blur", () => {
+    const onClick = vi.fn<() => void>();
+    render(
+      <Button asComponent="span" onClick={onClick}>
+        Action
+      </Button>
+    );
+    const button = screen.getByRole("button", { name: "Action" });
+    expect(fireEvent.keyDown(button, { key: " " })).toBeFalsy();
+    fireEvent.keyDown(button, { key: " ", repeat: true });
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.keyUp(button, { key: " " });
+    expect(onClick).toHaveBeenCalledOnce();
+    fireEvent.keyDown(button, { key: " " });
+    fireEvent.blur(button);
+    fireEvent.keyUp(button, { key: " " });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("honors cancelled Space release and blocks it while disabled", () => {
+    const onClick = vi.fn<() => void>();
+    const { rerender } = render(
+      <Button
+        asComponent="span"
+        onClick={onClick}
+        onKeyUp={(event) => event.preventDefault()}
+      >
+        Action
+      </Button>
+    );
+    const button = screen.getByRole("button", { name: "Action" });
+    fireEvent.keyDown(button, { key: " " });
+    fireEvent.keyUp(button, { key: " " });
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.keyDown(button, { key: " " });
+    rerender(
+      <Button asComponent="span" disabled onClick={onClick}>
+        Action
+      </Button>
+    );
+    fireEvent.keyUp(button, { key: " " });
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it("honors a consumer's cancelled keyboard action", () => {

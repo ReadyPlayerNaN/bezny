@@ -1,8 +1,10 @@
 /* oxlint-disable react/button-has-type, jsx-a11y/prefer-tag-over-role -- Native types are validated; polymorphic controls implement button semantics. */
+import { useEffect, useRef } from "react";
 import type {
   ButtonHTMLAttributes,
   ComponentPropsWithRef,
   ElementType,
+  FocusEvent,
   KeyboardEvent,
   MouseEvent,
   ReactNode,
@@ -80,8 +82,10 @@ export const Button = <C extends ElementType = "button">({
   disabled = false,
   fullWidth = false,
   loading = false,
+  onBlur,
   onClick,
   onKeyDown,
+  onKeyUp,
   size = "normal",
   submit = false,
   type,
@@ -91,6 +95,12 @@ export const Button = <C extends ElementType = "button">({
   const Component = (asComponent ?? "button") as ElementType;
   const isNativeButton = Component === "button";
   const isDisabled = disabled || loading;
+  const spacePressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (isDisabled) {
+      spacePressed.current = null;
+    }
+  }, [isDisabled]);
   const resolvedVariant =
     type === "secondary" || type === "critical" ? type : variant;
   const classes = resolveButtonClasses({
@@ -127,11 +137,51 @@ export const Button = <C extends ElementType = "button">({
     if (
       !isNativeButton &&
       !event.defaultPrevented &&
-      (event.key === "Enter" || event.key === " ")
+      event.target === event.currentTarget
+    ) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.currentTarget.click();
+      } else if (event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) {
+          spacePressed.current = event.currentTarget;
+        }
+      }
+    }
+  };
+
+  const handleKeyUp = (event: KeyboardEvent<HTMLElement>) => {
+    const activate =
+      event.key === " " && spacePressed.current === event.currentTarget;
+    if (event.key === " ") {
+      spacePressed.current = null;
+    }
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const keyboardHandler = onKeyUp as
+      | ((event: KeyboardEvent<HTMLElement>) => void)
+      | undefined;
+    keyboardHandler?.(event);
+    if (
+      activate &&
+      !event.defaultPrevented &&
+      event.target === event.currentTarget
     ) {
       event.preventDefault();
       event.currentTarget.click();
     }
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
+    spacePressed.current = null;
+    const blurHandler = onBlur as
+      | ((event: FocusEvent<HTMLElement>) => void)
+      | undefined;
+    blurHandler?.(event);
   };
 
   const label = (
@@ -151,8 +201,10 @@ export const Button = <C extends ElementType = "button">({
         aria-busy={loading || undefined}
         className={classes}
         disabled={isDisabled}
+        onBlur={onBlur as ComponentPropsWithRef<"button">["onBlur"]}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
+        onKeyUp={onKeyUp as ComponentPropsWithRef<"button">["onKeyUp"]}
       >
         {label}
       </button>
@@ -165,8 +217,10 @@ export const Button = <C extends ElementType = "button">({
       aria-busy={loading || undefined}
       aria-disabled={isDisabled || undefined}
       className={classes}
+      onBlur={handleBlur}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
+      onKeyUp={handleKeyUp}
       role="button"
       tabIndex={
         isDisabled ? -1 : ((props as { tabIndex?: number }).tabIndex ?? 0)
