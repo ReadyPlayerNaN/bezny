@@ -120,9 +120,11 @@ export const ContextMenuCheckboxItem = ({
   return (
     <CheckboxItem
       {...props}
-      className={[styles.item, className].filter(Boolean).join(" ")}
+      className={[styles.item, styles.selectionItem, className]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <ItemIndicator>
+      <ItemIndicator className={styles.indicator}>
         <Icon
           icon={props.checked === "indeterminate" ? Minus : Check}
           aria-labelledby={labelId}
@@ -143,9 +145,11 @@ export const ContextMenuRadioItem = ({
   return (
     <RadioItem
       {...props}
-      className={[styles.item, className].filter(Boolean).join(" ")}
+      className={[styles.item, styles.selectionItem, className]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <ItemIndicator>
+      <ItemIndicator className={styles.indicator}>
         <Icon
           icon={Check}
           aria-labelledby={labelId}
@@ -173,7 +177,7 @@ export const ContextMenuSubTrigger = ({
         icon={ChevronRight}
         aria-labelledby={labelId}
         aria-hidden="true"
-        className={styles.icon}
+        className={[styles.icon, styles.chevron].join(" ")}
       />
     </SubTrigger>
   );

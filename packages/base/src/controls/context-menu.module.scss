@@ -22,6 +22,7 @@
   box-shadow: appearance.token("shadow");
 }
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: appearance.token("gap");
@@ -43,6 +44,19 @@
     color: appearance.token("danger");
   }
 }
+.selectionItem {
+  padding-inline-start: calc(
+    appearance.token("padding-small") + appearance.token("font-size") +
+      appearance.token("gap")
+  );
+}
+.indicator {
+  position: absolute;
+  inset-inline-start: appearance.token("padding-small");
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+}
 .label {
   padding: appearance.token("padding-small");
   color: appearance.token("muted");
@@ -55,4 +69,10 @@
   flex: none;
   width: appearance.token("font-size");
   height: appearance.token("font-size");
+}
+.chevron {
+  margin-inline-start: auto;
+}
+.content[dir="rtl"] .chevron {
+  transform: rotate(180deg);
 }
