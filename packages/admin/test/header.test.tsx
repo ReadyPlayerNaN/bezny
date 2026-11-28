@@ -174,6 +174,42 @@ describe("admin header chrome", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("rejects invalid command textarea values before execution", async () => {
+    const user = userEvent.setup();
+    const execute = vi.fn<(value: string) => void>();
+    const command: AdminCommand = {
+      execute: vi.fn<() => void>(),
+      id: "notes",
+      input: {
+        execute,
+        label: "Notes",
+        type: "textarea",
+        validate: (value) => value.length >= 5,
+        value: "",
+      },
+      label: "Write notes",
+    };
+    mount(<AdminCommandPalette commands={[command]} shortcut={false} />);
+    await user.click(screen.getByRole("button", { name: "Command palette" }));
+    await user.click(screen.getByRole("option", { name: "Write notes" }));
+    const textarea = screen.getByRole("textbox", { name: "Notes" });
+    const apply = screen.getByRole("button", { name: "Apply command" });
+    await user.type(textarea, "abc");
+    await user.click(apply);
+    const error = await screen.findByText(
+      "Enter a valid value within the allowed bounds."
+    );
+    expect(textarea.getAttribute("aria-describedby")).toBe(error.id);
+    expect(document.activeElement).toBe(textarea);
+    expect(execute).not.toHaveBeenCalled();
+    await user.clear(textarea);
+    await user.type(textarea, "Ready to publish");
+    await user.click(apply);
+    await waitFor(() =>
+      expect(execute).toHaveBeenCalledExactlyOnceWith("Ready to publish")
+    );
+  });
+
   it("honors disabled shortcuts and localized empty state", async () => {
     const user = userEvent.setup();
     mount(<AdminCommandPalette commands={[]} shortcut={false} />, "cs");

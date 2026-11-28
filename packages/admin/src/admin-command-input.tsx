@@ -45,6 +45,7 @@ const CommandTextField = ({
         label={input.label}
         autoFocus
         maxLength={input.maxLength}
+        rules={{ validate }}
       />
     );
   }
