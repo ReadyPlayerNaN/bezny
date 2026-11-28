@@ -140,7 +140,17 @@ export const AdminDefaultListPage = () => {
   return (
     <AdminPage
       heading={entity.label}
-      actions={commands.create && <CommandButton command={commands.create} />}
+      actions={
+        commands.create && (
+          <Link
+            className={chromeStyles.createLink}
+            to={bindings.create.path}
+            params={{ entity: entity.key }}
+          >
+            {commands.create.label}
+          </Link>
+        )
+      }
     >
       <AdminCollectionFilters />
       <AdminCollectionSorting />

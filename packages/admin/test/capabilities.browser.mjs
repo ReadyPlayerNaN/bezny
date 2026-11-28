@@ -228,9 +228,20 @@ for (const theme of ["light", "dark"]) {
         .getByRole("button", { exact: true, name: labels.retry })
         .click();
       await expect(page.getByText("Alpha", { exact: true })).toBeVisible();
-      await page
-        .getByRole("button", { exact: true, name: labels.create })
-        .click();
+      const create = page.getByRole("link", {
+        exact: true,
+        name: labels.create,
+      });
+      await expect(create).toHaveAttribute("href", "/documents/create");
+      await expect(create).toHaveCSS("cursor", "pointer");
+      const [newTab] = await Promise.all([
+        page.context().waitForEvent("page"),
+        create.click({ modifiers: ["ControlOrMeta"] }),
+      ]);
+      await expect(newTab).toHaveURL(/\/documents\/create$/u);
+      await expect(page).toHaveURL(/\/documents\?/u);
+      await newTab.close();
+      await create.press("Enter");
       await page
         .getByRole("textbox", { exact: true, name: "Title" })
         .fill("New document");

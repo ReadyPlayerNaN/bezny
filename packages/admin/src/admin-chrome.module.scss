@@ -63,6 +63,25 @@
   margin-inline-start: auto;
   overflow-wrap: anywhere;
 }
+.createLink {
+  display: inline-flex;
+  align-items: center;
+  padding: appearance.token("padding-small") appearance.token("padding");
+  border: appearance.token("border-width") solid appearance.token("border");
+  border-radius: appearance.token("radius");
+  background: appearance.token("background");
+  color: appearance.token("accent");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+  cursor: pointer;
+  &:hover {
+    background: appearance.token("hover");
+  }
+  &:focus-visible {
+    box-shadow: appearance.token("focus-ring");
+    @include forced-colors-focus.visible;
+  }
+}
 .pageDescription {
   overflow-wrap: anywhere;
 }

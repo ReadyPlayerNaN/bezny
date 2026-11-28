@@ -246,7 +246,7 @@ describe("registration-driven editorial admin", () => {
     { create: "Create article", entity: "articles", heading: "Articles" },
     { create: "Create page", entity: "pages", heading: "Pages" },
   ])(
-    "places default $create next to its collection heading",
+    "places the $create link next to its collection heading",
     async ({ entity, heading, create }) => {
       const { main } = await renderDemo(`/${entity}`);
       const row = main.getByRole("heading", {
@@ -254,11 +254,9 @@ describe("registration-driven editorial admin", () => {
         name: heading,
       }).parentElement;
       expect(row?.dataset.adminPageHeadingRow).toBe("true");
-      expect(
-        row?.lastElementChild?.contains(
-          main.getByRole("button", { name: create })
-        )
-      ).toBeTruthy();
+      const link = main.getByRole("link", { name: create });
+      expect(row?.lastElementChild?.contains(link)).toBeTruthy();
+      expect(link.getAttribute("href")).toBe(`/${entity}/create`);
     }
   );
 
