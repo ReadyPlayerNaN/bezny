@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Button } from "../controls/button.js";
 import { TextInput } from "../inputs/text-input.js";
-import { FilterPanel } from "./filter-panel.js";
+import { FilterPanel, FilterTriggerFallback } from "./filter-panel.js";
 import type { FilterPanelProps } from "./filter-panel.js";
 
 import styles from "./filter.module.scss";
@@ -67,6 +67,20 @@ export const Filters = ({
   container,
 }: FiltersProps) => {
   const [stagedKey, setStagedKey] = useState<string | null>(null);
+  const picker = useRef<HTMLButtonElement>(null);
+  const focusPickerIfStranded = useCallback(() => {
+    const button = picker.current;
+    if (
+      button?.isConnected &&
+      !button.disabled &&
+      button.ownerDocument.activeElement === button.ownerDocument.body
+    ) {
+      button.focus();
+    }
+  }, []);
+  const handlePickerRef = useCallback((node: HTMLButtonElement | null) => {
+    picker.current = node;
+  }, []);
   const staged = items.find((item) => item.key === stagedKey && !item.active);
   if (stagedKey && !staged) {
     setStagedKey(null);
@@ -81,7 +95,9 @@ export const Filters = ({
     <div className={[styles.list, className].filter(Boolean).join(" ")}>
       {visible.map((item) => (
         <div key={item.key}>
-          {item.render({ autoOpen: item.key === staged?.key })}
+          <FilterTriggerFallback value={focusPickerIfStranded}>
+            {item.render({ autoOpen: item.key === staged?.key })}
+          </FilterTriggerFallback>
         </div>
       ))}
       <FilterPanel
@@ -89,6 +105,7 @@ export const Filters = ({
         selected={false}
         disabled={addable.length === 0}
         suppressReturnFocus={Boolean(staged)}
+        triggerRef={handlePickerRef}
         {...(container ? { container } : {})}
       >
         {(close) => (

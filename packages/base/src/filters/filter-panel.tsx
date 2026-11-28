@@ -1,11 +1,14 @@
+import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Root, Trigger, Content, Portal } from "@radix-ui/react-popover";
-import { useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { useInheritedDirection } from "../layout/use-inherited-direction.js";
 import { FilterBadge } from "./filter-badge.js";
 
 import styles from "./filter.module.scss";
+
+export const FilterTriggerFallback = createContext<(() => void) | null>(null);
 
 export interface FilterPanelProps {
   label: string;
@@ -14,6 +17,7 @@ export interface FilterPanelProps {
   disabled?: boolean;
   container?: ComponentProps<typeof Portal>["container"];
   suppressReturnFocus?: boolean;
+  triggerRef?: (node: HTMLButtonElement | null) => void;
   children: (close: () => void) => ReactNode;
 }
 export const FilterPanel = ({
@@ -23,9 +27,13 @@ export const FilterPanel = ({
   disabled = false,
   container,
   suppressReturnFocus = false,
+  triggerRef,
   children,
 }: FilterPanelProps) => {
   const { direction, directionRef } = useInheritedDirection();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const ref = useComposedRefs(trigger, triggerRef, directionRef);
+  const focusFallback = useContext(FilterTriggerFallback);
   const [open, setOpen] = useState(autoOpen);
   const [wasAutoOpen, setWasAutoOpen] = useState(autoOpen);
   if (autoOpen !== wasAutoOpen) {
@@ -38,7 +46,7 @@ export const FilterPanel = ({
     <Root open={open} onOpenChange={setOpen}>
       <Trigger asChild>
         <FilterBadge
-          ref={directionRef}
+          ref={ref}
           label={label}
           selected={selected}
           disabled={disabled}
@@ -53,6 +61,8 @@ export const FilterPanel = ({
           onCloseAutoFocus={(event) => {
             if (suppressReturnFocus) {
               event.preventDefault();
+            } else if (!trigger.current?.isConnected) {
+              focusFallback?.();
             }
           }}
         >
