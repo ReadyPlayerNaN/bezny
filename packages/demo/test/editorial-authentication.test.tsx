@@ -212,9 +212,7 @@ describe("demo authentication", () => {
         );
       }
       await screen.findByRole("button", { name: "Account menu" });
-      const token = window.localStorage.getItem(editorialSessionTokenKey);
-      expect(token).toMatch(/^[a-f\d-]{36}$/u);
-      expect(window.localStorage).toHaveLength(1);
+      expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
       const identity = application.store.get(editorialUserAtom);
       cleanup();
       application.dispose();
@@ -250,8 +248,7 @@ describe("demo authentication", () => {
     await user.type(email, "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Save account" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const token = window.localStorage.getItem(editorialSessionTokenKey);
-    expect(token).not.toContain("Ada");
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
     cleanup();
     application.dispose();
     const refreshed = createDemoApplication(

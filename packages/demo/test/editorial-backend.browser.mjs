@@ -95,6 +95,24 @@ const openPage = async (devtools) => {
   return { evaluate, send, targetId, waitFor };
 };
 
+const readSessionSnapshot = (page) =>
+  page.evaluate(`(async () => {
+  const database = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('bezny-demo-auth', 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = database.transaction('sessions').objectStore('sessions').get('active');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    database.close();
+  }
+})()`);
+
 const waitForWorkerExit = async (devtools, workerId) => {
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {
@@ -276,9 +294,7 @@ test(
       await second.evaluate(
         "localStorage.getItem('bezny.demo.session-token.v1')"
       ),
-      await first.evaluate(
-        "localStorage.getItem('bezny.demo.session-token.v1')"
-      )
+      null
     );
     await second.waitFor(
       "document.querySelector('h1')?.textContent === 'Welcome to Bezny'"
@@ -329,11 +345,13 @@ test(
     await first.waitFor(
       "document.querySelector('h1')?.textContent === 'Shared worker edit'"
     );
-    assert.match(
+    const reloadedSnapshot = await readSessionSnapshot(first);
+    assert.match(reloadedSnapshot.activeToken, /^[a-f\d-]{36}$/u);
+    assert.equal(
       await first.evaluate(
         "localStorage.getItem('bezny.demo.session-token.v1')"
       ),
-      /^[a-f\d-]{36}$/u
+      null
     );
     assert.equal(
       await first.evaluate(
@@ -368,12 +386,13 @@ test(
     );
     await pressKey(second, "Enter", 13);
     await second.waitFor(
-      "localStorage.getItem('bezny.demo.session-token.v1') === null"
+      "document.querySelector('h1')?.textContent === 'Sign in to Bezny'"
     );
+    const signedOutSnapshot = await readSessionSnapshot(second);
+    assert.equal(signedOutSnapshot.activeToken, null);
     await login(second);
-    const persistedToken = await second.evaluate(
-      "localStorage.getItem('bezny.demo.session-token.v1')"
-    );
+    const { activeToken: persistedToken } = await readSessionSnapshot(second);
+    assert.match(persistedToken, /^[a-f\d-]{36}$/u);
     const worker = targets.targetInfos.find(
       ({ type, url }) => type === "shared_worker" && url.startsWith(origin)
     );
@@ -386,12 +405,8 @@ test(
     await reopened.waitFor(
       "document.querySelector('[aria-label=\"Account menu\"]') !== null"
     );
-    assert.equal(
-      await reopened.evaluate(
-        "localStorage.getItem('bezny.demo.session-token.v1')"
-      ),
-      persistedToken
-    );
+    const reopenedSnapshot = await readSessionSnapshot(reopened);
+    assert.equal(reopenedSnapshot.activeToken, persistedToken);
     await reopened.evaluate(
       `document.querySelector('[aria-label="Account menu"]').focus()`
     );
@@ -403,7 +418,13 @@ test(
     );
     await pressKey(reopened, "Enter", 13);
     await reopened.waitFor(
-      "localStorage.getItem('bezny.demo.session-token.v1') === null"
+      "document.querySelector('h1')?.textContent === 'Sign in to Bezny'"
+    );
+    const afterLogout = await readSessionSnapshot(reopened);
+    assert.equal(afterLogout.activeToken, null);
+    assert.equal(
+      afterLogout.sessions.some(({ token }) => token === persistedToken),
+      false
     );
 
     const restartedTargets = await devtools.send("Target.getTargets");

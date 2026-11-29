@@ -2,9 +2,16 @@ import type { EditorialSession } from "./editorial-backend-protocol.js";
 
 export type StoredEditorialSession = EditorialSession & { expiresAt: number };
 
+export interface EditorialSessionSnapshot {
+  activeToken: string | null;
+  sessions: StoredEditorialSession[];
+}
+
 export interface EditorialSessionStorage {
-  load: () => Promise<StoredEditorialSession[]>;
-  save: (sessions: StoredEditorialSession[]) => Promise<void>;
+  load: () => Promise<
+    EditorialSessionSnapshot | StoredEditorialSession[] | undefined
+  >;
+  save: (snapshot: EditorialSessionSnapshot) => Promise<void>;
 }
 
 const storeName = "sessions";
@@ -52,12 +59,12 @@ export const createEditorialSessionStorage = (): EditorialSessionStorage => {
       const transaction = connection.transaction(storeName);
       const request = transaction.objectStore(storeName).get(snapshotKey);
       await committed(transaction);
-      return request.result ?? [];
+      return request.result;
     },
-    save: async (sessions) => {
+    save: async (snapshot) => {
       const connection = await open();
       const transaction = connection.transaction(storeName, "readwrite");
-      transaction.objectStore(storeName).put(sessions, snapshotKey);
+      transaction.objectStore(storeName).put(snapshot, snapshotKey);
       await committed(transaction);
     },
   };

@@ -17,6 +17,8 @@ export const createBackendSessions = (
   storage?: EditorialSessionStorage
 ) => {
   let sessions = new Map<string, StoredEditorialSession>();
+  // Undefined identifies a legacy snapshot that has no active-token pointer yet.
+  let activeToken: string | null | undefined = null;
   let pendingEvents: EditorialBackendEvent[] = [];
   let queue = Promise.resolve();
   let initialized = false;
@@ -30,7 +32,17 @@ export const createBackendSessions = (
       if (!initialized) {
         try {
           const saved = await persistence?.load();
-          sessions = new Map(saved?.map((session) => [session.token, session]));
+          if (Array.isArray(saved)) {
+            activeToken = undefined;
+            sessions = new Map(
+              saved.map((session) => [session.token, session])
+            );
+          } else if (saved) {
+            ({ activeToken } = saved);
+            sessions = new Map(
+              saved.sessions.map((session) => [session.token, session])
+            );
+          }
         } catch (error) {
           if (
             !(error instanceof DOMException) ||
@@ -43,17 +55,22 @@ export const createBackendSessions = (
         initialized = true;
       }
       const previous = sessions;
+      const previousToken = activeToken;
       sessions = new Map(previous);
       pendingEvents = [];
       try {
         const result = operation();
         const changed =
+          activeToken !== previousToken ||
           sessions.size !== previous.size ||
           [...sessions].some(
             ([token, session]) => previous.get(token) !== session
           );
         if (changed) {
-          await persistence?.save([...sessions.values()]);
+          await persistence?.save({
+            activeToken: activeToken ?? null,
+            sessions: [...sessions.values()],
+          });
         }
         for (const event of pendingEvents) {
           publish(event);
@@ -61,6 +78,7 @@ export const createBackendSessions = (
         return result;
       } catch (error) {
         sessions = previous;
+        activeToken = previousToken;
         throw error;
       } finally {
         pendingEvents = [];
@@ -70,6 +88,9 @@ export const createBackendSessions = (
     }
   };
   const remove = (token: string | null) => {
+    if (token && token === activeToken) {
+      activeToken = null;
+    }
     if (token && sessions.delete(token)) {
       pendingEvents.push({ session: null, token, type: "session" });
     }
@@ -101,11 +122,22 @@ export const createBackendSessions = (
       ...session,
       expiresAt: Date.now() + sessionLifetime,
     });
+    activeToken = session.token;
     return session;
   };
   return {
     logout: (token: string | null) => run(() => remove(token)),
-    restore: (token: string | null) => run(() => restore(token)),
+    restore: (legacyToken: string | null) =>
+      run(() => {
+        if (activeToken === undefined && legacyToken) {
+          const migrated = restore(legacyToken);
+          if (migrated) {
+            activeToken = migrated.token;
+          }
+          return migrated;
+        }
+        return restore(activeToken ?? null);
+      }),
     signIn: (email: string, password: string, previous: string | null) => {
       if (
         email.trim().toLowerCase() !== demoEditorialUser.email ||

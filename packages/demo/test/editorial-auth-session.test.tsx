@@ -10,6 +10,8 @@ import {
   editorialUserAtom,
 } from "../src/editorial-auth-state.js";
 import { createEditorialBackendClient } from "../src/editorial-backend-client.js";
+import { createBackendSessions } from "../src/editorial-backend-sessions.js";
+import type { EditorialSessionSnapshot } from "../src/editorial-session-storage.js";
 import { resetTestWorker } from "./editorial-worker-environment.js";
 
 const disposals: (() => void)[] = [];
@@ -55,17 +57,18 @@ describe("worker-owned simulated token sessions", () => {
   it("ignores pending restoration after disposal without erasing the persisted token", async () => {
     const original = authenticationFor();
     await original.signInSocial("google");
-    const token = window.localStorage.getItem(editorialSessionTokenKey);
     const store = createStore();
     const authentication = authenticationFor(store);
     const restoring = authentication.restore();
     authentication.dispose();
     await restoring;
     expect(store.get(editorialUserAtom)).toBeNull();
-    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBe(token);
+    const reopened = createStore();
+    await authenticationFor(reopened).restore();
+    expect(reopened.get(editorialUserAtom)?.provider).toBe("google");
   });
 
-  it("expires worker sessions and removes the browser token", async () => {
+  it("expires the worker's active session", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(0);
     const original = authenticationFor();
     await original.signInSocial("github");
@@ -104,15 +107,42 @@ describe("worker-owned simulated token sessions", () => {
     }
   );
 
-  it("stores only an opaque token, not identities or passwords", async () => {
+  it("migrates a valid legacy token and never restores it after logout", async () => {
+    const legacySession = await createBackendSessions(() => {}).signInSocial(
+      "google",
+      null
+    );
+    let snapshot: EditorialSessionSnapshot | undefined;
+    const storage = {
+      load: () =>
+        Promise.resolve(
+          snapshot ?? [{ ...legacySession, expiresAt: Date.now() + 60_000 }]
+        ),
+      save: (next: EditorialSessionSnapshot) => {
+        snapshot = next;
+        return Promise.resolve();
+      },
+    };
+    const sessions = createBackendSessions(() => {}, storage);
+    await expect(sessions.restore(null)).resolves.toBeNull();
+    await expect(sessions.restore(legacySession.token)).resolves.toStrictEqual(
+      legacySession
+    );
+    const restarted = createBackendSessions(() => {}, storage);
+    await expect(restarted.restore(null)).resolves.toStrictEqual(legacySession);
+    await restarted.logout(legacySession.token);
+    await expect(
+      createBackendSessions(() => {}, storage).restore(legacySession.token)
+    ).resolves.toBeNull();
+  });
+
+  it("does not write authentication data to Web Storage", async () => {
     await authenticationFor().signIn({
       email: "editor@example.com",
       password: "bezny-demo",
     });
-    expect(window.localStorage).toHaveLength(1);
-    expect(window.localStorage.getItem(editorialSessionTokenKey)).toMatch(
-      /^[a-f\d-]{36}$/u
-    );
+    expect(window.localStorage).toHaveLength(0);
+    expect(window.sessionStorage).toHaveLength(0);
   });
 
   it("shares profile changes and revocation only with clients using the same token", async () => {
@@ -121,13 +151,8 @@ describe("worker-owned simulated token sessions", () => {
     const otherStore = createStore();
     const other = authenticationFor(otherStore);
     await other.restore();
-    window.localStorage.clear();
     const independentStore = createStore();
     await authenticationFor(independentStore).signInSocial("github");
-    const independentToken = window.localStorage.getItem(
-      editorialSessionTokenKey
-    );
-    expect(independentToken).not.toBeNull();
     await original.updateAccount({ email: "ada@example.com", name: "Ada" });
     await vi.waitFor(() =>
       expect(otherStore.get(editorialUserAtom)?.name).toBe("Ada")
@@ -137,9 +162,9 @@ describe("worker-owned simulated token sessions", () => {
       expect(otherStore.get(editorialUserAtom)).toBeNull()
     );
     expect(independentStore.get(editorialUserAtom)?.provider).toBe("github");
-    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBe(
-      independentToken
-    );
+    const reopened = createStore();
+    await authenticationFor(reopened).restore();
+    expect(reopened.get(editorialUserAtom)?.provider).toBe("github");
   });
 
   it("rejects a formerly valid token after the worker loses its memory", async () => {
