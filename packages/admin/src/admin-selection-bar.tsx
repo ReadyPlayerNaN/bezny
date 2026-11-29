@@ -1,17 +1,14 @@
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  IconButton,
-} from "@bezny/base";
+import { IconButton } from "@bezny/base";
 import { SquareMenu, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import {
+  AdminActionMenu,
+  useAdminActionExecution,
+} from "./admin-action-menu.js";
 import { useAdminEntityCommands } from "./admin-entity-commands.js";
 import { useAdminEntityContext } from "./admin-entity-context.js";
-import type { AdminCommand } from "./admin-entity-model.js";
 
 import styles from "./admin-selection.module.scss";
 
@@ -57,8 +54,7 @@ export const AdminSelectionBar = () => {
   const language = i18n.resolvedLanguage ?? i18n.language;
   const formatter = useMemo(() => new Intl.NumberFormat(language), [language]);
   const trigger = useRef<HTMLButtonElement>(null);
-  const pending = useRef<AdminCommand | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { execute, failed } = useAdminActionExecution();
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const bindContainer = useCallback((element: HTMLFieldSetElement | null) => {
     setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
@@ -70,16 +66,6 @@ export const AdminSelectionBar = () => {
     (command) => command.id === `${entity?.key}.selection.clear`
   );
   const actions = selectionCommands.filter((command) => command !== clear);
-  const execute = async (command: AdminCommand) => {
-    setFailed(false);
-    try {
-      await command.execute();
-      return true;
-    } catch {
-      setFailed(true);
-      return false;
-    }
-  };
   if (selectedIds.length === 0 || !clear) {
     return null;
   }
@@ -96,45 +82,24 @@ export const AdminSelectionBar = () => {
           formattedCount,
         })}
       </span>
-      <DropdownMenu dir={i18n.dir()}>
-        <DropdownMenuTrigger asChild>
-          <IconButton
-            ref={trigger}
-            variant="secondary"
-            icon={SquareMenu}
-            aria-label={t("defaults.selectionActions")}
-            disabled={actions.length === 0}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          container={container}
-          side="top"
-          align="center"
+      <AdminActionMenu
+        dir={i18n.dir()}
+        trigger={trigger}
+        commands={actions}
+        execute={execute}
+        container={container}
+        side="top"
+        align="center"
+        aria-label={t("defaults.selectionActions")}
+      >
+        <IconButton
+          ref={trigger}
+          variant="secondary"
+          icon={SquareMenu}
           aria-label={t("defaults.selectionActions")}
-          onCloseAutoFocus={(event) => {
-            const command = pending.current;
-            pending.current = null;
-            if (command) {
-              // Close the menu before opening a dialog, with its trigger as the return-focus target.
-              event.preventDefault();
-              trigger.current?.focus();
-              void execute(command);
-            }
-          }}
-        >
-          {actions.map((command) => (
-            <DropdownMenuItem
-              key={command.id}
-              tone={command.destructive ? "critical" : "secondary"}
-              onSelect={() => {
-                pending.current = command;
-              }}
-            >
-              {command.menuLabel ?? command.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+          disabled={actions.length === 0}
+        />
+      </AdminActionMenu>
       <IconButton
         variant="secondary"
         icon={X}
