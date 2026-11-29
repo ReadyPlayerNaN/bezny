@@ -1,87 +1,23 @@
 /* oxlint-disable vitest/no-import-node-test, vitest/prefer-importing-vitest-globals, vitest/prefer-each -- Exercise shipped modal behavior in real Chromium with strict CSP. */
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import { mkdir, mkdtemp, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
-import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-import { chromium, expect } from "@playwright/test";
-import { build } from "vite";
+import { expect } from "@playwright/test";
 
-const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const scratch = fileURLToPath(
-  new URL("../../../.tmp/scroll-lock/", import.meta.url)
-);
-await mkdir(scratch, { recursive: true });
-const directory = await mkdtemp(path.join(scratch, "browser-"));
-await build({
-  build: {
-    emptyOutDir: false,
-    outDir: directory,
-    rolldownOptions: {
-      input: path.join(packageRoot, "test/scroll-lock-browser.html"),
-    },
+import { startComponentBrowser } from "./component-browser-server.mjs";
+
+const {
+  browser,
+  close: closeFixture,
+  url,
+} = await startComponentBrowser("scroll-lock-browser", {
+  launchOptions: {
+    args: ["--no-sandbox", "--disable-features=OverlayScrollbar"],
+    ignoreDefaultArgs: ["--hide-scrollbars"],
   },
-  configFile: false,
-  logLevel: "warn",
-  root: packageRoot,
 });
-const contentTypes = {
-  ".css": "text/css",
-  ".html": "text/html",
-  ".js": "text/javascript",
-};
-const server = createServer(async (request, response) => {
-  response.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-  );
-  response.setHeader("X-Robots-Tag", "noindex, nofollow");
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("X-Frame-Options", "DENY");
-  response.setHeader("Referrer-Policy", "no-referrer");
-  response.setHeader("Cache-Control", "no-store");
-  response.setHeader(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=()"
-  );
-  const { pathname } = new URL(request.url ?? "/", "http://127.0.0.1");
-  const target = path.resolve(directory, `.${pathname}`);
-  const type = contentTypes[path.extname(target)];
-  if (
-    request.method !== "GET" ||
-    !target.startsWith(`${directory}${path.sep}`) ||
-    !type
-  ) {
-    response.writeHead(404).end();
-    return;
-  }
-  try {
-    const contents = await readFile(target);
-    response.setHeader("Content-Type", type);
-    response.writeHead(200).end(contents);
-  } catch {
-    response.writeHead(404).end();
-  }
-});
-const listening = once(server, "listening");
-server.listen(0, "127.0.0.1");
-await listening;
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const origin = `http://127.0.0.1:${address.port}`;
-const browser = await chromium.launch({
-  args: ["--no-sandbox", "--disable-features=OverlayScrollbar"],
-  executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
-  headless: true,
-  ignoreDefaultArgs: ["--hide-scrollbars"],
-});
-test.after(async () => {
-  await browser.close();
-  await server[Symbol.asyncDispose]();
-});
+test.after(closeFixture);
+
 for (const [portal, scope, theme, direction, search] of [
   ["default", "#context-scope", "dark", "ltr", ""],
   ["explicit", "#context-explicit", "light", "ltr", ""],
@@ -102,9 +38,7 @@ for (const [portal, scope, theme, direction, search] of [
       viewport: { height: 240, width: 320 },
     });
     context.after(() => page.close());
-    await page.goto(
-      `${origin}/test/scroll-lock-browser.html?contextTheme=${portal}${search}`
-    );
+    await page.goto(`${url}?contextTheme=${portal}${search}`);
     const trigger = page.getByRole("button", { name: "Themed row" });
     await trigger.press("Shift+F10");
     const more = page.getByRole("menuitem", { name: "More" });
@@ -143,7 +77,7 @@ for (const forcedColors of ["none", "active"]) {
   test(`dropdown separator remains visible in ${forcedColors} forced colors`, async (context) => {
     const page = await browser.newPage({ forcedColors });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html?menuSeparator`);
+    await page.goto(`${url}?menuSeparator`);
     await page.getByRole("button", { name: "Open dropdown" }).press("Enter");
     const separator = page.getByRole("separator");
     await expect(separator).toHaveCSS("border-block-start-style", "solid");
@@ -193,9 +127,7 @@ for (const forcedColors of ["none", "active"]) {
     test(`${name} separator remains visible in ${forcedColors} forced colors`, async (context) => {
       const page = await browser.newPage({ forcedColors });
       context.after(() => page.close());
-      await page.goto(
-        `${origin}/test/scroll-lock-browser.html?groupSeparators`
-      );
+      await page.goto(`${url}?groupSeparators`);
       await page.getByRole(triggerRole, { name: triggerName }).press(key);
       const separator = page.getByTestId(`${name}-separator`);
       await expect(separator).toHaveCSS("border-block-start-style", "solid");
@@ -222,7 +154,7 @@ for (const forcedColors of ["none", "active"]) {
       reducedMotion: "reduce",
     });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html?iconPressed`);
+    await page.goto(`${url}?iconPressed`);
     const button = page.getByRole("button", {
       exact: true,
       name: "Pin record",
@@ -246,7 +178,7 @@ for (const width of [320, 640]) {
       viewport: { height: 220, width },
     });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html?shellDrawerFocus`);
+    await page.goto(`${url}?shellDrawerFocus`);
     const trigger = page.getByRole("button", { name: "Open navigation" });
     await trigger.press("Enter");
     const nav = page.getByRole("navigation");
@@ -270,7 +202,7 @@ test("Shell preserves hover, current page and keyboard focus cues in forced colo
     viewport: { height: 220, width: 320 },
   });
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?shellDrawerFocus`);
+  await page.goto(`${url}?shellDrawerFocus`);
   const trigger = page.getByRole("button", { name: "Open navigation" });
   await trigger.hover();
   await expect(trigger).toHaveCSS("border-top-style", "dashed");
@@ -296,7 +228,7 @@ test("Shell preserves hover, current page and keyboard focus cues in forced colo
 test("invalid checkbox and radio keep a distinct cue in forced colors", async (context) => {
   const page = await browser.newPage({ forcedColors: "active" });
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?invalidCheckables`);
+  await page.goto(`${url}?invalidCheckables`);
   const checkbox = page.getByRole("checkbox", {
     exact: true,
     name: "Invalid checkbox",
@@ -327,7 +259,7 @@ for (const reducedMotion of ["no-preference", "reduce"]) {
   test(`dropdown entry respects ${reducedMotion} motion preference`, async (context) => {
     const page = await browser.newPage({ reducedMotion });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html`);
+    await page.goto(`${url}`);
     const trigger = page.getByRole("button", { name: "Open dropdown" });
     await trigger.press("Enter");
     await expect(page.getByRole("menu")).toHaveCSS(
@@ -345,7 +277,7 @@ for (const reducedMotion of ["no-preference", "reduce"]) {
 test("Escape immediately after nested dialog autofocus closes only the inner layer", async (context) => {
   const page = await browser.newPage({ reducedMotion: "reduce" });
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?nestedDialogs`);
+  await page.goto(`${url}?nestedDialogs`);
   await page.getByRole("button", { name: "Open outer" }).press("Enter");
   const outer = page.getByRole("dialog", {
     includeHidden: true,
@@ -372,7 +304,7 @@ for (const direction of ["ltr", "rtl"]) {
       viewport: { height: 256, width: 320 },
     });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html`);
+    await page.goto(`${url}`);
     await page.locator("html").evaluate((element, value) => {
       element.dir = value;
     }, direction);
@@ -412,7 +344,7 @@ for (const [direction, itemAligned] of [
     });
     context.after(() => page.close());
     await page.goto(
-      `${origin}/test/scroll-lock-browser.html?longSelect&direction=${direction}${itemAligned ? "&itemAligned" : ""}`
+      `${url}?longSelect&direction=${direction}${itemAligned ? "&itemAligned" : ""}`
     );
     await page.locator("html").evaluate((html, dir) => {
       html.dir = dir;
@@ -496,7 +428,7 @@ for (const [direction, itemAligned] of [
 test("polymorphic Button activates once on Space release", async (context) => {
   const page = await browser.newPage();
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?buttonKeys`);
+  await page.goto(`${url}?buttonKeys`);
   const button = page.getByRole("button", { name: "Polymorphic action" });
   const completed = page.getByRole("status", { name: "Completed actions" });
   await button.focus();
@@ -517,7 +449,7 @@ test("polymorphic Button activates once on Space release", async (context) => {
 test("radio keys follow HTML direction inside and outside filter portals", async (context) => {
   const page = await browser.newPage();
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?radioDirection`);
+  await page.goto(`${url}?radioDirection`);
   await page.locator("html").evaluate((html) => {
     html.dir = "rtl";
   });
@@ -557,7 +489,7 @@ test("radio keys follow HTML direction inside and outside filter portals", async
 test("a short Popover scrolls long content without clipping its arrow", async (context) => {
   const page = await browser.newPage({ viewport: { height: 240, width: 320 } });
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?longPopover`);
+  await page.goto(`${url}?longPopover`);
   const trigger = page.getByRole("button", { name: "Open popover" });
   await trigger.press("Enter");
   const panel = page.getByRole("dialog", { name: "Popover details" });
@@ -604,7 +536,7 @@ for (const [direction, boundary] of [
     });
     context.after(() => page.close());
     await page.goto(
-      `${origin}/test/scroll-lock-browser.html?longSubmenu&direction=${direction}${boundary ? "&menuBoundary" : ""}`
+      `${url}?longSubmenu&direction=${direction}${boundary ? "&menuBoundary" : ""}`
     );
     const trigger = page.getByRole("button", { name: "Open dropdown" });
     await trigger.press("Enter");
@@ -680,7 +612,7 @@ test("long menu items fit and retain keyboard highlight in forced colors", async
     viewport: { height: 500, width: 320 },
   });
   context.after(() => page.close());
-  await page.goto(`${origin}/test/scroll-lock-browser.html?longMenu`);
+  await page.goto(`${url}?longMenu`);
   await page.locator("html").evaluate((element) => {
     element.dir = "rtl";
   });
@@ -713,7 +645,7 @@ for (const reducedMotion of ["reduce", "no-preference"]) {
   test(`legacy forceMount does not isolate closed dialogs (${reducedMotion})`, async (context) => {
     const page = await browser.newPage({ reducedMotion });
     context.after(() => page.close());
-    await page.goto(`${origin}/test/scroll-lock-browser.html?persistModal`);
+    await page.goto(`${url}?persistModal`);
     const dialog = page.getByRole("dialog", { includeHidden: true });
     const alert = page.getByRole("alertdialog", { includeHidden: true });
     await expect(dialog).toHaveCount(0);
@@ -747,9 +679,7 @@ for (const direction of ["ltr", "rtl"]) {
       viewport: { height: 400, width: 320 },
     });
     context.after(() => page.close());
-    await page.goto(
-      `${origin}/test/scroll-lock-browser.html?persistModal&longModal`
-    );
+    await page.goto(`${url}?persistModal&longModal`);
     await page.locator("html").evaluate((element, dir) => {
       element.dir = dir;
     }, direction);
@@ -886,9 +816,7 @@ for (const fixture of [
           }
         }).observe(document, { childList: true, subtree: true });
       }, fixture);
-      const response = await page.goto(
-        `${origin}/test/scroll-lock-browser.html`
-      );
+      const response = await page.goto(`${url}`);
       assert.equal(response.status(), 200);
       assert.ok(
         !response.headers()["content-security-policy"].includes("unsafe-")

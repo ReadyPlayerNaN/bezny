@@ -18,7 +18,7 @@ const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 /** Serve a built public-package consumer under the production-style stylesheet CSP. */
 export const startComponentBrowser = async (
   fixture,
-  { root = packageRoot, spa = false } = {}
+  { root = packageRoot, spa = false, launchOptions } = {}
 ) => {
   const artifacts = fileURLToPath(
     new URL(`../../../.tmp/${fixture}/`, import.meta.url)
@@ -43,6 +43,14 @@ export const startComponentBrowser = async (
       "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     );
     response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("X-Robots-Tag", "noindex, nofollow");
+    response.setHeader("X-Frame-Options", "DENY");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()"
+    );
     const { pathname } = new URL(request.url ?? "/", "http://127.0.0.1");
     const target = path.resolve(
       directory,
@@ -74,6 +82,7 @@ export const startComponentBrowser = async (
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
       headless: true,
+      ...launchOptions,
     });
     return {
       artifacts,

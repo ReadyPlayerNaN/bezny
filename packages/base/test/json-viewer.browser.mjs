@@ -1,77 +1,16 @@
 /* oxlint-disable vitest/no-import-node-test, vitest/prefer-importing-vitest-globals, vitest/prefer-each -- Exercise shipped JSON controls and CSS in Chromium. */
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import { mkdir, mkdtemp, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
-import { chromium, expect } from "@playwright/test";
-import { build } from "vite";
+import { expect } from "@playwright/test";
 
-const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const scratch = fileURLToPath(
-  new URL("../../../.tmp/json-viewer-browser/", import.meta.url)
+import { startComponentBrowser } from "./component-browser-server.mjs";
+
+const { artifacts, browser, close, url } = await startComponentBrowser(
+  "json-viewer-browser"
 );
-await mkdir(scratch, { recursive: true });
-const directory = await mkdtemp(path.join(scratch, "browser-"));
-await build({
-  build: {
-    emptyOutDir: false,
-    outDir: directory,
-    rolldownOptions: {
-      input: path.join(packageRoot, "test/json-viewer-browser.html"),
-    },
-  },
-  configFile: false,
-  logLevel: "warn",
-  root: packageRoot,
-});
-const contentTypes = {
-  ".css": "text/css",
-  ".html": "text/html",
-  ".js": "text/javascript",
-};
-const server = createServer(async (request, response) => {
-  response.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
-  );
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  const { pathname } = new URL(request.url ?? "/", "http://127.0.0.1");
-  const target = path.resolve(directory, `.${pathname}`);
-  const type = contentTypes[path.extname(target)];
-  if (
-    request.method !== "GET" ||
-    !target.startsWith(`${directory}${path.sep}`) ||
-    !type
-  ) {
-    response.writeHead(404).end();
-    return;
-  }
-  try {
-    const contents = await readFile(target);
-    response.setHeader("Content-Type", type);
-    response.writeHead(200).end(contents);
-  } catch {
-    response.writeHead(404).end();
-  }
-});
-const listening = once(server, "listening");
-server.listen(0, "127.0.0.1");
-await listening;
-const address = server.address();
-assert.ok(address && typeof address === "object");
-const origin = `http://127.0.0.1:${address.port}`;
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
-  headless: true,
-});
-test.after(async () => {
-  await browser.close();
-  await server[Symbol.asyncDispose]();
-});
+test.after(close);
 
 for (const direction of ["ltr", "rtl"]) {
   test(`long mode labels and deep tree scrolling (${direction})`, async (context) => {
@@ -81,9 +20,7 @@ for (const direction of ["ltr", "rtl"]) {
       viewport: { height: 900, width: 320 },
     });
     context.after(() => page.close());
-    await page.goto(
-      `${origin}/test/json-viewer-browser.html?dir=${direction}&stress`
-    );
+    await page.goto(`${url}?dir=${direction}&stress`);
     await page.locator("html").evaluate((element) => {
       element.style.fontSize = "200%";
     });
@@ -151,9 +88,7 @@ for (const theme of ["light", "dark"]) {
             window.jsonViolations.push(event.violatedDirective)
           );
         });
-        await page.goto(
-          `${origin}/test/json-viewer-browser.html?dir=${direction}`
-        );
+        await page.goto(`${url}?dir=${direction}`);
         await page.evaluate(
           ({ themeName, dir }) => {
             document.documentElement.className = `bezny-${themeName}`;
@@ -185,7 +120,7 @@ for (const theme of ["light", "dark"]) {
         );
         await page.screenshot({
           fullPage: true,
-          path: path.join(scratch, `${theme}-${direction}-${width}.png`),
+          path: path.join(artifacts, `${theme}-${direction}-${width}.png`),
         });
         const tree = viewer.getByRole("radio", { name: "Tree" });
         await tree.focus();
