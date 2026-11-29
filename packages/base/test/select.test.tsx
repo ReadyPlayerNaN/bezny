@@ -15,6 +15,32 @@ import {
   SelectValue,
 } from "../src/index.js";
 
+const PlanOptions = ({ premium = true }: { premium?: boolean }) => (
+  <>
+    <SelectItem value="basic">Basic</SelectItem>
+    {premium && (
+      <SelectItem value="pro" textValue="Premium">
+        <strong>Pro</strong>
+      </SelectItem>
+    )}
+  </>
+);
+
+const PlanTrigger = () => (
+  <SelectTrigger aria-label="Plan">
+    <SelectValue />
+  </SelectTrigger>
+);
+
+const PlanPicker = ({ premium }: { premium: boolean }) => (
+  <Select defaultValue="basic">
+    <PlanTrigger />
+    <SelectContent>
+      <PlanOptions premium={premium} />
+    </SelectContent>
+  </Select>
+);
+
 describe(Select, () => {
   afterEach(cleanup);
 
@@ -137,6 +163,24 @@ describe(Select, () => {
     expect(change).not.toHaveBeenCalled();
     await user.keyboard("{ArrowDown}{Enter}");
     expect(change).toHaveBeenCalledExactlyOnceWith("pro");
+  });
+
+  it("registers wrapped options, preserves their display, and removes unmounted choices", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<PlanPicker premium />);
+    const trigger = screen.getByRole("combobox", { name: "Plan" });
+    expect(trigger.textContent).toBe("Basic");
+    await user.click(trigger);
+    const filter = await screen.findByRole("combobox", {
+      name: "Filter options",
+    });
+    await user.type(filter, "premium");
+    const option = screen.getByRole("option", { name: "Pro" });
+    expect(option.querySelector("strong")?.textContent).toBe("Pro");
+    rerender(<PlanPicker premium={false} />);
+    await waitFor(() =>
+      expect(screen.queryByRole("option", { name: "Pro" })).toBeNull()
+    );
   });
 
   it("supports controlled values and disabled roots", async () => {
