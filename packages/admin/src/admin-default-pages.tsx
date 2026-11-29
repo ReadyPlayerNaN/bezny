@@ -306,6 +306,7 @@ export const AdminDefaultDetailPage = () => {
                   {t(column.labelKey ?? column.label, {
                     defaultValue: column.label,
                   })}
+                  :
                 </dt>
                 <dd>{column.render(record.data, "detail")}</dd>
               </div>
@@ -319,6 +320,7 @@ export const AdminDefaultDetailPage = () => {
                         {t(field.labelKey ?? field.label, {
                           defaultValue: field.label,
                         })}
+                        :
                       </dt>
                       <dd>{String(values?.[field.key] ?? "")}</dd>
                     </div>,

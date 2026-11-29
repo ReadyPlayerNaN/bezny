@@ -260,18 +260,30 @@ test(
       "document.querySelector('h1')?.textContent === 'Welcome to Bezny'"
     );
 
+    await second.send("Emulation.setDeviceMetricsOverride", {
+      deviceScaleFactor: 1,
+      height: 900,
+      mobile: false,
+      width: 1440,
+    });
+    await second.waitFor("innerWidth === 1440");
     const detailLayout = await second.evaluate(`(() => {
       const details = document.querySelector('[data-admin-record-details]');
       const status = details.querySelector('[data-admin-column=published]');
       const narrative = details.querySelector('[data-admin-column=body]');
+      const rows = [...details.children].map((row) => row.getBoundingClientRect());
       return {
+        singleColumn: rows.length > 2 && rows.every((row, index) => index === 0 || (row.left === rows[0].left && row.top >= rows[index - 1].bottom)),
+        statusLabel: status.querySelector('dt').textContent.trim(),
         statusInline: status.querySelector('dd').getBoundingClientRect().left > status.querySelector('dt').getBoundingClientRect().left,
         narrativeStacked: narrative.querySelector('dd').getBoundingClientRect().top >= narrative.querySelector('dt').getBoundingClientRect().bottom,
       };
     })()`);
     assert.deepEqual(detailLayout, {
       narrativeStacked: true,
+      singleColumn: true,
       statusInline: true,
+      statusLabel: "Status:",
     });
 
     // A full document navigation reconnects while the other tab keeps the worker alive.

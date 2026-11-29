@@ -741,7 +741,7 @@ describe("registration-driven editorial admin", () => {
     ).toBe("/pages/2");
     await user.click(main.getByRole("link", { name: "Releases" }));
     await main.findByRole("heading", { level: 1, name: "Releases" });
-    expect(main.getByText("Desk description")).toBeDefined();
+    expect(main.getByText("Desk description:")).toBeDefined();
     expect(main.getByText("Active", { exact: true })).toBeDefined();
     expect(
       main

@@ -363,7 +363,8 @@ describe("view-specific registered forms", () => {
   it("uses the update form for detail fallback but never a create-only form", async () => {
     const app = await setup("/documents/1");
     await screen.findByText("Edit Stored title");
-    expect(screen.queryByText("Create title")).toBeNull();
+    expect(screen.getByText("Edit title:").tagName).toBe("DT");
+    expect(screen.queryByText("Create title:")).toBeNull();
     expect(screen.queryByText("Password")).toBeNull();
     cleanup();
     app.dispose();
@@ -413,7 +414,8 @@ describe("view-specific registered forms", () => {
       },
     });
     await screen.findByText("Column value");
-    expect(screen.queryByText("Shared detail title")).toBeNull();
+    expect(screen.getByText("Explicit column:").tagName).toBe("DT");
+    expect(screen.queryByText("Shared detail title:")).toBeNull();
   });
 
   it("does not expose creation when only the update form is registered", async () => {
