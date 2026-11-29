@@ -50,7 +50,9 @@
 }
 .application [data-admin-record-details] {
   > [data-admin-column="body"] {
+    display: grid;
     grid-column: 1 / -1;
+    gap: appearance.token("field-gap");
     max-inline-size: appearance.token("reading-measure");
     > dd {
       line-height: appearance.token("reading-line-height");

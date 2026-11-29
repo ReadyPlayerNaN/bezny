@@ -260,6 +260,20 @@ test(
       "document.querySelector('h1')?.textContent === 'Welcome to Bezny'"
     );
 
+    const detailLayout = await second.evaluate(`(() => {
+      const details = document.querySelector('[data-admin-record-details]');
+      const status = details.querySelector('[data-admin-column=published]');
+      const narrative = details.querySelector('[data-admin-column=body]');
+      return {
+        statusInline: status.querySelector('dd').getBoundingClientRect().left > status.querySelector('dt').getBoundingClientRect().left,
+        narrativeStacked: narrative.querySelector('dd').getBoundingClientRect().top >= narrative.querySelector('dt').getBoundingClientRect().bottom,
+      };
+    })()`);
+    assert.deepEqual(detailLayout, {
+      narrativeStacked: true,
+      statusInline: true,
+    });
+
     // A full document navigation reconnects while the other tab keeps the worker alive.
     await first.send("Page.navigate", { url: `${origin}/articles/1/edit` });
     await first.waitFor("document.querySelector('input[name=title]') !== null");

@@ -48,13 +48,16 @@ describe("admin collection styling", () => {
     expect(css).toMatch(/\.recordSummary > div \{[^}]*flex-wrap: wrap;/u);
   });
 
-  it("contains long detail metadata and removes the default value indent", () => {
+  it("keeps detail names and values inline when they fit and lets long metadata wrap", () => {
     const { css } = compile(path.resolve("src/admin-collection.module.scss"));
     expect(css).toMatch(
       /\.recordDetails \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/u
     );
     expect(css).toMatch(
-      /\.recordDetails dd \{[^}]*margin: 0;[^}]*margin-block-start:/u
+      /\.recordDetails > div \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: baseline;/u
+    );
+    expect(css).toMatch(
+      /\.recordDetails dd \{[^}]*min-inline-size: 0;[^}]*margin: 0;/u
     );
   });
 

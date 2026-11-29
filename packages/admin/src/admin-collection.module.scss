@@ -62,12 +62,20 @@
   @include viewports.at-least(compact) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: appearance.token("compact");
+    min-inline-size: 0;
+  }
   dt {
+    min-inline-size: 0;
     color: appearance.token("muted");
   }
   dd {
+    min-inline-size: 0;
     margin: 0;
-    margin-block-start: appearance.token("compact");
     color: appearance.token("text");
   }
 }
