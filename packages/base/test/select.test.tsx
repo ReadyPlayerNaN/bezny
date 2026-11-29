@@ -183,6 +183,26 @@ describe(Select, () => {
     );
   });
 
+  it("focuses the desktop trigger when native required validation fails", () => {
+    render(
+      <form aria-label="Settings">
+        <Select name="plan" required>
+          <PlanTrigger />
+          <SelectContent>
+            <PlanOptions />
+          </SelectContent>
+        </Select>
+      </form>
+    );
+    const form = screen.getByRole<HTMLFormElement>("form", {
+      name: "Settings",
+    });
+    expect(form.checkValidity()).toBeFalsy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: "Plan" })
+    );
+  });
+
   it("supports controlled values and disabled roots", async () => {
     const user = userEvent.setup();
     const handleValueChange = vi.fn<(value: string) => void>();

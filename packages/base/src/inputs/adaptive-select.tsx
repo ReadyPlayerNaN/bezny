@@ -1,3 +1,4 @@
+import { unstable_createCollection } from "@radix-ui/react-collection";
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
 import { Root, Trigger } from "@radix-ui/react-popover";
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
@@ -5,15 +6,13 @@ import { ChevronDown } from "lucide-react";
 import {
   createContext,
   use,
-  useId,
-  useLayoutEffect,
   useMemo,
-  useCallback,
   useState,
   useSyncExternalStore,
 } from "react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
+import { groupSelectChoices } from "./select-filter.js";
 import type { SelectChoice, SelectChoiceGroup } from "./select-filter.js";
 import type { SelectProps } from "./select.js";
 
@@ -28,70 +27,106 @@ const subscribe = (notify: () => void) => {
 const isTouch = () => window.matchMedia?.(touch).matches ?? false;
 const serverIsTouch = () => false;
 
-export const optionContent = new WeakMap<HTMLOptionElement, ReactNode>();
-
-const readOptions = (select: HTMLSelectElement): SelectChoice[] => {
-  const groups = new Map<Element, SelectChoiceGroup>();
-  const choices: SelectChoice[] = [];
-  let separated = false;
-  for (const option of select.options) {
-    if (option.dataset.selectSeparator !== undefined) {
-      separated = true;
-      continue;
+type Entry =
+  | {
+      kind: "item";
+      value: string;
+      content: ReactNode;
+      textValue?: string | undefined;
+      disabled?: boolean | undefined;
+      group?: string | null;
     }
-    if (option.value) {
-      const parent = option.parentElement;
-      let group = parent && groups.get(parent);
-      if (parent?.tagName === "OPTGROUP" && !group) {
-        group = {
-          id: option.value,
-          label: parent.getAttribute("label") ?? "",
-          separated,
-        };
-        groups.set(parent, group);
-      } else if (separated && !group) {
-        group = { id: option.value, label: "", separated: true };
+  | { kind: "label"; group: string }
+  | { kind: "separator" };
+const [SelectOptions, { useCollection }] = unstable_createCollection<
+  HTMLSpanElement,
+  Entry
+>("AdaptiveSelect");
+export const SelectOptionGroup = createContext<string | null>(null);
+export const SelectOptionCollection = ({
+  children,
+}: {
+  children: ReactNode;
+}) => (
+  <SelectOptions.Slot scope={undefined}>
+    <div hidden>{children}</div>
+  </SelectOptions.Slot>
+);
+export const SelectOptionEntry = ({
+  children,
+  ...entry
+}: Entry & { children?: ReactNode }) => (
+  <SelectOptions.ItemSlot scope={undefined} {...entry}>
+    <span>{children}</span>
+  </SelectOptions.ItemSlot>
+);
+
+const collectChoices = (
+  entries: Iterable<Entry & { element: HTMLElement }>
+): SelectChoice[] => {
+  const groups = new Map<string, SelectChoiceGroup>();
+  const choices: SelectChoice[] = [];
+  let section: SelectChoiceGroup | undefined;
+  let separator = false;
+  for (const entry of entries) {
+    if (entry.kind === "label") {
+      const label = entry.element.textContent ?? "";
+      const existing = groups.get(entry.group);
+      if (existing) {
+        existing.label = label;
+      } else {
+        groups.set(entry.group, { id: entry.group, label, separated: false });
+      }
+    } else if (entry.kind === "separator") {
+      separator = true;
+    } else {
+      const { group: id, value, content, disabled, element, textValue } = entry;
+      if (separator) {
+        section = { id: `section-${value}`, label: "", separated: true };
+      }
+      let group = section;
+      if (id) {
+        group = groups.get(id) ?? { id, label: "", separated: false };
+        group.separated ||= separator;
+        groups.set(id, group);
+        section = undefined;
       }
       choices.push({
-        content: optionContent.get(option) ?? option.label,
-        disabled: option.disabled,
-        label: option.label,
-        value: option.value,
+        content,
+        disabled: Boolean(disabled),
+        label: textValue ?? element.textContent ?? "",
+        value,
         ...(group && { group }),
       });
-      separated = false;
+      separator = false;
     }
   }
   return choices;
 };
 
-type AdaptiveState = Pick<
+export const useSelectChoices = () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- Radix requires an explicit collection scope argument.
+  const entries = useCollection(undefined);
+  return useMemo(() => collectChoices(entries.values()), [entries]);
+};
+
+type FormProps = Pick<
   SelectProps,
   "dir" | "name" | "form" | "autoComplete" | "disabled" | "required"
-> & {
+>;
+interface AdaptiveState {
+  field: FormProps;
   mobile: boolean;
-  control: HTMLSelectElement | null;
-  bindControl: (element: HTMLSelectElement | null) => void;
   anchor: HTMLButtonElement | null;
-  bindAnchor: (element: HTMLButtonElement | null) => void;
-  choices: SelectChoice[];
-  refreshOptions: (option: HTMLOptionElement) => void;
+  setAnchor: (element: HTMLButtonElement | null) => void;
   value: string;
   setValue: (value: string) => void;
   setOpen: (open: boolean) => void;
   filterLabel: string;
   emptyLabel: string;
-};
+}
 export const AdaptiveSelectContext = createContext<AdaptiveState | null>(null);
 const NativePlaceholder = createContext(false);
-const pendingCollections = new WeakSet<HTMLSelectElement>();
-
-const syncSelection = (control: HTMLSelectElement, value: string) => {
-  control.value = value;
-  if (control.selectedIndex < 0) {
-    control.selectedIndex = 0;
-  }
-};
 
 export const AdaptiveSelect = ({
   children,
@@ -117,80 +152,30 @@ export const AdaptiveSelect = ({
     ...(onOpenChange && { onChange: onOpenChange }),
   });
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const [control, setControl] = useState<HTMLSelectElement | null>(null);
-  const [choices, setChoices] = useState<SelectChoice[]>([]);
-  const refreshOptions = useCallback((option: HTMLOptionElement) => {
-    const select = option.closest("select");
-    if (select?.hidden && !pendingCollections.has(select)) {
-      pendingCollections.add(select);
-      queueMicrotask(() => {
-        pendingCollections.delete(select);
-        if (select.isConnected && select.hidden) {
-          setChoices(readOptions(select));
-        }
-      });
-    }
-  }, []);
-  useLayoutEffect(() => {
-    if (!control) {
-      return;
-    }
-    const sync = () => {
-      if (!mobile) {
-        setChoices(readOptions(control));
-      }
-      // Options arrive through the content portal, after the form control mounts.
-      syncSelection(control, value);
-    };
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(control, {
-      attributeFilter: ["value", "disabled", "label"],
-      attributes: true,
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
-    return () => observer.disconnect();
-  }, [control, mobile, value]);
-  const context = useMemo(
+  const state = useMemo(
     () => ({
-      ...field,
       anchor,
-      bindAnchor: setAnchor,
-      bindControl: setControl,
-      choices,
-      control,
       emptyLabel,
+      field,
       filterLabel,
       mobile,
-      refreshOptions,
+      setAnchor,
       setOpen,
       setValue,
       value,
     }),
-    [
-      field,
-      anchor,
-      choices,
-      control,
-      emptyLabel,
-      filterLabel,
-      mobile,
-      refreshOptions,
-      setOpen,
-      setValue,
-      value,
-    ]
+    [field, mobile, anchor, value, setValue, setOpen, filterLabel, emptyLabel]
   );
   return (
-    <AdaptiveSelectContext value={context}>
-      <Root
-        open={!mobile && !field.disabled && expanded}
-        onOpenChange={setOpen}
-      >
-        {children}
-      </Root>
+    <AdaptiveSelectContext value={state}>
+      <SelectOptions.Provider scope={undefined}>
+        <Root
+          open={!mobile && !field.disabled && expanded}
+          onOpenChange={setOpen}
+        >
+          {children}
+        </Root>
+      </SelectOptions.Provider>
     </AdaptiveSelectContext>
   );
 };
@@ -198,24 +183,38 @@ export const AdaptiveSelect = ({
 export const AdaptiveSelectValue = ({
   placeholder,
   children,
-}: {
-  placeholder?: ReactNode;
-  children?: ReactNode;
-}) => {
+  ...props
+}: ComponentPropsWithRef<"span"> & { placeholder?: ReactNode }) => {
   const state = use(AdaptiveSelectContext);
   const native = use(NativePlaceholder);
+  const choices = useSelectChoices();
   if (native) {
     return typeof placeholder === "string" ? placeholder : null;
   }
   return (
-    <span>
+    <span {...props}>
       {children ??
-        state?.choices.find((choice) => choice.value === state.value)
-          ?.content ??
+        choices.find(({ value }) => value === state?.value)?.content ??
         placeholder}
     </span>
   );
 };
+
+const nativeOptions = (choices: readonly SelectChoice[]) =>
+  groupSelectChoices(choices).map(({ choices: items, group }) => {
+    const options = items.map(({ value, label, disabled }) => (
+      <option key={value} value={value} disabled={disabled}>
+        {label}
+      </option>
+    ));
+    return group?.label ? (
+      <optgroup key={group.id} label={group.label}>
+        {options}
+      </optgroup>
+    ) : (
+      options
+    );
+  });
 
 export const AdaptiveSelectTrigger = ({
   children,
@@ -223,51 +222,33 @@ export const AdaptiveSelectTrigger = ({
   disabled,
   id,
   className,
-  ...props
-}: ComponentPropsWithRef<"button"> & { state: AdaptiveState }) => {
-  const { state, ...button } = props;
-  const {
-    mobile,
-    value,
-    bindAnchor,
-    bindControl,
-    anchor,
-    name,
-    form,
-    dir,
-    autoComplete,
-    required,
-    setValue,
-    setOpen,
-  } = state;
-  const generatedId = useId();
-  const buttonRef = useComposedRefs(ref, bindAnchor);
-  const nativeRef = useComposedRefs(
-    bindControl,
-    mobile ? (ref as ComponentPropsWithRef<"select">["ref"]) : undefined
-  );
-  const unavailable = disabled || state.disabled;
+  state,
+  ...button
+}: ComponentPropsWithRef<"button"> & { state: AdaptiveState; id: string }) => {
+  const { field, mobile, value, anchor, setAnchor, setValue, setOpen } = state;
+  const desktopRef = useComposedRefs(ref, setAnchor);
+  const choices = useSelectChoices();
+  const unavailable = disabled || field.disabled;
+  const currentValue = choices.some((choice) => choice.value === value)
+    ? value
+    : "";
   const classes = [styles.trigger, className].filter(Boolean).join(" ");
   const native = (
     <select
-      ref={nativeRef}
-      name={name}
-      form={form}
-      dir={dir}
-      autoComplete={autoComplete}
-      required={required}
-      disabled={unavailable}
-      data-disabled={unavailable ? "" : undefined}
+      {...field}
       hidden={!mobile}
-      id={mobile ? (id ?? generatedId) : undefined}
+      value={currentValue}
+      disabled={unavailable}
+      data-disabled={unavailable || undefined}
+      id={mobile ? id : undefined}
       className={mobile ? `${classes} ${styles.native}` : undefined}
-      value={value}
       aria-label={button["aria-label"]}
       aria-labelledby={button["aria-labelledby"]}
       aria-describedby={button["aria-describedby"]}
       aria-invalid={button["aria-invalid"]}
       autoFocus={mobile && button.autoFocus}
       tabIndex={mobile ? button.tabIndex : -1}
+      ref={mobile ? (ref as ComponentPropsWithRef<"select">["ref"]) : undefined}
       onBlur={
         mobile
           ? (button.onBlur as ComponentPropsWithRef<"select">["onBlur"])
@@ -284,25 +265,25 @@ export const AdaptiveSelectTrigger = ({
       <option value="" disabled>
         {mobile && <NativePlaceholder value>{children}</NativePlaceholder>}
       </option>
+      {nativeOptions(choices)}
     </select>
   );
   return mobile ? (
     native
   ) : (
     <>
-      {/* The select-only trigger opens a dialog containing an editable combobox. */}
       <Trigger
         {...button}
-        ref={buttonRef}
-        id={id ?? generatedId}
-        dir={dir}
+        ref={desktopRef}
+        id={id}
+        dir={field.dir}
         className={classes}
         disabled={unavailable}
-        aria-required={required || undefined}
+        aria-required={field.required || undefined}
         data-bezny-hint-action="click"
         data-placeholder={value ? undefined : ""}
-        data-disabled={unavailable ? "" : undefined}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props -- Radix supplies aria-expanded and aria-controls on its trigger.
+        data-disabled={unavailable || undefined}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role, jsx-a11y/role-has-required-aria-props -- Radix supplies the popup relationship on the desktop trigger.
         role="combobox"
         onKeyDown={(event) => {
           button.onKeyDown?.(event);
@@ -318,7 +299,7 @@ export const AdaptiveSelectTrigger = ({
         {children}
         <ChevronDown aria-hidden="true" className={styles.icon} />
       </Trigger>
-      {native}
+      {(field.name || field.required) && native}
     </>
   );
 };
