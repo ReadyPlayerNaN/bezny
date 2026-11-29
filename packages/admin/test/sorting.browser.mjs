@@ -75,8 +75,16 @@ for (const theme of ["light", "dark"]) {
         name: labels.descending,
       });
       await expect(descending).toBeVisible();
-      await page.keyboard.press("End");
-      await expect(descending).toBeFocused();
+      const filter = page
+        .getByRole("dialog", { name: "Filter options" })
+        .getByRole("combobox");
+      await expect(filter).toBeFocused();
+      await filter.fill(labels.descending);
+      await page.keyboard.press("ArrowDown");
+      await expect(filter).toHaveAttribute(
+        "aria-activedescendant",
+        await descending.getAttribute("id")
+      );
       await page.keyboard.press("Enter");
       await expect(sortDirection).toHaveText(labels.descending);
       await expect(sortDirection).toBeFocused();

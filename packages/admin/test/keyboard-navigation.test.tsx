@@ -566,7 +566,7 @@ describe("Radix and command-palette interoperability", () => {
     render(
       <>
         <AdminKeyboardNavigation />
-        <Select defaultValue="basic" onValueChange={change}>
+        <Select adaptive={false} defaultValue="basic" onValueChange={change}>
           <SelectTrigger aria-label="Plan">
             <SelectValue />
           </SelectTrigger>

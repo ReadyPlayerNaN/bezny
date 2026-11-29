@@ -543,7 +543,11 @@ describe("registration-driven default pages", () => {
     await user.type(title, "Updated article");
     screen.getByRole("combobox", { name: "Status" }).focus();
     await user.keyboard("{ArrowDown}");
-    await user.keyboard("{End}{Enter}");
+    const statusFilter = await screen.findByRole("combobox", {
+      name: "Filter options",
+    });
+    await user.type(statusFilter, "Live");
+    await user.keyboard("{ArrowDown}{Enter}");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await expect(
       screen.findByRole("heading", { name: "Updated article" })

@@ -55,6 +55,57 @@
   overflow: hidden;
   box-shadow: appearance.token("shadow");
 }
+.filterPanel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: min(
+    var(--radix-popover-trigger-width),
+    var(--radix-popover-content-available-width)
+  );
+  max-inline-size: var(--radix-popover-content-available-width);
+  max-block-size: var(--radix-popover-content-available-height);
+}
+.filter {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: appearance.token("height");
+  padding-inline: appearance.token("padding-small");
+  border: 0;
+  border-block-end: appearance.token("border-width") solid
+    appearance.token("border");
+  background: appearance.token("background");
+  color: appearance.token("text");
+  font: inherit;
+  &:focus-visible {
+    outline-offset: calc(-1 * appearance.token("border-width"));
+    @include forced-colors-focus.visible;
+  }
+}
+.filteredOptions {
+  min-block-size: 0;
+  overflow-y: auto;
+  .item {
+    inline-size: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    &[data-highlighted],
+    &[aria-selected="true"] {
+      background: appearance.token("hover");
+    }
+    &[aria-selected="true"] {
+      text-decoration: underline;
+    }
+  }
+}
+.native {
+  display: block;
+}
 .viewport {
   padding: 0;
   // Radix viewport mechanics live in the external stylesheet, not a style node.

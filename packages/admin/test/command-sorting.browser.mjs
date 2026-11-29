@@ -42,21 +42,30 @@ for (const language of ["en", "ar"]) {
     await direction.press("Space");
     const options = form.getByRole("listbox");
     await expect(options).toBeVisible();
-    await expect(options).toHaveCSS(
+    const picker = form.getByRole("dialog", { name: "Filter options" });
+    const filter = picker.getByRole("combobox");
+    await expect(picker).toHaveCSS(
       "direction",
       language === "ar" ? "rtl" : "ltr"
     );
-    await expect(options).toHaveCSS("background-color", "rgb(37, 43, 47)");
-    await expect(options.getByRole("option").first()).toBeFocused();
-    await page.keyboard.press("End");
-    await expect(options.getByRole("option").last()).toBeFocused();
+    await expect(picker).toHaveCSS("background-color", "rgb(37, 43, 47)");
+    await expect(filter).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(filter).toHaveAttribute(
+      "aria-activedescendant",
+      await options.getByRole("option").last().getAttribute("id")
+    );
     await page.keyboard.press("Enter");
     await expect(direction).toBeFocused();
     const field = form.getByRole("combobox").first();
     await field.press("Space");
-    await expect(options.getByRole("option", { name: "Title" })).toBeFocused();
-    await page.keyboard.press("End");
-    await expect(options.getByRole("option", { name: "Date" })).toBeFocused();
+    await expect(filter).toBeFocused();
+    await filter.fill("Date");
+    await page.keyboard.press("ArrowDown");
+    await expect(filter).toHaveAttribute(
+      "aria-activedescendant",
+      await options.getByRole("option", { name: "Date" }).getAttribute("id")
+    );
     await page.keyboard.press("Enter");
     await expect(options).toHaveCount(0);
     await expect(field).toBeFocused();

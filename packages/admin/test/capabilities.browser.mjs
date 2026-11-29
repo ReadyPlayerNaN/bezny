@@ -14,6 +14,22 @@ const fixture = await startComponentBrowser("capabilities-browser", {
 });
 test.after(fixture.close);
 
+test("registered choices use a native select with a primary touch pointer", async (context) => {
+  const page = await fixture.browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { height: 720, width: 390 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${new URL(fixture.url).origin}/documents/create`);
+  const state = page.getByRole("combobox", { name: "State" });
+  await expect(state).toBeVisible();
+  assert.equal(await state.evaluate((node) => node.tagName), "SELECT");
+  await state.selectOption({ label: "Draft" });
+  await expect(state.locator("option:checked")).toHaveText("Draft");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+});
+
 test("pagination retains the committed page through failure, retry and superseding requests", async (context) => {
   const page = await fixture.browser.newPage();
   context.after(() => page.close());
@@ -148,7 +164,7 @@ for (const theme of ["light", "dark"]) {
       );
       const state = page.getByRole("combobox", { name: "State" });
       await state.press("Space");
-      const options = page.getByRole("listbox");
+      const options = page.getByRole("dialog", { name: "Filter options" });
       await expect(options).toHaveCSS(
         "background-color",
         theme === "dark" ? "rgb(37, 43, 47)" : "rgb(255, 255, 255)"

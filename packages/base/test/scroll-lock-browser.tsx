@@ -293,6 +293,7 @@ const Fixture = () => {
         </Popover>
         <Select
           dir={parameters.get("direction") === "rtl" ? "rtl" : "ltr"}
+          adaptive={false}
           {...(parameters.has("longSelect") && { defaultValue: "one" })}
         >
           <SelectTrigger aria-label="Choose item">
@@ -333,7 +334,7 @@ const SeparatorFixture = () => (
         <ContextMenuItem>Second action</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
-    <Select defaultValue="first">
+    <Select adaptive={false} defaultValue="first">
       <SelectTrigger aria-label="Office">
         <SelectValue />
       </SelectTrigger>

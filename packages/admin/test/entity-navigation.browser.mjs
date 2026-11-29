@@ -1,4 +1,5 @@
 /* oxlint-disable vitest/no-import-node-test, vitest/prefer-importing-vitest-globals, vitest/prefer-each -- Browser-only drawer behavior. */
+import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -57,7 +58,15 @@ for (const portal of ["default", "custom"]) {
     await expect(status).toBeFocused();
     await status.press("Space");
     const list = paletteDialog.getByRole("listbox");
-    await expectPortalPresentation(list, "ar", color);
+    const picker = paletteDialog.getByRole("dialog", {
+      name: "Filter options",
+    });
+    await expect(picker).toHaveCSS("direction", "rtl");
+    await expect(picker).toHaveCSS("background-color", color);
+    assert.equal(
+      await picker.evaluate((node) => node.closest("[lang]")?.lang),
+      "ar"
+    );
     await page.keyboard.press("Escape");
     await expect(list).toBeHidden();
     await expect(status).toBeFocused();
@@ -76,9 +85,14 @@ for (const portal of ["default", "custom"]) {
     );
     await expect(status).toBeFocused();
     await status.press("Space");
-    await expect(list.getByRole("option", { name: "Draft" })).toBeFocused();
+    const filter = picker.getByRole("combobox");
+    await expect(filter).toBeFocused();
+    await filter.fill("Published");
     await page.keyboard.press("ArrowDown");
-    await expect(list.getByRole("option", { name: "Published" })).toBeFocused();
+    await expect(filter).toHaveAttribute(
+      "aria-activedescendant",
+      await list.getByRole("option", { name: "Published" }).getAttribute("id")
+    );
     await page.keyboard.press("Enter");
     await expect(status).toHaveText("Published");
     await expect(list).toBeHidden();

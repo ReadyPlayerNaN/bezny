@@ -1,5 +1,7 @@
-import type { Root } from "@radix-ui/react-select";
 import {
+  Root,
+  Group as SelectGroup,
+  Value as SelectValue,
   Trigger,
   Icon as SelectIcon,
   Portal,
@@ -14,19 +16,25 @@ import {
   ScrollDownButton,
 } from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
-import { useId } from "react";
-import type { ComponentPropsWithRef } from "react";
+import { Children, Fragment, isValidElement, useId } from "react";
+import type { ComponentPropsWithRef, ReactElement, ReactNode } from "react";
 
 import { Icon } from "../content/icon.js";
+import { AdaptiveSelect } from "./adaptive-select.js";
+import type { SelectChoice, SelectChoiceGroup } from "./select-filter.js";
 
 import styles from "./select.module.scss";
 
 export {
-  Root as Select,
   Value as SelectValue,
   Group as SelectGroup,
 } from "@radix-ui/react-select";
-export type SelectProps = ComponentPropsWithRef<typeof Root>;
+export type SelectProps = ComponentPropsWithRef<typeof Root> & {
+  /** Use the original compound Radix Select instead of the adaptive picker. */
+  adaptive?: boolean;
+  filterLabel?: string;
+  emptyLabel?: string;
+};
 export const SelectTrigger = ({
   children,
   className,
@@ -128,3 +136,153 @@ export const SelectSeparator = ({
     className={[styles.separator, className].filter(Boolean).join(" ")}
   />
 );
+
+type SelectItemProps = ComponentPropsWithRef<typeof SelectItem>;
+const elements = (children: ReactNode): ReactNode[] =>
+  // oxlint-disable-next-line react/no-react-children -- Normalize the public compound slots, including mapped option arrays.
+  Children.toArray(children).flatMap((child) =>
+    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment
+      ? elements(child.props.children)
+      : [child]
+  );
+const textOf = (node: ReactNode): string =>
+  elements(node)
+    .map((child) => {
+      if (typeof child === "string" || typeof child === "number") {
+        return String(child);
+      }
+      return isValidElement<{ children?: ReactNode }>(child)
+        ? textOf(child.props.children)
+        : "";
+    })
+    .join("");
+const readItems = (
+  nodes: readonly ReactNode[],
+  group?: SelectChoiceGroup
+): SelectChoice[] | undefined => {
+  const choices: SelectChoice[] = [];
+  for (const child of nodes) {
+    if (!isValidElement<SelectItemProps>(child) || child.type !== SelectItem) {
+      return;
+    }
+    const { value, textValue, children: content, disabled } = child.props;
+    choices.push({
+      content,
+      disabled: Boolean(disabled),
+      label: textValue ?? textOf(content),
+      value,
+      ...(group && { group }),
+    });
+  }
+  return choices;
+};
+
+const isGroupLabel = (
+  node: ReactNode
+): node is ReactElement<ComponentPropsWithRef<typeof SelectLabel>> =>
+  isValidElement(node) && node.type === SelectLabel;
+
+const readChoices = (children: ReactNode): SelectChoice[] | undefined => {
+  const choices: SelectChoice[] = [];
+  let section: SelectChoiceGroup | undefined;
+  for (const [index, child] of elements(children).entries()) {
+    if (isValidElement(child) && child.type === SelectSeparator) {
+      section = { id: `separator-${index}`, label: "", separated: true };
+      continue;
+    }
+    if (
+      isValidElement<{ children?: ReactNode }>(child) &&
+      child.type === SelectGroup
+    ) {
+      const nodes = elements(child.props.children);
+      const label = nodes.find(isGroupLabel);
+      const group = {
+        id: `group-${index}`,
+        label: textOf(label?.props.children),
+        separated: Boolean(section?.separated),
+      };
+      const items = readItems(
+        nodes.filter((node) => node !== label),
+        group
+      );
+      if (!items) {
+        return;
+      }
+      choices.push(...items);
+      section = undefined;
+      continue;
+    }
+    const items = readItems([child], section);
+    if (!items) {
+      return;
+    }
+    choices.push(...items);
+  }
+  return choices;
+};
+
+export const Select = ({
+  adaptive = true,
+  children,
+  filterLabel,
+  emptyLabel,
+  ...props
+}: SelectProps) => {
+  const parts = elements(children);
+  const trigger = parts.find(
+    (part): part is ReactElement<ComponentPropsWithRef<typeof SelectTrigger>> =>
+      isValidElement<ComponentPropsWithRef<typeof SelectTrigger>>(part) &&
+      part.type === SelectTrigger
+  );
+  const content = parts.find(
+    (part): part is ReactElement<SelectContentProps> =>
+      isValidElement<SelectContentProps>(part) && part.type === SelectContent
+  );
+  if (
+    !adaptive ||
+    parts.length !== 2 ||
+    !trigger ||
+    !content ||
+    trigger.props.asChild ||
+    content.props.position === "item-aligned" ||
+    content.props.forceMount
+  ) {
+    return <Root {...props}>{children}</Root>;
+  }
+  const choices = readChoices(content.props.children);
+  if (!choices) {
+    return <Root {...props}>{children}</Root>;
+  }
+  const { children: triggerChildren, ...triggerProps } = trigger.props;
+  const {
+    children: _options,
+    container,
+    position: _position,
+    forceMount: _forceMount,
+    onPointerDownOutside,
+    onEscapeKeyDown,
+    ...popoverProps
+  } = content.props;
+  const value =
+    isValidElement<{ placeholder?: ReactNode }>(triggerChildren) &&
+    triggerChildren.type === SelectValue
+      ? triggerChildren.props.placeholder
+      : triggerChildren;
+  return (
+    <AdaptiveSelect
+      {...props}
+      choices={choices}
+      trigger={triggerProps}
+      content={{
+        align: "start",
+        ...popoverProps,
+        ...(onPointerDownOutside && { onPointerDownOutside }),
+        ...(onEscapeKeyDown && { onEscapeKeyDown }),
+      }}
+      container={container}
+      placeholder={value}
+      {...(filterLabel !== undefined && { filterLabel })}
+      {...(emptyLabel !== undefined && { emptyLabel })}
+    />
+  );
+};
