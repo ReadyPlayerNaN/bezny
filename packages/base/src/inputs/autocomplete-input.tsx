@@ -1,16 +1,18 @@
 import { useComposedRefs } from "@radix-ui/react-compose-refs";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { Button } from "../controls/button.js";
 import { Popover, PopoverAnchor, PopoverContent } from "../controls/popover.js";
 import type { PopoverContentProps } from "../controls/popover.js";
-import {
-  AutocompleteSuggestions,
-  suggestionId,
-} from "./autocomplete-suggestions.js";
+import { AutocompleteSuggestions } from "./autocomplete-suggestions.js";
 import { TextInput } from "./text-input.js";
 import type { TextInputProps } from "./text-input.js";
+import {
+  imeKeyCode,
+  isComposingKey,
+  useActiveSuggestion,
+} from "./use-active-suggestion.js";
 import { useAutocompletePopup } from "./use-autocomplete-popup.js";
 
 import styles from "./autocomplete-input.module.scss";
@@ -64,9 +66,6 @@ const defaults: AutocompleteLabels = {
   options: "Suggestions",
 };
 const defaultOptionDisabled = () => false;
-const imeKeyCode = 229;
-const isComposingKey = (event: KeyboardEvent<HTMLInputElement>) =>
-  event.nativeEvent.isComposing || event.keyCode === imeKeyCode;
 const suggestionPageFraction = 0.9;
 const pageSuggestions = (
   event: KeyboardEvent<HTMLInputElement>,
@@ -171,21 +170,12 @@ export const AutocompleteInput = <T,>({
   const inputRef = useComposedRefs(input, ref);
   const unavailable = disabled || readOnly;
   const [open, setOpen] = useAutocompletePopup(unavailable);
-  const [activeKey, setActiveKey] = useState<string | null>(null);
   const expanded =
     open && !unavailable && query.trim().length >= minimumQueryLength;
   useEffect(() => {
     // oxlint-disable-next-line react-doctor/no-pass-data-to-parent -- External request owners must observe derived visibility, including prop-driven availability/query changes without an input event.
     onOpenChange?.(expanded);
   }, [expanded, onOpenChange]);
-  const enabledOptions = options.filter((option) => !getOptionDisabled(option));
-  const activeOption =
-    enabledOptions.find((option) => getOptionKey(option) === activeKey) ??
-    enabledOptions[0];
-  const activeId =
-    expanded && activeOption !== undefined
-      ? suggestionId(listId, getOptionKey(activeOption))
-      : undefined;
   const selectedKey = value === null ? null : getOptionKey(value);
   const inputValue =
     query === "" && value !== null ? getOptionLabel(value) : query;
@@ -219,23 +209,18 @@ export const AutocompleteInput = <T,>({
     onQueryChange("");
     close(document.activeElement === focusedBeforeChange);
   };
-  const move = (direction: number) => {
-    setOpen(true);
-    if (!enabledOptions.length) {
-      return;
+  const { activeId, handleKey, setActiveKey } = useActiveSuggestion(
+    options,
+    getOptionKey,
+    getOptionDisabled,
+    listId,
+    {
+      expanded,
+      onCommit: commit,
+      onOpen: () => setOpen(true),
+      wrap: true,
     }
-    const current =
-      activeOption === undefined ? -1 : enabledOptions.indexOf(activeOption);
-    let index = direction > 0 ? 0 : enabledOptions.length - 1;
-    if (expanded) {
-      index =
-        (current + direction + enabledOptions.length) % enabledOptions.length;
-    }
-    const next = enabledOptions[index];
-    if (next !== undefined) {
-      setActiveKey(getOptionKey(next));
-    }
-  };
+  );
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
     if (
@@ -246,21 +231,8 @@ export const AutocompleteInput = <T,>({
     ) {
       return;
     }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      move(event.key === "ArrowDown" ? 1 : -1);
-      return;
-    }
-    if (pageSuggestions(event, panel.current)) {
-      return;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      if (expanded && activeOption !== undefined) {
-        commit(activeOption);
-      } else {
-        setOpen(true);
-      }
+    handleKey(event);
+    if (event.defaultPrevented || pageSuggestions(event, panel.current)) {
       return;
     }
     if (event.key === "Escape" && open) {

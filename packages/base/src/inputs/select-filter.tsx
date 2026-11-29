@@ -1,10 +1,11 @@
 import { useId, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 
+import { AutocompleteSuggestions } from "./autocomplete-suggestions.js";
 import {
-  AutocompleteSuggestions,
-  suggestionId,
-} from "./autocomplete-suggestions.js";
+  isComposingKey,
+  useActiveSuggestion,
+} from "./use-active-suggestion.js";
 
 import styles from "./select.module.scss";
 
@@ -53,36 +54,16 @@ export const SelectFilter = ({
 }) => {
   const id = useId();
   const [query, setQuery] = useState("");
-  const [activeValue, setActiveValue] = useState<string>();
   const items = choices.filter(({ label }) =>
     label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   );
-  const enabled = items.filter(({ disabled }) => !disabled);
-  const active = enabled.find((item) => item.value === activeValue);
-  const activeId = active ? suggestionId(id, active.value) : undefined;
-  const navigate = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) {
-      return;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      if (active) {
-        onChoose(active.value);
-      }
-      return;
-    }
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
-      return;
-    }
-    event.preventDefault();
-    const direction = event.key === "ArrowDown" ? 1 : -1;
-    const start = direction === 1 ? -1 : enabled.length;
-    const next =
-      enabled[(active ? enabled.indexOf(active) : start) + direction];
-    if (next) {
-      setActiveValue(next.value);
-    }
-  };
+  const { activeId, handleKey, setActiveKey } = useActiveSuggestion(
+    items,
+    (item) => item.value,
+    (item) => Boolean(item.disabled),
+    id,
+    { onCommit: (item) => onChoose(item.value) }
+  );
   return (
     <>
       <input
@@ -97,9 +78,13 @@ export const SelectFilter = ({
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
-          setActiveValue(undefined);
+          setActiveKey(null);
         }}
-        onKeyDown={navigate}
+        onKeyDown={(event) => {
+          if (!isComposingKey(event)) {
+            handleKey(event);
+          }
+        }}
       />
       <AutocompleteSuggestions
         options={items}
@@ -114,7 +99,7 @@ export const SelectFilter = ({
         selectionFollowsFocus={false}
         listClassName={styles.filteredOptions ?? ""}
         optionClassName={styles.item ?? ""}
-        onActiveKeyChange={setActiveValue}
+        onActiveKeyChange={setActiveKey}
         onCommit={(item) => onChoose(item.value)}
         renderOptions={(renderRow) =>
           groupSelectChoices(items).map(
