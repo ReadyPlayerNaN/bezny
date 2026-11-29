@@ -212,9 +212,9 @@ describe("demo authentication", () => {
         );
       }
       await screen.findByRole("button", { name: "Account menu" });
-      const token = window.sessionStorage.getItem(editorialSessionTokenKey);
+      const token = window.localStorage.getItem(editorialSessionTokenKey);
       expect(token).toMatch(/^[a-f\d-]{36}$/u);
-      expect(window.sessionStorage).toHaveLength(1);
+      expect(window.localStorage).toHaveLength(1);
       const identity = application.store.get(editorialUserAtom);
       cleanup();
       application.dispose();
@@ -228,9 +228,7 @@ describe("demo authentication", () => {
       const menu = await openAccount(user);
       await user.click(menu.getByRole("menuitem", { name: "Log out" }));
       await screen.findByRole("heading", { name: "Sign in to Bezny" });
-      expect(
-        window.sessionStorage.getItem(editorialSessionTokenKey)
-      ).toBeNull();
+      expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
       cleanup();
       refreshed.dispose();
       await renderLogin();
@@ -252,7 +250,7 @@ describe("demo authentication", () => {
     await user.type(email, "ada@example.com");
     await user.click(screen.getByRole("button", { name: "Save account" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const token = window.sessionStorage.getItem(editorialSessionTokenKey);
+    const token = window.localStorage.getItem(editorialSessionTokenKey);
     expect(token).not.toContain("Ada");
     cleanup();
     application.dispose();
@@ -271,7 +269,7 @@ describe("demo authentication", () => {
   });
 
   it("rejects invalid tokens instead of trusting browser-stored identity", async () => {
-    window.sessionStorage.setItem(
+    window.localStorage.setItem(
       editorialSessionTokenKey,
       JSON.stringify({
         email: "editor@example.com",
@@ -281,7 +279,7 @@ describe("demo authentication", () => {
     );
     const { application } = await renderLogin();
     expect(application.store.get(editorialUserAtom)).toBeNull();
-    expect(window.sessionStorage.getItem(editorialSessionTokenKey)).toBeNull();
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
   });
 
   it("simulates sign-in, refresh and logout without authentication network requests", async () => {

@@ -34,7 +34,7 @@ describe("worker-owned simulated token sessions", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps authentication usable when session storage is blocked", async () => {
+  it("keeps authentication usable when local storage is blocked", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(blockedStorage);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(blockedStorage);
     vi.spyOn(Storage.prototype, "removeItem").mockImplementation(
@@ -55,14 +55,14 @@ describe("worker-owned simulated token sessions", () => {
   it("ignores pending restoration after disposal without erasing the persisted token", async () => {
     const original = authenticationFor();
     await original.signInSocial("google");
-    const token = window.sessionStorage.getItem(editorialSessionTokenKey);
+    const token = window.localStorage.getItem(editorialSessionTokenKey);
     const store = createStore();
     const authentication = authenticationFor(store);
     const restoring = authentication.restore();
     authentication.dispose();
     await restoring;
     expect(store.get(editorialUserAtom)).toBeNull();
-    expect(window.sessionStorage.getItem(editorialSessionTokenKey)).toBe(token);
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBe(token);
   });
 
   it("expires worker sessions and removes the browser token", async () => {
@@ -75,7 +75,7 @@ describe("worker-owned simulated token sessions", () => {
     const authentication = authenticationFor(store);
     await authentication.restore();
     expect(store.get(editorialUserAtom)).toBeNull();
-    expect(window.sessionStorage.getItem(editorialSessionTokenKey)).toBeNull();
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
     expect(store.get(editorialSessionStatusAtom)).toBe("ready");
   });
 
@@ -88,7 +88,7 @@ describe("worker-owned simulated token sessions", () => {
   ])(
     "discards unknown tokens instead of trusting a browser identity: %s",
     async (token) => {
-      window.sessionStorage.setItem(editorialSessionTokenKey, token);
+      window.localStorage.setItem(editorialSessionTokenKey, token);
       window.sessionStorage.setItem(
         "bezny.demo.simulated-session.v1",
         JSON.stringify({
@@ -99,6 +99,7 @@ describe("worker-owned simulated token sessions", () => {
       const store = createStore();
       await authenticationFor(store).restore();
       expect(store.get(editorialUserAtom)).toBeNull();
+      expect(window.localStorage).toHaveLength(0);
       expect(window.sessionStorage).toHaveLength(0);
     }
   );
@@ -108,8 +109,8 @@ describe("worker-owned simulated token sessions", () => {
       email: "editor@example.com",
       password: "bezny-demo",
     });
-    expect(window.sessionStorage).toHaveLength(1);
-    expect(window.sessionStorage.getItem(editorialSessionTokenKey)).toMatch(
+    expect(window.localStorage).toHaveLength(1);
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toMatch(
       /^[a-f\d-]{36}$/u
     );
   });
@@ -120,9 +121,13 @@ describe("worker-owned simulated token sessions", () => {
     const otherStore = createStore();
     const other = authenticationFor(otherStore);
     await other.restore();
-    window.sessionStorage.clear();
+    window.localStorage.clear();
     const independentStore = createStore();
     await authenticationFor(independentStore).signInSocial("github");
+    const independentToken = window.localStorage.getItem(
+      editorialSessionTokenKey
+    );
+    expect(independentToken).not.toBeNull();
     await original.updateAccount({ email: "ada@example.com", name: "Ada" });
     await vi.waitFor(() =>
       expect(otherStore.get(editorialUserAtom)?.name).toBe("Ada")
@@ -132,6 +137,9 @@ describe("worker-owned simulated token sessions", () => {
       expect(otherStore.get(editorialUserAtom)).toBeNull()
     );
     expect(independentStore.get(editorialUserAtom)?.provider).toBe("github");
+    expect(window.localStorage.getItem(editorialSessionTokenKey)).toBe(
+      independentToken
+    );
   });
 
   it("rejects a formerly valid token after the worker loses its memory", async () => {
@@ -140,6 +148,6 @@ describe("worker-owned simulated token sessions", () => {
     const store = createStore();
     await authenticationFor(store).restore();
     expect(store.get(editorialUserAtom)).toBeNull();
-    expect(window.sessionStorage).toHaveLength(0);
+    expect(window.localStorage).toHaveLength(0);
   });
 });

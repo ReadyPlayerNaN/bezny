@@ -11,6 +11,7 @@ vi.mock("../src/editorial-backend-connection.js", () => ({
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  window.localStorage.clear();
 });
 afterEach(resetTestWorker);
 

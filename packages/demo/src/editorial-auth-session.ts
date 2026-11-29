@@ -20,40 +20,57 @@ export interface EditorialAuthentication {
   logout: () => Promise<void>;
   dispose: () => void;
 }
-const getSessionStorage = (): Storage | null => {
+const getTokenStorage = (): Storage | null => {
   try {
-    return window.sessionStorage;
+    return window.localStorage;
   } catch {
     return null;
   }
 };
 
-/** Only the opaque token is tab-local. Session validation and identities live in the worker. */
+/** Only the opaque token is persisted. Session validation and identities live in the worker. */
 export const createEditorialAuthentication = (
   store: ReturnType<typeof createStore>,
   backend: EditorialBackendClient
 ): EditorialAuthentication => {
-  let storage = getSessionStorage();
+  let storage = getTokenStorage();
   let token: string | null = null;
   let disposed = false;
   const controller = new AbortController();
   try {
     const persisted = storage?.getItem(editorialSessionTokenKey);
-    token = persisted && sessionTokenPattern.test(persisted) ? persisted : null;
-    storage?.removeItem("bezny.demo.simulated-session.v1");
+    if (persisted !== null && persisted !== undefined) {
+      if (sessionTokenPattern.test(persisted)) {
+        token = persisted;
+      } else {
+        storage?.removeItem(editorialSessionTokenKey);
+      }
+    }
   } catch {
     storage = null;
   }
-  const apply = (session: EditorialSession | null) => {
+  try {
+    window.sessionStorage.removeItem("bezny.demo.simulated-session.v1");
+    window.sessionStorage.removeItem(editorialSessionTokenKey);
+  } catch {
+    // Legacy tab storage may be unavailable independently of token storage.
+  }
+  const apply = (session: EditorialSession | null, persistSignIn = false) => {
     if (disposed) {
       return;
     }
+    const previousToken = token;
     token = session?.token ?? null;
     try {
-      if (token) {
+      if (persistSignIn && token) {
         storage?.setItem(editorialSessionTokenKey, token);
-      } else {
-        storage?.removeItem(editorialSessionTokenKey);
+      } else if (
+        !token &&
+        previousToken &&
+        storage?.getItem(editorialSessionTokenKey) === previousToken
+      ) {
+        // Revoking a session in one tab must not clear a newer sign-in in another.
+        storage.removeItem(editorialSessionTokenKey);
       }
     } catch {
       storage = null;
@@ -93,7 +110,8 @@ export const createEditorialAuthentication = (
           "signIn",
           { ...credentials, token },
           controller.signal
-        )
+        ),
+        true
       );
     },
     signInSocial: async (provider) => {
@@ -102,7 +120,8 @@ export const createEditorialAuthentication = (
           "signInSocial",
           { provider, token },
           controller.signal
-        )
+        ),
+        true
       );
     },
     updateAccount: async (values) => {

@@ -255,7 +255,17 @@ test(
     assert.equal(narrowLayout.selectionAtTop, true);
     const second = await openPage(devtools);
     await second.send("Page.navigate", { url: `${origin}/articles/1` });
-    await login(second);
+    await second.waitFor(
+      "document.querySelector('[aria-label=\"Account menu\"]') !== null"
+    );
+    assert.equal(
+      await second.evaluate(
+        "localStorage.getItem('bezny.demo.session-token.v1')"
+      ),
+      await first.evaluate(
+        "localStorage.getItem('bezny.demo.session-token.v1')"
+      )
+    );
     await second.waitFor(
       "document.querySelector('h1')?.textContent === 'Welcome to Bezny'"
     );
@@ -305,7 +315,18 @@ test(
     await first.waitFor(
       "document.querySelector('h1')?.textContent === 'Shared worker edit'"
     );
-    assert.equal(await first.evaluate("sessionStorage.length"), 1);
+    assert.match(
+      await first.evaluate(
+        "localStorage.getItem('bezny.demo.session-token.v1')"
+      ),
+      /^[a-f\d-]{36}$/u
+    );
+    assert.equal(
+      await first.evaluate(
+        "sessionStorage.getItem('bezny.demo.session-token.v1')"
+      ),
+      null
+    );
 
     const targets = await devtools.send("Target.getTargets");
     assert.equal(
@@ -320,6 +341,20 @@ test(
     assert.equal(
       await second.evaluate("document.querySelector('h1').textContent"),
       "Shared worker edit"
+    );
+
+    await second.evaluate(
+      `document.querySelector('[aria-label="Account menu"]').focus()`
+    );
+    await pressKey(second, "Enter", 13);
+    await second.waitFor("document.querySelector('[role=menu]') !== null");
+    await pressKey(second, "End", 35);
+    await second.waitFor(
+      "document.activeElement.textContent.trim() === 'Log out'"
+    );
+    await pressKey(second, "Enter", 13);
+    await second.waitFor(
+      "localStorage.getItem('bezny.demo.session-token.v1') === null"
     );
 
     const third = await openPage(devtools);
