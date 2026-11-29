@@ -56,7 +56,7 @@
   box-shadow: appearance.token("shadow");
 }
 .viewport {
-  padding: appearance.token("padding-small");
+  padding: 0;
   // Radix viewport mechanics live in the external stylesheet, not a style node.
   scrollbar-width: none;
   -ms-overflow-style: none;

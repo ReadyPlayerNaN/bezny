@@ -450,28 +450,39 @@ for (const [direction, itemAligned] of [
       })
     );
     const viewport = list.locator("[data-radix-select-viewport]");
+    await expect(viewport).toHaveCSS("padding", "0px");
     await viewport.hover();
-    await page.mouse.wheel(0, 1500);
+    const lastLineOffset = () =>
+      selected.evaluate((element) => {
+        const scroller = element.closest("[data-radix-select-viewport]");
+        const label = element.querySelector("[id]");
+        if (!scroller || !label) {
+          throw new Error("Missing viewport or selected label");
+        }
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const lastLine = [...range.getClientRects()].at(-1);
+        if (!lastLine) {
+          throw new Error("Missing rendered label text");
+        }
+        const bounds = scroller.getBoundingClientRect();
+        if (lastLine.bottom > bounds.bottom + 1) {
+          return Math.ceil(lastLine.bottom - bounds.bottom);
+        }
+        if (lastLine.top < bounds.top - 1) {
+          return Math.floor(lastLine.top - bounds.top);
+        }
+        return 0;
+      });
     await expect
-      .poll(() =>
-        selected.evaluate((element) => {
-          const scroller = element.closest("[data-radix-select-viewport]");
-          const label = element.querySelector("[id]");
-          if (!scroller || !label) {
-            return false;
-          }
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          const lastLine = [...range.getClientRects()].at(-1);
-          const bounds = scroller.getBoundingClientRect();
-          return Boolean(
-            lastLine &&
-            lastLine.top >= bounds.top - 1 &&
-            lastLine.bottom <= bounds.bottom + 1
-          );
-        })
-      )
-      .toBe(true);
+      .poll(async () => {
+        const delta = await lastLineOffset();
+        if (delta !== 0) {
+          await page.mouse.wheel(0, delta);
+        }
+        return delta;
+      })
+      .toBe(0);
     await page.keyboard.press("ArrowDown");
     await expect(
       list.getByRole("option", { name: "Second choice" })
