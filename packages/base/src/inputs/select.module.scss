@@ -94,7 +94,6 @@
     font: inherit;
     text-align: start;
     overflow-wrap: anywhere;
-    &[data-highlighted],
     &[aria-selected="true"] {
       background: appearance.token("hover");
     }
@@ -124,7 +123,7 @@
   border-radius: appearance.token("radius");
   cursor: default;
   outline: none;
-  &[data-highlighted] {
+  &:is([data-highlighted], [data-active]) {
     background: appearance.token("hover");
     @media (forced-colors: active) {
       outline: appearance.token("border-width") solid Highlight;
@@ -139,7 +138,8 @@
   width: appearance.token("font-size");
   height: appearance.token("font-size");
 }
-.label {
+.label,
+.filteredOptions + output {
   padding: appearance.token("padding-small");
   color: appearance.token("muted");
 }

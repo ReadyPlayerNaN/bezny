@@ -1,5 +1,10 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
+
+import {
+  AutocompleteSuggestions,
+  suggestionId,
+} from "./autocomplete-suggestions.js";
 
 import styles from "./select.module.scss";
 
@@ -54,9 +59,7 @@ export const SelectFilter = ({
   );
   const enabled = items.filter(({ disabled }) => !disabled);
   const active = enabled.find((item) => item.value === activeValue);
-  const optionId = (item: SelectChoice) =>
-    `${id}-${encodeURIComponent(item.value)}`;
-  const options = useRef<HTMLDivElement>(null);
+  const activeId = active ? suggestionId(id, active.value) : undefined;
   const navigate = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
       return;
@@ -78,11 +81,6 @@ export const SelectFilter = ({
       enabled[(active ? enabled.indexOf(active) : start) + direction];
     if (next) {
       setActiveValue(next.value);
-      // oxlint-disable-next-line unicorn/prefer-query-selector -- Option IDs are strings, not CSS selectors.
-      const element = options.current?.ownerDocument.getElementById(
-        optionId(next)
-      );
-      element?.scrollIntoView?.({ block: "nearest" });
     }
   };
   return (
@@ -93,7 +91,7 @@ export const SelectFilter = ({
         aria-expanded="true"
         aria-autocomplete="list"
         aria-controls={id}
-        aria-activedescendant={active ? optionId(active) : undefined}
+        aria-activedescendant={activeId}
         aria-label={filterLabel}
         placeholder={filterLabel}
         value={query}
@@ -103,62 +101,47 @@ export const SelectFilter = ({
         }}
         onKeyDown={navigate}
       />
-      <div
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Native selects cannot contain an editable filter.
-        role="listbox"
-        aria-label={filterLabel}
-        id={id}
-        ref={options}
-        className={styles.filteredOptions}
-      >
-        {groupSelectChoices(items).map(({ choices: sectionChoices, group }) => {
-          const rows = sectionChoices.map((item) => (
-            <button
-              type="button"
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Editable combobox listbox option.
-              role="option"
-              tabIndex={-1}
-              key={item.value}
-              id={optionId(item)}
-              aria-selected={value === item.value}
-              disabled={item.disabled}
-              data-disabled={item.disabled || undefined}
-              data-highlighted={active === item || undefined}
-              className={styles.item}
-              onPointerDown={(event) => event.preventDefault()}
-              onPointerMove={() => {
-                if (!item.disabled) {
-                  setActiveValue(item.value);
-                }
-              }}
-              onClick={() => onChoose(item.value)}
-            >
-              {item.content}
-            </button>
-          ));
-          return group ? (
-            <div
-              key={group.id}
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Native optgroup cannot contain custom listbox options.
-              role="group"
-              aria-label={group.label || undefined}
-              className={group.separated ? styles.separator : undefined}
-            >
-              {group.label && (
-                <div aria-hidden="true" className={styles.label}>
-                  {group.label}
+      <AutocompleteSuggestions
+        options={items}
+        listId={id}
+        labels={{ empty: emptyLabel, options: filterLabel }}
+        getOptionKey={(item) => item.value}
+        getOptionLabel={(item) => item.label}
+        getOptionDisabled={(item) => Boolean(item.disabled)}
+        renderOption={(item) => item.content}
+        activeId={activeId}
+        selectedKey={value ?? null}
+        selectionFollowsFocus={false}
+        listClassName={styles.filteredOptions ?? ""}
+        optionClassName={styles.item ?? ""}
+        onActiveKeyChange={setActiveValue}
+        onCommit={(item) => onChoose(item.value)}
+        renderOptions={(renderRow) =>
+          groupSelectChoices(items).map(
+            ({ choices: sectionChoices, group }) => {
+              const rows = sectionChoices.map(renderRow);
+              return group ? (
+                <div
+                  key={group.id}
+                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Native optgroup cannot contain custom listbox options.
+                  role="group"
+                  aria-label={group.label || undefined}
+                  className={group.separated ? styles.separator : undefined}
+                >
+                  {group.label && (
+                    <div aria-hidden="true" className={styles.label}>
+                      {group.label}
+                    </div>
+                  )}
+                  {rows}
                 </div>
-              )}
-              {rows}
-            </div>
-          ) : (
-            rows
-          );
-        })}
-      </div>
-      {items.length === 0 && (
-        <output className={styles.label}>{emptyLabel}</output>
-      )}
+              ) : (
+                rows
+              );
+            }
+          )
+        }
+      />
     </>
   );
 };

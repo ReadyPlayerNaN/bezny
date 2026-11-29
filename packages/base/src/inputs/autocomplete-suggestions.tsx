@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
 import type {
   AutocompleteInputProps,
@@ -12,18 +13,26 @@ type SuggestionsProps<T> = Pick<
   "options" | "getOptionKey" | "getOptionLabel"
 > & {
   getOptionDisabled: (option: T) => boolean;
-  getOptionSublabel: AutocompleteInputProps<T>["getOptionSublabel"];
+  getOptionSublabel?: AutocompleteInputProps<T>["getOptionSublabel"];
   renderOption: AutocompleteInputProps<T>["renderOption"];
   activeId: string | undefined;
   selectedKey: string | null;
   listId: string;
-  errorId: string;
-  error: string | undefined;
-  loading: boolean;
-  labels: AutocompleteLabels;
+  errorId?: string;
+  error?: string | undefined;
+  loading?: boolean;
+  labels: Pick<AutocompleteLabels, "options" | "empty"> &
+    Partial<Pick<AutocompleteLabels, "loading">>;
   onActiveKeyChange: (key: string) => void;
   onCommit: (option: T) => void;
+  listClassName?: string;
+  optionClassName?: string;
+  selectionFollowsFocus?: boolean;
+  renderOptions?: (renderOption: (option: T) => ReactNode) => ReactNode;
 };
+
+export const suggestionId = (listId: string, key: string) =>
+  `${listId}-${encodeURIComponent(key)}`;
 
 export const AutocompleteSuggestions = <T,>({
   options,
@@ -37,10 +46,14 @@ export const AutocompleteSuggestions = <T,>({
   listId,
   errorId,
   error,
-  loading,
+  loading = false,
   labels,
   onActiveKeyChange,
   onCommit,
+  listClassName = styles.list,
+  optionClassName = styles.option,
+  selectionFollowsFocus = true,
+  renderOptions,
 }: SuggestionsProps<T>) => {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -51,6 +64,47 @@ export const AutocompleteSuggestions = <T,>({
       ?.querySelector<HTMLElement>(`[id="${activeId}"]`)
       ?.scrollIntoView?.({ block: "nearest" });
   }, [activeId]);
+  const renderRow = (option: T) => {
+    const key = getOptionKey(option);
+    const optionId = suggestionId(listId, key);
+    const active = optionId === activeId;
+    const selected = key === selectedKey;
+    const sublabel = getOptionSublabel?.(option);
+    const disabled = getOptionDisabled(option);
+    return (
+      <button
+        key={key}
+        id={optionId}
+        type="button"
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Custom listbox option retains native activation; native option requires a native select.
+        role="option"
+        tabIndex={-1}
+        aria-selected={selectionFollowsFocus ? active : selected}
+        disabled={disabled}
+        className={optionClassName}
+        data-active={active || undefined}
+        data-disabled={disabled || undefined}
+        onMouseDown={(event) => event.preventDefault()}
+        onPointerMove={() => {
+          if (!disabled) {
+            onActiveKeyChange(key);
+          }
+        }}
+        onClick={() => onCommit(option)}
+      >
+        {renderOption ? (
+          renderOption(option, { active, selected })
+        ) : (
+          <>
+            <span>{getOptionLabel(option)}</span>{" "}
+            {sublabel ? (
+              <span className={styles.sublabel}>{sublabel}</span>
+            ) : null}
+          </>
+        )}
+      </button>
+    );
+  };
   return (
     <>
       {/* A native select/datalist cannot expose these portaled, custom-rendered suggestions to an editable ARIA combobox. */}
@@ -60,48 +114,10 @@ export const AutocompleteSuggestions = <T,>({
         role="listbox"
         aria-label={labels.options}
         aria-busy={loading}
-        className={styles.list}
+        className={listClassName}
         ref={list}
       >
-        {options.map((option) => {
-          const key = getOptionKey(option);
-          const optionId = `${listId}-${encodeURIComponent(key)}`;
-          const active = optionId === activeId;
-          const selected = key === selectedKey;
-          const sublabel = getOptionSublabel?.(option);
-          return (
-            <button
-              key={key}
-              id={optionId}
-              type="button"
-              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Custom listbox option retains native activation; native option requires a native select.
-              role="option"
-              tabIndex={-1}
-              aria-selected={active}
-              disabled={getOptionDisabled(option)}
-              className={styles.option}
-              data-active={active || undefined}
-              onMouseDown={(event) => event.preventDefault()}
-              onPointerMove={() => {
-                if (!getOptionDisabled(option)) {
-                  onActiveKeyChange(key);
-                }
-              }}
-              onClick={() => onCommit(option)}
-            >
-              {renderOption ? (
-                renderOption(option, { active, selected })
-              ) : (
-                <>
-                  <span>{getOptionLabel(option)}</span>{" "}
-                  {sublabel ? (
-                    <span className={styles.sublabel}>{sublabel}</span>
-                  ) : null}
-                </>
-              )}
-            </button>
-          );
-        })}
+        {renderOptions ? renderOptions(renderRow) : options.map(renderRow)}
       </div>
       {loading ? <output>{labels.loading}</output> : null}
       {error ? (

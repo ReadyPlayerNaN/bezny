@@ -5,7 +5,10 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { Button } from "../controls/button.js";
 import { Popover, PopoverAnchor, PopoverContent } from "../controls/popover.js";
 import type { PopoverContentProps } from "../controls/popover.js";
-import { AutocompleteSuggestions } from "./autocomplete-suggestions.js";
+import {
+  AutocompleteSuggestions,
+  suggestionId,
+} from "./autocomplete-suggestions.js";
 import { TextInput } from "./text-input.js";
 import type { TextInputProps } from "./text-input.js";
 import { useAutocompletePopup } from "./use-autocomplete-popup.js";
@@ -181,7 +184,7 @@ export const AutocompleteInput = <T,>({
     enabledOptions[0];
   const activeId =
     expanded && activeOption !== undefined
-      ? `${listId}-${encodeURIComponent(getOptionKey(activeOption))}`
+      ? suggestionId(listId, getOptionKey(activeOption))
       : undefined;
   const selectedKey = value === null ? null : getOptionKey(value);
   const inputValue =
