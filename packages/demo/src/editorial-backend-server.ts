@@ -9,11 +9,14 @@ import type {
 } from "./editorial-backend-protocol.js";
 import { createEditorialRepository } from "./editorial-backend-repository.js";
 import { createBackendSessions } from "./editorial-backend-sessions.js";
+import type { EditorialSessionStorage } from "./editorial-session-storage.js";
 
 const maxConnections = 128;
 
 /** One instance per worker, not per port: every tab uses the same datasets and sessions. */
-export const createEditorialBackendServer = () => {
+export const createEditorialBackendServer = (
+  sessionStorage?: EditorialSessionStorage
+) => {
   const repository = createEditorialRepository();
   const connections = new Map<MessagePort, () => void>();
   const send = (port: MessagePort, message: EditorialBackendResponse) => {
@@ -30,7 +33,7 @@ export const createEditorialBackendServer = () => {
       }
     }
   };
-  const sessions = createBackendSessions(publish);
+  const sessions = createBackendSessions(publish, sessionStorage);
   const execute = async (
     command: EditorialBackendCommand,
     signal: AbortSignal,
@@ -78,26 +81,26 @@ export const createEditorialBackendServer = () => {
     }
     switch (command.operation) {
       case "signIn": {
-        return sessions.signIn(
+        return await sessions.signIn(
           command.input.email,
           command.input.password,
           command.input.token
         );
       }
       case "signInSocial": {
-        return sessions.signInSocial(
+        return await sessions.signInSocial(
           command.input.provider,
           command.input.token
         );
       }
       case "restore": {
-        return sessions.restore(command.input.token);
+        return await sessions.restore(command.input.token);
       }
       case "updateAccount": {
-        return sessions.update(command.input.token, command.input);
+        return await sessions.update(command.input.token, command.input);
       }
       case "logout": {
-        sessions.logout(command.input.token);
+        await sessions.logout(command.input.token);
         return;
       }
       default: {

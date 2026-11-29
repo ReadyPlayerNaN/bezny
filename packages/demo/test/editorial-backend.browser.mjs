@@ -95,6 +95,20 @@ const openPage = async (devtools) => {
   return { evaluate, send, targetId, waitFor };
 };
 
+const waitForWorkerExit = async (devtools, workerId) => {
+  const deadline = Date.now() + 10_000;
+  while (Date.now() < deadline) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Verify the old worker stopped before opening another client.
+    const { targetInfos } = await devtools.send("Target.getTargets");
+    if (!targetInfos.some(({ targetId }) => targetId === workerId)) {
+      return;
+    }
+    // oxlint-disable-next-line eslint/no-await-in-loop -- Avoid busy-spinning DevTools.
+    await delay(50);
+  }
+  assert.fail("The SharedWorker did not stop after its last tab closed");
+};
+
 const pressKey = async (page, key, windowsVirtualKeyCode) => {
   const params = { code: key, key, windowsVirtualKeyCode };
   await page.send("Input.dispatchKeyEvent", {
@@ -356,8 +370,55 @@ test(
     await second.waitFor(
       "localStorage.getItem('bezny.demo.session-token.v1') === null"
     );
+    await login(second);
+    const persistedToken = await second.evaluate(
+      "localStorage.getItem('bezny.demo.session-token.v1')"
+    );
+    const worker = targets.targetInfos.find(
+      ({ type, url }) => type === "shared_worker" && url.startsWith(origin)
+    );
+    assert.ok(worker);
+    await devtools.send("Target.closeTarget", { targetId: second.targetId });
+    await waitForWorkerExit(devtools, worker.targetId);
+
+    const reopened = await openPage(devtools);
+    await reopened.send("Page.navigate", { url: `${origin}/articles/1` });
+    await reopened.waitFor(
+      "document.querySelector('[aria-label=\"Account menu\"]') !== null"
+    );
+    assert.equal(
+      await reopened.evaluate(
+        "localStorage.getItem('bezny.demo.session-token.v1')"
+      ),
+      persistedToken
+    );
+    await reopened.evaluate(
+      `document.querySelector('[aria-label="Account menu"]').focus()`
+    );
+    await pressKey(reopened, "Enter", 13);
+    await reopened.waitFor("document.querySelector('[role=menu]') !== null");
+    await pressKey(reopened, "End", 35);
+    await reopened.waitFor(
+      "document.activeElement.textContent.trim() === 'Log out'"
+    );
+    await pressKey(reopened, "Enter", 13);
+    await reopened.waitFor(
+      "localStorage.getItem('bezny.demo.session-token.v1') === null"
+    );
+
+    const restartedTargets = await devtools.send("Target.getTargets");
+    const restartedWorker = restartedTargets.targetInfos.find(
+      ({ type, url }) => type === "shared_worker" && url.startsWith(origin)
+    );
+    assert.ok(restartedWorker);
+    assert.notEqual(restartedWorker.targetId, worker.targetId);
+    await devtools.send("Target.closeTarget", { targetId: reopened.targetId });
+    await waitForWorkerExit(devtools, restartedWorker.targetId);
 
     const third = await openPage(devtools);
+    await third.send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `localStorage.setItem('bezny.demo.session-token.v1', ${JSON.stringify(persistedToken)})`,
+    });
     await third.send("Page.navigate", { url: `${origin}/articles/1` });
     await third.send("Emulation.setDeviceMetricsOverride", {
       deviceScaleFactor: 1,
@@ -366,6 +427,12 @@ test(
       width: 320,
     });
     await third.waitFor("document.querySelector('form') !== null");
+    assert.equal(
+      await third.evaluate(
+        "localStorage.getItem('bezny.demo.session-token.v1')"
+      ),
+      null
+    );
     await third.evaluate(`(() => {
       document.documentElement.style.fontSize = '200%';
       [...document.querySelectorAll('button')].find(button => button.textContent === 'Continue with Google').focus();
@@ -375,7 +442,7 @@ test(
       "document.activeElement.matches('main, main h1') && document.activeElement.getBoundingClientRect().top >= -1 && document.activeElement.getBoundingClientRect().top < innerHeight && document.querySelector('[aria-label=\"Account menu\"]') !== null"
     );
     await third.waitFor(
-      "document.querySelector('h1')?.textContent === 'Shared worker edit'"
+      "document.querySelector('h1')?.textContent === 'Welcome to Bezny'"
     );
 
     await third.evaluate(
