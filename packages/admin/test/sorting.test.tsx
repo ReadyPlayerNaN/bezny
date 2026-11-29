@@ -4,17 +4,10 @@ import {
   Outlet,
 } from "@tanstack/react-router";
 import type { AnyRouter } from "@tanstack/react-router";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createAdminRuntime } from "../src/admin-application-runtime.js";
 import type { AdminRuntime } from "../src/admin-application-runtime.js";
@@ -30,6 +23,7 @@ import {
 import { AdminHeader } from "../src/admin-header.js";
 import { AdminLayout } from "../src/admin-layout.js";
 import { useAdminListControls } from "../src/admin-list-controls.js";
+import { useCollectionControlEnvironment } from "./collection-control-environment.js";
 import {
   attachFileRoutes,
   fileRouteBindings,
@@ -87,32 +81,9 @@ const listRecords: Adapter["list"] = (query) => {
 describe.each(["programmatic", "file-based"])(
   "registered sorting (%s)",
   (mode) => {
-    beforeEach(() => {
-      vi.spyOn(window, "scrollTo").mockReturnValue();
-      vi.stubGlobal(
-        "ResizeObserver",
-        class {
-          observe = vi.fn<() => void>();
-          unobserve = vi.fn<() => void>();
-          disconnect = vi.fn<() => void>();
-        }
-      );
-      Object.defineProperties(Element.prototype, {
-        hasPointerCapture: { configurable: true, value: () => false },
-        releasePointerCapture: { configurable: true, value: () => {} },
-        scrollIntoView: { configurable: true, value: () => {} },
-        setPointerCapture: { configurable: true, value: () => {} },
-      });
-    });
-    afterEach(() => {
-      cleanup();
-      for (const app of applications.splice(0)) {
-        app.dispose();
-      }
+    useCollectionControlEnvironment(applications, () => {
       currentSort = null;
       currentFilter = undefined;
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
     });
     const setup = async (
       search: Record<string, unknown> = {},

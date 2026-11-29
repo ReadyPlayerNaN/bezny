@@ -3,17 +3,10 @@ import {
   defaultStringifySearch,
   Outlet,
 } from "@tanstack/react-router";
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useEffect } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   defineAdminEntity,
@@ -32,6 +25,7 @@ import {
 import { AdminHeader } from "../src/admin-header.js";
 import { AdminLayout } from "../src/admin-layout.js";
 import { useAdminListControls } from "../src/admin-list-controls.js";
+import { useCollectionControlEnvironment } from "./collection-control-environment.js";
 
 let currentFilter: AdminCommand | undefined;
 const CommandObserver = () => {
@@ -115,31 +109,7 @@ const setup = async (search: Record<string, unknown> = {}) => {
 };
 
 describe("registered multi-choice controls", () => {
-  beforeEach(() => {
-    vi.spyOn(window, "scrollTo").mockReturnValue();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe = vi.fn<() => void>();
-        unobserve = vi.fn<() => void>();
-        disconnect = vi.fn<() => void>();
-      }
-    );
-    Object.defineProperties(Element.prototype, {
-      hasPointerCapture: { configurable: true, value: () => false },
-      releasePointerCapture: { configurable: true, value: () => {} },
-      scrollIntoView: { configurable: true, value: () => {} },
-      setPointerCapture: { configurable: true, value: () => {} },
-    });
-  });
-  afterEach(() => {
-    cleanup();
-    for (const application of applications.splice(0)) {
-      application.dispose();
-    }
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
+  useCollectionControlEnvironment(applications);
 
   it("rejects invalid commands and ignores retained commands after leaving the collection", async () => {
     const { application, list } = await setup();

@@ -5,7 +5,6 @@ import {
 } from "@tanstack/react-router";
 import {
   act,
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -13,7 +12,7 @@ import {
   within,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   defineAdminEntity,
@@ -31,6 +30,7 @@ import {
 } from "../src/admin-entity-routing.js";
 import { AdminHeader } from "../src/admin-header.js";
 import { AdminLayout } from "../src/admin-layout.js";
+import { useCollectionControlEnvironment } from "./collection-control-environment.js";
 
 const Root = () => (
   <AdminLayout header={<AdminHeader title="Editorial" />}>
@@ -129,31 +129,7 @@ const setup = async ({
 };
 
 describe("registered asynchronous reference filters", () => {
-  beforeEach(() => {
-    vi.spyOn(window, "scrollTo").mockReturnValue();
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        observe = vi.fn<() => void>();
-        unobserve = vi.fn<() => void>();
-        disconnect = vi.fn<() => void>();
-      }
-    );
-    Object.defineProperties(Element.prototype, {
-      hasPointerCapture: { configurable: true, value: () => false },
-      releasePointerCapture: { configurable: true, value: () => {} },
-      scrollIntoView: { configurable: true, value: () => {} },
-      setPointerCapture: { configurable: true, value: () => {} },
-    });
-  });
-  afterEach(() => {
-    cleanup();
-    for (const application of applications.splice(0)) {
-      application.dispose();
-    }
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
+  useCollectionControlEnvironment(applications);
 
   it("resolves copied IDs without dropping missing references and supports removal", async () => {
     const { application, resolve, user } = await setup({
