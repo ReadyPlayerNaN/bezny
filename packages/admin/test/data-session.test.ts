@@ -78,6 +78,7 @@ const fixture = (
   const dispose = vi.fn<() => void>(() => {
     records.clear();
   });
+  const updateScopes: (string | undefined)[] = [];
   const entity = defineAdminEntity({
     adapter: {
       create: async (label) => {
@@ -98,7 +99,8 @@ const fixture = (
           records.delete(id);
         }
       },
-      update: async (id, label) => {
+      update: async (id, label, { routeScope }) => {
+        updateScopes.push(routeScope);
         await Promise.resolve();
         const record = { id, label, payload: "Updated" };
         records.set(id, record);
@@ -124,7 +126,7 @@ const fixture = (
   const store = createStore();
   const session = createAdminDataSession(registry, store, policy);
   sessions.push(session);
-  return { dispose, list, records, registry, session, store };
+  return { dispose, list, records, registry, session, store, updateScopes };
 };
 
 describe("bounded adapter data sessions", () => {
@@ -372,6 +374,13 @@ describe("bounded adapter data sessions", () => {
       cacheBytes: 0,
       cacheEntries: 0,
     });
+  });
+
+  it("forwards the active route scope to the update adapter", async () => {
+    const { session, updateScopes } = fixture();
+    await session.activate({ entity: "examples", query: query(), recordId: "1", routeScope: "project-a", view: "update" });
+    await session.update("examples", "1", "Changed");
+    expect(updateScopes).toEqual(["project-a"]);
   });
 
   it("invalidates cached list/detail results after create, update, and delete", async () => {

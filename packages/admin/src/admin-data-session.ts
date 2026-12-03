@@ -780,9 +780,11 @@ export const createAdminDataSession = (
       if (!update) {
         throw new Error(`Updates unavailable: ${key}`);
       }
+      const routeScope = active?.routeScope;
       const result = await mutate(entity, (signal) =>
         update(id, values, {
           signal,
+          ...(routeScope ? { routeScope } : {}),
           ...(initialRecord === undefined ? {} : { initialRecord }),
         })
       );
