@@ -1,3 +1,5 @@
+import { atom } from "jotai";
+
 import type { AdminEntityDefinition } from "./admin-data-adapter.js";
 import {
   AdminDefaultListPage,
@@ -13,6 +15,7 @@ import type {
   AdminActionScope,
   AdminEntityAction,
 } from "./admin-entity-model.js";
+import type { AdminFormTransition } from "./admin-form-transition.js";
 
 const requestDeletion = (
   scope: AdminActionScope,
@@ -26,7 +29,13 @@ const requestDeletion = (
         (row) => row.dataset.selectionId === scope.ids[0]
       ) ?? returnFocus;
   }
-  scope.store.set(adminDeletionRequestAtom, { returnFocus, scope, target });
+  scope.store.set(adminDeletionRequestAtom, {
+    key: scope.store.get(scope.session.snapshotAtom).key,
+    returnFocus,
+    scope,
+    target,
+    transition: atom<AdminFormTransition | null>(null),
+  });
 };
 const deletionLabel = (
   scope: AdminActionScope,
@@ -51,7 +60,11 @@ const deletionLabel = (
 export const resolveAdminEntityDefinition = (
   definition: AdminEntityDefinition
 ) => {
-  validateAdminEntityForms(definition, definition.key);
+  validateAdminEntityForms(
+    definition,
+    definition.key,
+    !!definition.adapter.create
+  );
   if (
     !definition.adapter.get &&
     (definition.screens?.detail ||

@@ -275,6 +275,251 @@ describe("optional realtime entity subscriptions", () => {
     expect(session.diagnostics().realtimeSubscriptions).toBe(0);
   });
 
+  it("revokes authoritative data and keeps the failure latched until explicit refresh", async () => {
+    const { session, store, leases, list, subscribe } = fixture();
+    await session.activate(request());
+    const observed: string[] = [];
+    leaseAt(leases).cleanup.mockImplementation(() => {
+      observed.push(store.get(session.snapshotAtom).status);
+    });
+    const unsubscribe = store.sub(session.realtimeAtom, () => {
+      if (store.get(session.realtimeAtom).status === "error") {
+        observed.push(store.get(session.snapshotAtom).status);
+      }
+    });
+    leaseAt(leases).observer.onError(new Error("Source unavailable"), {
+      dataUnavailable: true,
+    });
+    unsubscribe();
+    expect(observed).toStrictEqual(["error", "error"]);
+    expect(store.get(session.snapshotAtom)).toMatchObject({
+      items: [],
+      references: [],
+      status: "error",
+      total: 0,
+    });
+    expect(session.diagnostics()).toMatchObject({
+      activeRecords: 0,
+      cacheEntries: 0,
+      pendingRequests: 0,
+    });
+    await session.activate(request("examples", 2));
+    expect({
+      page: store.get(session.snapshotAtom).query.page,
+      reads: list.mock.calls.length,
+      status: store.get(session.snapshotAtom).status,
+      subscriptions: subscribe.mock.calls.length,
+    }).toStrictEqual({ page: 2, reads: 1, status: "error", subscriptions: 1 });
+    await session.refresh();
+    expect({
+      reads: list.mock.calls.length,
+      status: store.get(session.snapshotAtom).status,
+      subscriptions: subscribe.mock.calls.length,
+    }).toStrictEqual({ reads: 2, status: "ready", subscriptions: 2 });
+  });
+
+  it.each(["resolve", "reject"] as const)(
+    "aborts a primary read and ignores its late %s after authoritative failure",
+    async (settlement) => {
+      const gate = Promise.withResolvers<AdminListResult<RecordData>>();
+      const { session, store, leases, list } = fixture({
+        list: () => gate.promise,
+      });
+      const loading = session.activate(request());
+      leaseAt(leases).observer.onError(new Error("Source unavailable"), {
+        dataUnavailable: true,
+      });
+      expect(list.mock.calls[0]?.[1].signal.aborted).toBeTruthy();
+      if (settlement === "resolve") {
+        gate.resolve({ items: [{ id: "old", label: "Stale" }], total: 1 });
+      } else {
+        gate.reject(new Error("Late rejected read"));
+      }
+      await loading;
+      await flush();
+      expect(store.get(session.snapshotAtom)).toMatchObject({
+        items: [],
+        status: "error",
+      });
+      expect(session.diagnostics().pendingRequests).toBe(0);
+      expect(list).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("cancels scheduled refresh and ignores later events from an authoritative failed lease", async () => {
+    const { session, store, leases, list } = fixture();
+    await session.activate(request());
+    const { observer } = leaseAt(leases);
+    observer.onChange();
+    observer.onError(new Error("Source unavailable"), {
+      dataUnavailable: true,
+    });
+    observer.onChange();
+    await flush();
+    expect(list).toHaveBeenCalledOnce();
+    expect(store.get(session.snapshotAtom).status).toBe("error");
+    expect(session.diagnostics().realtimeRefreshScheduled).toBeFalsy();
+  });
+
+  it("does not start a primary read after synchronous authoritative setup failure", async () => {
+    const cleanup = vi.fn<() => void>();
+    const { session, store, list } = fixture({
+      subscribe: (observer) => {
+        observer.onError(undefined, { dataUnavailable: true });
+        return cleanup;
+      },
+    });
+    await session.activate(request());
+    expect(list).not.toHaveBeenCalled();
+    expect(store.get(session.snapshotAtom)).toMatchObject({
+      items: [],
+      status: "error",
+    });
+    expect(cleanup).toHaveBeenCalledOnce();
+  });
+
+  it.each(["entity", "locale", "pause", "reconnect", "dispose"] as const)(
+    "ignores late authoritative failures after %s invalidation",
+    async (change) => {
+      const { session, store, leases } = fixture();
+      await session.activate(request());
+      const old = leaseAt(leases);
+      if (change === "entity") {
+        await session.activate(request("others"));
+      } else if (change === "locale") {
+        await session.activate(request("examples", 1, "cs"));
+      } else if (change === "dispose") {
+        session.dispose();
+      } else {
+        session.pause();
+        if (change === "reconnect") {
+          await session.activate(request());
+        }
+      }
+      const before = store.get(session.snapshotAtom);
+      old.observer.onError(new Error("Old authority"), {
+        dataUnavailable: true,
+      });
+      old.observer.onChange();
+      await flush();
+      expect(store.get(session.snapshotAtom)).toBe(before);
+      expect(old.cleanup).toHaveBeenCalledOnce();
+    }
+  );
+
+  it("returns the actual committed operation result without reconnecting after source loss", async () => {
+    const { session, store, leases, list, subscribe } = fixture();
+    await session.activate(request());
+    const gate = Promise.withResolvers<{ failedIds: string[] }>();
+    const execute = vi.fn<() => Promise<{ failedIds: string[] }>>(
+      () => gate.promise
+    );
+    const pending = session.execute("examples", "operate", execute);
+    leaseAt(leases).observer.onError(new Error("Source unavailable"), {
+      dataUnavailable: true,
+    });
+    const result = { failedIds: ["second"] };
+    gate.resolve(result);
+    await expect(pending).resolves.toBe(result);
+    expect({
+      reads: list.mock.calls.length,
+      status: store.get(session.snapshotAtom).status,
+      subscriptions: subscribe.mock.calls.length,
+      writes: execute.mock.calls.length,
+    }).toStrictEqual({
+      reads: 1,
+      status: "error",
+      subscriptions: 1,
+      writes: 1,
+    });
+    await session.refresh();
+    expect({
+      reads: list.mock.calls.length,
+      writes: execute.mock.calls.length,
+    }).toStrictEqual({ reads: 2, writes: 1 });
+  });
+
+  it("does not manufacture a primary-read failure for a create view", async () => {
+    const { session, store, leases, list } = fixture();
+    await session.activate({ ...request(), view: "create" });
+    leaseAt(leases).observer.onError(new Error("Source unavailable"), {
+      dataUnavailable: true,
+    });
+    expect(store.get(session.snapshotAtom).status).toBe("idle");
+    expect(list).not.toHaveBeenCalled();
+    await session.activate(request());
+    expect(store.get(session.snapshotAtom).status).toBe("error");
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("does not publish failed authority into a replacement activation triggered by read cancellation", async () => {
+    const gate = Promise.withResolvers<AdminListResult<RecordData>>();
+    let replacement: Promise<void> | undefined;
+    let first = true;
+    const source = fixture({
+      list: (_query, { signal }) => {
+        if (first) {
+          first = false;
+          signal.addEventListener(
+            "abort",
+            () => {
+              replacement = source.session.activate(request("others"));
+            },
+            { once: true }
+          );
+          return gate.promise;
+        }
+        return Promise.resolve({
+          items: [{ id: "new", label: "Replacement" }],
+          total: 1,
+        });
+      },
+    });
+    const loading = source.session.activate(request());
+    leaseAt(source.leases).observer.onError(new Error("Old authority"), {
+      dataUnavailable: true,
+    });
+    gate.resolve({ items: [{ id: "old", label: "Old" }], total: 1 });
+    await loading;
+    await replacement;
+    expect(source.store.get(source.session.snapshotAtom)).toMatchObject({
+      entity: "others",
+      items: [{ id: "new" }],
+      status: "ready",
+    });
+    expect(source.session.diagnostics().pendingRequests).toBe(0);
+  });
+
+  it("does not resume an abandoned activation after synchronous failure redirects its snapshot subscriber", async () => {
+    let first = true;
+    const source = fixture({
+      subscribe: (observer) => {
+        if (first) {
+          first = false;
+          observer.onError(new Error("Initial authority"), {
+            dataUnavailable: true,
+          });
+        }
+        return () => {};
+      },
+    });
+    let replacement: Promise<void> | undefined;
+    const unsubscribe = source.store.sub(source.session.snapshotAtom, () => {
+      const snapshot = source.store.get(source.session.snapshotAtom);
+      if (snapshot.entity === "examples" && snapshot.status === "error") {
+        replacement = source.session.activate(request("others"));
+      }
+    });
+    await source.session.activate(request());
+    await replacement;
+    unsubscribe();
+    expect(source.store.get(source.session.snapshotAtom)).toMatchObject({
+      entity: "others",
+      status: "ready",
+    });
+    expect(source.list).toHaveBeenCalledOnce();
+  });
+
   it("preserves ready data on stream failure, exposes the error and retries on explicit refresh", async () => {
     const { session, store, leases, subscribe } = fixture();
     await session.activate(request());
@@ -459,8 +704,10 @@ describe("optional realtime entity subscriptions", () => {
     leaseAt(leases).observer.onChange();
     await flush();
     expect(store.get(session.snapshotAtom)).toMatchObject({
-      items: [],
-      status: "error",
+      error: "Duplicate record ID for examples",
+      items: [{ id: "1", label: "Valid" }],
+      refreshing: false,
+      status: "ready",
     });
     expect(session.diagnostics().cacheEntries).toBe(0);
   });

@@ -39,6 +39,7 @@ const writes: {
 let pending:
   | ReturnType<typeof Promise.withResolvers<AdminActionResult>>
   | undefined;
+let missingTarget = false;
 const entity = defineAdminEntity({
   actions: [
     {
@@ -68,8 +69,8 @@ const entity = defineAdminEntity({
           { id: "a", label: "Alpha" },
           { id: "b", label: "Beta" },
           { id: "other", label: "Unrelated" },
-        ],
-        total: 3,
+        ].filter((record) => !missingTarget || record.id !== "b"),
+        total: missingTarget ? 2 : 3,
       }),
   },
   key: "documents",
@@ -131,10 +132,16 @@ createRoot(container).render(
 );
 Object.assign(window, {
   explicitActions: {
+    cancel: translations.t("beznyAdmin:chrome.cancel"),
     done: translations.t("beznyAdmin:chrome.done"),
     navigate: () => application.router.navigate({ to: "/others" }),
+    refreshTarget: async (missing: boolean) => {
+      missingTarget = missing;
+      await application.session.refresh();
+    },
     reject: () => pending?.reject(new Error("private diagnostics")),
     resolve: (result: AdminActionResult) => pending?.resolve(result),
+    returnToDocuments: () => application.router.navigate({ to: "/documents" }),
     select: (ids: string[]) =>
       application.store.set(adminSelectionAtom, { entity: "documents", ids }),
     selection: () => application.store.get(adminSelectionAtom)?.ids,

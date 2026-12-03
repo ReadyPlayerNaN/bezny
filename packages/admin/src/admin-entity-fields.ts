@@ -1,3 +1,4 @@
+import type { Atom } from "jotai";
 import type { ComponentType, ReactNode } from "react";
 import type { Resolver } from "react-hook-form";
 
@@ -50,6 +51,14 @@ export interface AdminEntityField {
 }
 export interface AdminEntityForm {
   fields: readonly AdminEntityField[];
+  /** Transient submission readiness, not authorization. False retains RHF drafts. */
+  ready?: Atom<boolean>;
+  /** Submit-only eligibility. Fields stay editable; execution rechecks current values. */
+  canSubmit?: (scope: AdminFieldScope) => boolean;
+  /** Default detail (list fallback); stay is supported only for updates. */
+  afterSave?: "detail" | "list" | "stay";
+  /** Default detail for updates, list for creation. */
+  cancelDestination?: "detail" | "list";
   /** Schema-library-neutral RHF validation; transformed values reach parseValues. */
   resolver?: Resolver<AdminFormValues>;
   /** Map host validation/transport errors to registered keys; no raw errors are exposed. */
@@ -138,14 +147,24 @@ export const validateAdminFormFields = (
 };
 export const validateAdminEntityForms = (
   definition: { form?: AdminEntityForm; forms?: AdminEntityForms },
-  owner: string
+  owner: string,
+  supportsCreate = true
 ) => {
   validateAdminFormFields(definition.form?.fields ?? [], owner);
   for (const view of ["create", "update"] as const) {
-    validateAdminFormFields(
-      definition.forms?.[view]?.fields ?? [],
-      `${owner}/${view}`
-    );
+    const form = resolveAdminEntityForm(definition, view);
+    validateAdminFormFields(form?.fields ?? [], `${owner}/${view}`);
+    if (
+      (form?.afterSave !== undefined &&
+        !["detail", "list", "stay"].includes(form.afterSave)) ||
+      (form?.cancelDestination !== undefined &&
+        !["detail", "list"].includes(form.cancelDestination))
+    ) {
+      throw new Error(`Invalid form destination for ${owner}/${view}`);
+    }
+    if (supportsCreate && view === "create" && form?.afterSave === "stay") {
+      throw new Error(`Creation cannot stay in its form: ${owner}`);
+    }
   }
 };
 

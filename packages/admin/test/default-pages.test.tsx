@@ -2,6 +2,7 @@ import { createMemoryHistory, Outlet } from "@tanstack/react-router";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   within,
@@ -631,6 +632,32 @@ describe("registration-driven default pages", () => {
     expect(adapter.remove).not.toHaveBeenCalled();
   });
 
+  it("disables a deletion confirmation when its captured record disappears", async () => {
+    const { app, adapter } = fixture();
+    await mount(app);
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select First" })
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Selection actions" })
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete selected (1)" })
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    vi.spyOn(adapter, "list").mockResolvedValueOnce({ items: [], total: 0 });
+    await act(async () => {
+      await app.session.refresh();
+    });
+    expect(
+      within(dialog).getByRole("button", { name: "Delete" })
+    ).toHaveProperty("disabled", true);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Delete" })
+    );
+    expect(adapter.remove).not.toHaveBeenCalled();
+  });
+
   it("announces a pending deletion and offers retry after failure", async () => {
     const pending = Promise.withResolvers<undefined>();
     const { app } = fixture("/articles", { remove: () => pending.promise });
@@ -653,6 +680,47 @@ describe("registration-driven default pages", () => {
     expect(failure.textContent).toBe("Could not delete. Try again.");
     expect(panel.getByRole("status").textContent).toBe("");
     expect(confirm.hasAttribute("disabled")).toBeFalsy();
+  });
+
+  it("shows deletion progress and rejects same-turn duplicate confirmation and cancellation", async () => {
+    const gate = Promise.withResolvers<null>();
+    const remove = vi.fn<
+      NonNullable<AdminDataAdapter<Article, Values>["remove"]>
+    >(async () => {
+      await gate.promise;
+    });
+    const { app } = fixture(undefined, { remove });
+    await mount(app);
+    await userEvent.click(
+      await screen.findByRole("checkbox", { name: "Select First" })
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Selection actions" })
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Delete selected (1)" })
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    const button = within(dialog).getByRole("button", { name: "Delete" });
+    act(() => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    });
+    await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+    expect({
+      busy: button.getAttribute("aria-busy"),
+      cancel: within(dialog).getByRole<HTMLButtonElement>("button", {
+        name: "Cancel",
+      }).disabled,
+    }).toStrictEqual({ busy: "true", cancel: true });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBe(dialog);
+    await act(async () => {
+      gate.resolve(null);
+      await gate.promise;
+    });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   });
 
   it("deletes selected records through confirmation and refreshes the page", async () => {

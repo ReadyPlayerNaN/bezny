@@ -28,12 +28,15 @@ import {
   AdminEntityRegistryProvider,
   useAdminEntityContext,
   useAdminEntityPresentation,
+  useAdminDataSession,
 } from "./admin-entity-context.js";
 import type { AdminStore, AdminEntityView } from "./admin-entity-model.js";
 import { adminEntityPaths } from "./admin-entity-paths.js";
 import { AdminFormNavigationLifetime } from "./admin-form-lifetime.js";
+import { AdminNativeActionOrigin } from "./admin-native-action-origin.js";
 import { AdminProvider } from "./admin-provider.js";
 import type { AdminProviderProps } from "./admin-provider.js";
+import { AdminReloadBoundary } from "./admin-reload-boundary.js";
 import type { AdminSearchSource } from "./admin-remote-search.js";
 import { AdminDefaultCollectionLoadingPage } from "./admin-resource-states.js";
 import { AdminRouteBindingsContext } from "./admin-route-bindings.js";
@@ -60,16 +63,22 @@ const EntityScreenContent = () => {
 
 export const AdminEntityScreen = () => {
   const { scope } = useAdminEntityContext();
+  const session = useAdminDataSession();
   return (
     <AdminFormNavigationLifetime key={scope}>
-      <EntityScreenContent />
-      <AdminDeleteDialog key={scope} />
-      <AdminActionDialog />
+      <AdminNativeActionOrigin session={session}>
+        <AdminReloadBoundary>
+          <EntityScreenContent />
+        </AdminReloadBoundary>
+        <AdminDeleteDialog key={scope} />
+        <AdminActionDialog />
+      </AdminNativeActionOrigin>
     </AdminFormNavigationLifetime>
   );
 };
 
 export { AdminActionDialog } from "./admin-action-dialog.js";
+export { AdminReloadBoundary } from "./admin-reload-boundary.js";
 export {
   AdminDefaultListPage,
   AdminDefaultDetailPage,

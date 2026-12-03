@@ -12,6 +12,7 @@ import { userEvent } from "@testing-library/user-event";
 import { useEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { adminActionRequestAtom } from "../src/admin-action-request.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import { useAdminEntityCommands } from "../src/admin-entity-commands.js";
 import type {
@@ -156,13 +157,11 @@ describe("managed registered actions", () => {
         name: "Archive",
       })
     );
-    await waitFor(() =>
-      expect((reason as HTMLInputElement).disabled).toBeTruthy()
-    );
+    await waitFor(() => expect(reason.matches(":disabled")).toBeTruthy());
     act(() => reject(new Error("conflict")));
     await screen.findByText("Choose another reason");
     await waitFor(() => expect(document.activeElement).toBe(reason));
-    expect((reason as HTMLInputElement).disabled).toBeFalsy();
+    expect(reason.matches(":disabled")).toBeFalsy();
     expect((reason as HTMLInputElement).value).toBe("Draft");
   });
 
@@ -274,11 +273,10 @@ describe("managed registered actions", () => {
     await open();
     await waitFor(() => expect(execute).toHaveBeenCalledOnce());
     const signal = execute.mock.calls[0]?.[2].signal;
-    await userEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Cancel",
-      })
-    );
+    await act(async () => {
+      app.store.set(adminActionRequestAtom, null);
+      await Promise.resolve();
+    });
     expect(signal?.aborted).toBeTruthy();
     await open();
     await waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
@@ -316,9 +314,11 @@ describe("managed registered actions", () => {
     if (!form) {
       throw new Error("Missing action form");
     }
-    fireEvent.submit(form);
-    fireEvent.submit(form);
-    await waitFor(() => expect(resolver).toHaveBeenCalledTimes(2));
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    await waitFor(() => expect(resolver).toHaveBeenCalledOnce());
     expect(execute).not.toHaveBeenCalled();
     await act(async () => {
       validation.resolve({ errors: {}, values: { reason: "Validated" } });

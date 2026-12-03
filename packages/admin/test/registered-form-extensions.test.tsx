@@ -254,7 +254,9 @@ describe("registered form extensions", () => {
     await waitFor(() =>
       expect(title.closest("fieldset")?.disabled).toBeTruthy()
     );
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      await app.router.navigate({ to: "/documents" });
+    });
     await screen.findByRole("heading", { name: "Documents" });
     focus.mockClear();
     await act(async () => {

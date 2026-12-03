@@ -64,11 +64,24 @@ export interface AdminListResult<TRecord> {
   total: number;
 }
 
+/** Explicit authority/data loss. A failed read carrying this error must discard retained UI data. */
+export class AdminDataUnavailableError extends Error {
+  constructor(message = "Data is no longer available.") {
+    super(message);
+    this.name = "AdminDataUnavailableError";
+  }
+}
+
+export interface AdminSubscriptionFailureOptions {
+  /** The stream is an authoritative data source, not only a notification channel. */
+  dataUnavailable?: boolean;
+}
+
 /** Entity-wide invalidation notifications, not unvalidated record patches. */
 export interface AdminSubscriptionObserver {
   onChange: () => void;
   /** Terminal stream/setup failure. Reconnect internally or report failure, not both. */
-  onError: (error: unknown) => void;
+  onError: (error: unknown, options?: AdminSubscriptionFailureOptions) => void;
 }
 export type AdminEntitySubscription = (
   observer: AdminSubscriptionObserver,
@@ -84,11 +97,12 @@ export interface AdminCollectionAdapter<TRecord, TValues> {
   /** Omit for a collection with no record-detail capability. */
   get?: (id: string, request: AdminAdapterRequest) => Promise<TRecord | null>;
   create?: (values: TValues, request: AdminAdapterRequest) => Promise<TRecord>;
+  /** Return undefined only after the backend acknowledges the write; reads remain session-owned. */
   update?: (
     id: string,
     values: TValues,
     request: AdminMutationRequest
-  ) => Promise<TRecord>;
+  ) => Promise<TRecord | undefined>;
   remove?: (
     ids: readonly string[],
     request: AdminAdapterRequest
@@ -127,11 +141,12 @@ export interface AdminEntityAdapter {
     values: unknown,
     request: AdminAdapterRequest
   ) => Promise<AdminRecordEnvelope>;
+  /** A fulfilled undefined result acknowledges the update without inventing a record. */
   update?: (
     id: string,
     values: unknown,
     request: AdminMutationRequest
-  ) => Promise<AdminRecordEnvelope>;
+  ) => Promise<AdminRecordEnvelope | undefined>;
   remove?: AdminDataAdapter<unknown, unknown>["remove"];
   subscribe?: AdminEntitySubscription;
   dispose?: () => void;
@@ -271,9 +286,11 @@ export const defineAdminEntity = <TRecord, TValues>(
             values: unknown,
             request: AdminMutationRequest
           ) => {
-            const result = envelope(
-              await update(id, parseValues(values), request)
-            );
+            const record = await update(id, parseValues(values), request);
+            if (record === undefined) {
+              return;
+            }
+            const result = envelope(record);
             if (result.id !== id) {
               throw new Error(
                 `Adapter updated the wrong record for ${definition.key}/${id}`

@@ -1,3 +1,4 @@
+import type { AdminSubscriptionFailureOptions } from "./admin-data-adapter.js";
 import type { AdminEntity } from "./admin-entity-model.js";
 
 export interface AdminRealtimeSnapshot {
@@ -14,6 +15,7 @@ interface SubscriptionLease {
   dirty: boolean;
   refreshing: boolean;
   failed: boolean;
+  dataFailure?: { error: unknown };
 }
 interface RealtimeSessionCallbacks {
   invalidate: (entity: string) => void;
@@ -21,6 +23,7 @@ interface RealtimeSessionCallbacks {
   isReading: () => boolean;
   canRefresh: () => boolean;
   publish: (snapshot: AdminRealtimeSnapshot) => void;
+  unavailable: (entity: string, error: unknown) => void;
 }
 
 /** One active entity/locale lease; notifications never retain backend payloads. */
@@ -41,15 +44,16 @@ export const createAdminRealtimeSubscription = (
   const detachTransport = (lease: SubscriptionLease) => {
     lease.failed = true;
     const errors: unknown[] = [];
-    for (const cleanup of [() => lease.controller.abort(), lease.unsubscribe]) {
+    const { unsubscribe } = lease;
+    delete lease.unsubscribe;
+    for (const cleanup of [() => lease.controller.abort(), unsubscribe]) {
       try {
         cleanup?.();
       } catch (error) {
         errors.push(error);
       }
     }
-    delete lease.unsubscribe;
-    if (errors.length) {
+    if (errors.length && (current === null || current === lease)) {
       publishError(lease.entity.key, errors[0]);
     }
   };
@@ -61,13 +65,30 @@ export const createAdminRealtimeSubscription = (
     lease.dirty = false;
     detachTransport(lease);
   };
-  const fail = (lease: SubscriptionLease, error: unknown) => {
+  const fail = (
+    lease: SubscriptionLease,
+    error: unknown,
+    options?: AdminSubscriptionFailureOptions
+  ) => {
     if (current !== lease || lease.failed) {
       return;
     }
     callbacks.invalidate(lease.entity.key);
+    if (options?.dataUnavailable) {
+      lease.dataFailure = { error };
+      lease.failed = true;
+      clearTimeout(lease.timer);
+      delete lease.timer;
+      lease.dirty = false;
+      callbacks.unavailable(lease.entity.key, error);
+      if (current !== lease) {
+        return;
+      }
+    }
     detachTransport(lease);
-    publishError(lease.entity.key, error);
+    if (current === lease) {
+      publishError(lease.entity.key, error);
+    }
   };
   const schedule = (lease: SubscriptionLease) => {
     if (
@@ -143,7 +164,7 @@ export const createAdminRealtimeSubscription = (
             callbacks.invalidate(entity.key);
             schedule(lease);
           },
-          onError: (error) => fail(lease, error),
+          onError: (error, options) => fail(lease, error, options),
         },
         { locale, signal: lease.controller.signal }
       );
@@ -164,6 +185,7 @@ export const createAdminRealtimeSubscription = (
   };
   return {
     activate,
+    dataFailure: () => current?.dataFailure ?? null,
     diagnostics: () => ({
       realtimeRefreshScheduled: current?.timer !== undefined,
       realtimeSubscriptions: Number(current !== null && !current.failed),

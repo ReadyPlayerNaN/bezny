@@ -463,7 +463,7 @@ test("action progress and completion preserve a keyboard dismissal", async (cont
   await dialog.getByRole("button", { name: "Revise" }).press("Enter");
   const status = dialog.getByRole("status");
   await expect(status).toHaveText("Running action…");
-  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
   await page.evaluate(() => window.formErrorFocus.resolve());
   await expect(status).toHaveText("Revision applied.");
   const done = dialog.getByRole("button", { name: "Done" });

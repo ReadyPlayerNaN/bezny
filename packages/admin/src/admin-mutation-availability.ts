@@ -4,6 +4,7 @@ import type {
   AdminRecordEnvelope,
 } from "./admin-data-adapter.js";
 import type { AdminDataSnapshot } from "./admin-data-session.js";
+import { isAdminDataFresh } from "./admin-data-session.js";
 
 /** Consumer hints only: the backend must authorize every mutation. */
 export const isAdminMutationAvailable = (
@@ -17,7 +18,7 @@ export const isAdminMutationAvailable = (
       true);
 
 /** Read the current detached data, not a captured permission or record reference. */
-export const isAdminFormMutationCurrent = (
+export const isAdminFormScopeCurrent = (
   entity: AdminEntityDefinition,
   view: AdminMutationScope["view"],
   recordId: string | null,
@@ -35,3 +36,13 @@ export const isAdminFormMutationCurrent = (
         view,
         current.items.find((item) => item.id === recordId)
       ));
+
+export const isAdminFormMutationCurrent = (
+  entity: AdminEntityDefinition,
+  view: AdminMutationScope["view"],
+  recordId: string | null,
+  presented: AdminDataSnapshot | null,
+  current: AdminDataSnapshot
+): boolean =>
+  isAdminFormScopeCurrent(entity, view, recordId, presented, current) &&
+  (view === "create" || isAdminDataFresh(current));

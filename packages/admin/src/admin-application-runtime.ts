@@ -8,6 +8,7 @@ import {
   adminDataRequestKey,
   createAdminDataSession,
   defaultAdminListQuery,
+  isAdminDataFresh,
 } from "./admin-data-session.js";
 import type { AdminCachePolicy } from "./admin-data-session.js";
 import { AdminDefaultUnavailablePage } from "./admin-default-pages.js";
@@ -173,7 +174,7 @@ export const createAdminRuntime = ({
     if (
       location?.view !== "list" ||
       snapshot.entity !== location.entity ||
-      snapshot.status !== "ready"
+      !isAdminDataFresh(snapshot)
     ) {
       return;
     }

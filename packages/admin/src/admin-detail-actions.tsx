@@ -7,6 +7,7 @@ import {
   useAdminActionExecution,
 } from "./admin-action-menu.js";
 import type { AdminCommand } from "./admin-entity-model.js";
+import { useAdminNativeActionTrigger } from "./admin-native-action-origin.js";
 
 export const AdminDetailActions = ({
   commands,
@@ -15,12 +16,17 @@ export const AdminDetailActions = ({
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin");
   const trigger = useRef<HTMLButtonElement>(null);
+  const bindOrigin = useAdminNativeActionTrigger();
   const { execute, failed } = useAdminActionExecution();
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  const bindTrigger = useCallback((element: HTMLButtonElement | null) => {
-    trigger.current = element;
-    setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
-  }, []);
+  const bindTrigger = useCallback(
+    (element: HTMLButtonElement | null) => {
+      trigger.current = element;
+      bindOrigin(element);
+      setContainer(element?.closest<HTMLElement>("[dir]") ?? null);
+    },
+    [bindOrigin]
+  );
   return (
     <>
       <AdminActionMenu

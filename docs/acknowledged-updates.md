@@ -1,0 +1,31 @@
+# Acknowledged updates without fabricated records
+
+## Boundary before implementation
+
+Joober's Users integration has an update endpoint returning only `{ success: true }`. The current record-only adapter cannot represent that response. A consumer probe that awaited a detail read inside `update` (to return a real record) proved why that bridge is unacceptable: when the read fails after commit, the ordinary form treats the whole operation as failed and allows the committed write to be repeated. The probe has two passing controls and two failing desired-behavior regressions. Joober recorded it in `docs/verification/bezny-admin-framework-adoption.md`.
+
+This local prerequisite extends the public update adapter to permit `undefined` for a fulfilled, acknowledged write. The host awaits and validates its actual backend response, then returns without a record. The runtime owns normal invalidation and authoritative reads; it must not synthesize an envelope from submitted values or cached detail. Default update navigation uses the actual target ID when no returned record supplies one. A rejected write still follows normal form error/retry behavior.
+
+Creation remains record-returning because the backend must supply the created identity. Existing record-returning update behavior, validation, sensitive-field policy, authorization, initial-record concurrency hints, native RHF/default forms, managed actions, read cancellation and route/auth/disposal lifetime rules remain. The session update return type becomes record-or-undefined; callers that consume a record must handle that public type explicitly. This does not claim unchanged return types.
+
+No backend changes, extra adapter-level reads, fabricated records, replacement form, new form lifetime policy, notification semantics, dependencies, CI, publication or release tags. Failed reads remain ordinary framework resource errors with read-only retry, not a reason to replay the write. Dispatched writes may commit after client cancellation; no client cancellation claims to undo them.
+
+## Acceptance
+
+- Typed and raw public adapters admit acknowledged updates; record-returning updates and creation keep their existing validation and actual-result behavior.
+- Real session/default-form/router/store/RHF tests cover success with server-normalized data, no secret/acknowledgement cache entries, post-commit read failure and repeated read retry without write replay, genuine rejected-write retry, exact target and initial-record forwarding, and late completion after route/auth/disposal changes.
+- Browser coverage uses native controls at 390px in light/dark and LTR/RTL, with successful navigation and failed-read recovery, no overflow or browser errors.
+- Run frozen install, check/build/types/full unit suite, serialized browser suite and packaging tests. Preserve initial failing evidence. Independently review the final source diff before committing and producing any new private artifact.
+- Downstream packaging, byte/integrity/shared-instance checks and actual Users integration acceptance are separate gates; no publication or tag is authorized.
+
+## Source validation and independent acceptance
+
+- Base commit: `7e2a0a579452a5f08863551484cf0ff930ee2ec7`; branch `fix/acknowledged-updates`. Only the three adapter/session/default-form production files changed; no new read, cache or form owner was introduced.
+- The new upstream runtime baseline failed **5 of 9** cases; ten final cases now pass, including an added creation-identity control. Full units: **488 Admin**, **311 Base + 58 composed-build**, **83 Demo per configuration**.
+- Frozen install, check, build and typecheck passed. Initial lint/type failures are retained: the public result is explicitly `undefined`, not a `void` union; acknowledgement-only async adapters can annotate `Promise<undefined>` while awaiting their actual backend response.
+- Four new native browser cases passed at 390px across light/dark and LTR/RTL, covering successful navigation, normalized authoritative values, repeated failed read retry and eventual recovery without replay. All four error-state screenshots were inspected; localized messages/retry fit and no raw diagnostic is displayed.
+- First full browser run: **183 passed / 1 failed**. The unchanged Demo SharedWorker case failed during profile-directory cleanup with `ENOTEMPTY`, not an assertion in this slice. No suppression, timeout increase or fixture change was made. An unchanged full rerun passed **184/184**. Both logs are retained; no underlying cleanup fix is claimed. **17 packaging tests** passed afterwards.
+- Evidence: `.tmp/acknowledged-updates/` (`red.log`, `green-initial.log`, `format-*.log`, `types-initial.log`, `check-final.log`, `build.log`, `types.log`, `unit-all.log`, `browser-targeted.log`, `browser-all.log`, `browser-all-second.log`, `packaging-all.log`). Screenshots: `.tmp/acknowledged-updates-browser/`.
+- Only the isolated consumer UI on 44021 was stopped for browsers and restored afterwards with HTTP 200. Main services were untouched.
+- Initial final-source reviewer `086288fe-ac72-4782-aa3c-a0451546e14e` returned **OK with notes**, no findings, after source/diff/log inspection; it did not independently execute commands or inspect screenshots. Its acknowledgement-specific auth-transition coverage note prompted a new mounted native-form regression: host pause and same-route reconnect abort the old write signal, preserve the new principal's detached record, and reject late completion/old form submission without read replay or navigation. All **11 targeted cases** and **489 Admin tests** now pass, with fresh check/types/full-unit logs (`auth-transition.log`, `check-revalidation.log`, `types-revalidation.log`, `unit-revalidation.log`). Production/browser source is unchanged, so the 184-browser/17-packaging gates above remain applicable. Final reviewer revalidation `61c7b799-97fc-4cd5-9de4-547506e4f23a` returned **OK with notes**, no findings, and closed the auth-transition coverage note. It inspected the final delta and logs without independent execution or screenshot inspection. Receipt: `.tmp/acknowledged-updates/review-final.md`. This is source acceptance only.
+- Commit-derived private artifacts, downstream installation and Users production acceptance remain outstanding. No publication or tag was created.

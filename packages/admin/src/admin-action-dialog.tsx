@@ -6,25 +6,29 @@ import {
   DialogDescription,
   Submit,
 } from "@bezny/base";
-import { useAtom, useAtomValue } from "jotai";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { atom, useAtom, useAtomValue } from "jotai";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import {
+  AdminActionReadStatus,
+  useAdminActionReadRecovery,
+} from "./admin-action-read-recovery.js";
 import {
   adminActionRequestAtom,
   currentAdminActionScope,
 } from "./admin-action-request.js";
 import type { AdminActionRequest } from "./admin-action-request.js";
+import { useAdminActionReturnFocus } from "./admin-action-return-focus.js";
+import { isAdminDataFresh } from "./admin-data-session.js";
 import { useAdminDataSession } from "./admin-entity-context.js";
 import type { AdminFormValues } from "./admin-entity-fields.js";
-import {
-  readAdminFormValues,
-  isAdminFieldDisabled,
-} from "./admin-entity-fields.js";
+import { isAdminFieldDisabled } from "./admin-entity-fields.js";
 import { adminSelectionAtom } from "./admin-entity-model.js";
 import type { AdminActionResult } from "./admin-entity-model.js";
 import { useAdminFormErrors } from "./admin-form-errors.js";
+import { useAdminFormTransition } from "./admin-form-transition.js";
 import { AdminProgressStatus } from "./admin-progress-status.js";
 import { AdminRegisteredField } from "./admin-registered-field.js";
 
@@ -69,6 +73,33 @@ const ActionFeedback = ({
     </>
   );
 };
+const isReadUnavailable = (request: AdminActionRequest) => {
+  const snapshot = request.scope.store.get(request.scope.session.snapshotAtom);
+  return (
+    snapshot.key === request.key &&
+    snapshot.entity === request.scope.entity.key &&
+    !isAdminDataFresh(snapshot)
+  );
+};
+const isComplete = (result: AdminActionResult | null) =>
+  result !== null && !result.failedIds?.length;
+
+const focusActionResult = (
+  button: HTMLButtonElement | null,
+  busy: boolean,
+  result: AdminActionResult | null
+) => {
+  if (busy || !result || !button) {
+    return;
+  }
+  const { activeElement, body } = button.ownerDocument;
+  if (
+    activeElement === body ||
+    activeElement === button.closest("[role=dialog]")
+  ) {
+    button.focus();
+  }
+};
 
 const ActionForm = ({
   request,
@@ -81,43 +112,92 @@ const ActionForm = ({
   const { operation } = action;
   const { t } = useTranslation("beznyAdmin");
   const form = useForm<AdminFormValues>({
-    defaultValues: operation?.input ? readAdminFormValues(operation.input) : {},
+    defaultValues: request.inputState.values,
     ...(operation?.input?.resolver
       ? { resolver: operation.input.resolver }
       : {}),
   });
   useWatch({ control: form.control });
   const [targets, setTargets] = useState(scope.ids);
+  const available = useAtomValue(
+    useMemo(
+      () =>
+        atom((get) => currentAdminActionScope(request, targets, get) !== null),
+      [request, targets]
+    )
+  );
   const targetSet = new Set(targets);
-  const [busy, setBusy] = useState(false);
+  const { phase, run } = useAdminFormTransition(request.transition);
+  const busy = phase === "submit";
+  const eligible = () =>
+    !operation?.input?.canSubmit ||
+    operation.input.canSubmit({
+      record: request.inputContext.record,
+      values: form.getValues(),
+    });
   const [result, setResult] = useState<AdminActionResult | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const locked = useRef(false);
-  const dismiss = useRef<HTMLButtonElement>(null);
-  const retry = useRef<HTMLButtonElement>(null);
-  const complete = result !== null && !result.failedIds?.length;
+  const complete = isComplete(result);
+  const {
+    cancelRef,
+    pending,
+    retry: handleRetry,
+    retryRef,
+    status,
+    submitRef,
+    unavailable,
+  } = useAdminActionReadRecovery(request, controller, phase !== null);
+  const disabled = [
+    phase !== null,
+    pending,
+    unavailable,
+    !available,
+    complete,
+    request.inputState.error,
+  ].some(Boolean);
   useEffect(() => {
-    const button = complete ? dismiss.current : retry.current;
-    if (busy || !result || !button) {
-      return;
-    }
-    const { activeElement, body } = button.ownerDocument;
-    if (
-      activeElement === body ||
-      activeElement === button.closest("[role=dialog]")
-    ) {
-      button.focus();
-    }
-  }, [busy, complete, result]);
+    focusActionResult(
+      complete ? cancelRef.current : submitRef.current,
+      busy,
+      result
+    );
+  }, [busy, cancelRef, complete, result, submitRef]);
   const applyErrors = useAdminFormErrors(form, operation?.input, {
-    disabled: busy || complete || form.formState.isSubmitting,
+    disabled: disabled || form.formState.isSubmitting,
     isCurrent: () =>
       scope.store.get(adminActionRequestAtom) === request &&
       controller.current?.signal.aborted === false,
+    record: request.inputContext.record,
   });
+  const acceptResult = (response: AdminActionResult) => {
+    const failed = remainingIds(response, targets);
+    if (failed.length) {
+      setTargets(failed);
+      if (request.targetSource === "selection") {
+        scope.store.set(adminSelectionAtom, {
+          entity: scope.entity.key,
+          ids: failed,
+        });
+      }
+      setResult({
+        failedIds: failed,
+        message: response.message ?? t("chrome.commandError"),
+      });
+    } else if (
+      response.message ||
+      !isAdminDataFresh(scope.store.get(scope.session.snapshotAtom))
+    ) {
+      setResult({ message: response.message ?? t("chrome.commandSuccess") });
+    } else {
+      close();
+    }
+  };
   const submit = async (values: AdminFormValues) => {
     if (
-      locked.current ||
+      !eligible() ||
+      request.inputState.error ||
+      complete ||
+      pending ||
       !operation ||
       scope.store.get(adminActionRequestAtom) !== request
     ) {
@@ -126,22 +206,26 @@ const ActionForm = ({
     const current = currentAdminActionScope(request, targets);
     const owner = controller.current;
     if (!current || !owner || owner.signal.aborted) {
+      if (isReadUnavailable(request)) {
+        return;
+      }
       close();
       return;
     }
-    locked.current = true;
-    setBusy(true);
     form.clearErrors();
     try {
       const response = await scope.session.execute(
         scope.entity.key,
         action.id,
         async (adapterRequest) => {
-          const output = await operation.execute(
-            current,
-            values,
-            adapterRequest
-          );
+          const output = await operation.execute(current, values, {
+            ...adapterRequest,
+            initialRecords: Object.freeze(
+              request.inputContext.records.filter((record) =>
+                targetSet.has(record.id)
+              )
+            ),
+          });
           remainingIds(output, targets);
           return output;
         },
@@ -154,24 +238,7 @@ const ActionForm = ({
       ) {
         return;
       }
-      const failed = remainingIds(response, targets);
-      if (failed.length) {
-        setTargets(failed);
-        if (request.targetSource === "selection") {
-          scope.store.set(adminSelectionAtom, {
-            entity: scope.entity.key,
-            ids: failed,
-          });
-        }
-        setResult({
-          failedIds: failed,
-          message: response?.message ?? t("chrome.commandError"),
-        });
-      } else if (response?.message) {
-        setResult({ message: response.message });
-      } else {
-        close();
-      }
+      acceptResult(response);
     } catch (error) {
       if (
         !owner.signal.aborted &&
@@ -180,13 +247,10 @@ const ActionForm = ({
         applyErrors(error, t("chrome.commandError"));
       }
     }
-    if (controller.current === owner && !owner.signal.aborted) {
-      locked.current = false;
-      setBusy(false);
-    }
   };
+  const submitForm = () => run("submit", () => form.handleSubmit(submit)());
   const start = useEffectEvent(() => {
-    void form.handleSubmit(submit)();
+    void submitForm();
   });
   useEffect(() => {
     const owner = new AbortController();
@@ -206,31 +270,42 @@ const ActionForm = ({
         className={styles.form}
         noValidate
         onSubmit={(event) => {
-          void form.handleSubmit(submit)(event);
+          event.preventDefault();
+          void submitForm();
         }}
       >
-        {operation?.input?.fields.map((field) => (
-          <AdminRegisteredField
-            key={field.key}
-            field={field}
-            disabled={
-              busy ||
-              complete ||
-              isAdminFieldDisabled(field, {
-                record: undefined,
-                values: form.getValues(),
-              })
-            }
-          />
-        ))}
+        <fieldset className={styles.fields} disabled={disabled}>
+          {!request.inputState.error &&
+            operation?.input?.fields.map((field) => (
+              <AdminRegisteredField
+                key={field.key}
+                field={field}
+                disabled={isAdminFieldDisabled(field, {
+                  record: request.inputContext.record,
+                  values: form.getValues(),
+                })}
+              />
+            ))}
+        </fieldset>
+        {request.inputState.error && (
+          <p role="alert">{t("chrome.commandError")}</p>
+        )}
         {form.formState.errors.root && (
           <p role="alert">{form.formState.errors.root.message}</p>
         )}
         <ActionFeedback busy={busy} result={result} />
+        <AdminActionReadStatus
+          busy={busy}
+          disabled={pending || form.formState.isSubmitting}
+          onRetry={() => run("retry", handleRetry)}
+          retryRef={retryRef}
+          status={status}
+        />
         <div className={styles.actions}>
           {!complete && (
             <Submit
-              ref={retry}
+              ref={submitRef}
+              disabled={disabled || !eligible()}
               loading={busy}
               variant={action.destructive ? "critical" : "primary"}
             >
@@ -243,7 +318,13 @@ const ActionForm = ({
               })}
             </Submit>
           )}
-          <Button ref={dismiss} variant="secondary" onClick={close}>
+          <Button
+            ref={cancelRef}
+            variant="secondary"
+            disabled={phase !== null}
+            loading={phase === "cancel"}
+            onClick={() => run("cancel", close)}
+          >
             {t(complete ? "chrome.done" : "chrome.cancel")}
           </Button>
         </div>
@@ -256,12 +337,7 @@ export const AdminActionDialog = () => {
   const session = useAdminDataSession();
   const snapshot = useAtomValue(session.snapshotAtom);
   const { i18n } = useTranslation("beznyAdmin");
-  const focus = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    if (request) {
-      focus.current = request.returnFocus;
-    }
-  }, [request]);
+  const returnFocus = useAdminActionReturnFocus(request);
   useEffect(() => {
     if (request && snapshot.key !== request.key) {
       setRequest(null);
@@ -272,27 +348,26 @@ export const AdminActionDialog = () => {
     <Dialog
       open={request !== null}
       onOpenChange={(open) => {
-        if (!open) {
+        if (
+          !open &&
+          (!request || request.scope.store.get(request.transition) === null)
+        ) {
           setRequest(null);
         }
       }}
     >
-      <DialogContent
-        dir={i18n.dir()}
-        onCloseAutoFocus={(event) => {
-          if (focus.current?.isConnected) {
-            event.preventDefault();
-            focus.current.focus();
-          }
-        }}
-      >
+      <DialogContent dir={i18n.dir()} onCloseAutoFocus={returnFocus}>
         <DialogTitle>{request?.action.label(request.scope)}</DialogTitle>
         <DialogDescription>
           {request?.action.operation?.confirm?.(request.scope) ??
             request?.scope.records.map((record) => record.label).join(", ")}
         </DialogDescription>
         {request && (
-          <ActionForm request={request} close={() => setRequest(null)} />
+          <ActionForm
+            key={request.id}
+            request={request}
+            close={() => setRequest(null)}
+          />
         )}
       </DialogContent>
     </Dialog>
