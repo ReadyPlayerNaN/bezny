@@ -36,6 +36,7 @@ import { adminListQueriesAtom } from "./admin-list-state.js";
 import { isAdminMutationAvailable } from "./admin-mutation-availability.js";
 import {
   adminRouteLocation,
+  adminRouteTarget,
   useAdminRouteBindings,
 } from "./admin-route-bindings.js";
 
@@ -48,6 +49,11 @@ export const useAdminEntityNavigate = (): AdminEntityNavigate => {
   const registry = useAdminEntityRegistry();
   return useCallback(
     async (location) => {
+      const target = adminRouteTarget(bindings, location.view, location.entity);
+      const scope =
+        location.routeScope && target.scopeParam
+          ? { [target.scopeParam]: location.routeScope }
+          : {};
       if ("recordId" in location) {
         if (
           !location.recordId ||
@@ -58,8 +64,12 @@ export const useAdminEntityNavigate = (): AdminEntityNavigate => {
           );
         }
         await navigate({
-          params: { entity: location.entity, recordId: location.recordId },
-          to: bindings[location.view].path,
+          params: {
+            ...scope,
+            entity: location.entity,
+            recordId: location.recordId,
+          },
+          to: target.path,
         });
       } else {
         const entity = registry.get(location.entity);
@@ -68,8 +78,8 @@ export const useAdminEntityNavigate = (): AdminEntityNavigate => {
           ? queries[location.entity]
           : undefined;
         await navigate({
-          params: { entity: location.entity },
-          to: bindings[location.view].path,
+          params: { ...scope, entity: location.entity },
+          to: target.path,
           ...(location.view === "list" && entity
             ? {
                 search: adminListSearch(

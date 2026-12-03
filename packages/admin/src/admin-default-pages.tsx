@@ -66,7 +66,10 @@ import {
   AdminDefaultLoadingPage,
   AdminDefaultErrorPage,
 } from "./admin-resource-states.js";
-import { useAdminRouteBindings } from "./admin-route-bindings.js";
+import {
+  adminRouteTarget,
+  useAdminRouteBindings,
+} from "./admin-route-bindings.js";
 import { AdminSelectionBar } from "./admin-selection-bar.js";
 
 import chromeStyles from "./admin-chrome.module.scss";
@@ -219,7 +222,7 @@ export const AdminDefaultListPage = () => {
         commands.create && (
           <Link
             className={chromeStyles.createLink}
-            to={bindings.create.path}
+            to={adminRouteTarget(bindings, "create", entity.key).path}
             params={{ entity: entity.key }}
           >
             <Plus aria-hidden="true" />

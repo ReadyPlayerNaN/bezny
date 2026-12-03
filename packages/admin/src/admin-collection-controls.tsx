@@ -24,7 +24,10 @@ import {
 import { useAdminListControls } from "./admin-list-controls.js";
 import { adminListSearch } from "./admin-list-search.js";
 import { AdminReferenceFilterInput } from "./admin-reference-filter-input.js";
-import { useAdminRouteBindings } from "./admin-route-bindings.js";
+import {
+  adminRouteTarget,
+  useAdminRouteBindings,
+} from "./admin-route-bindings.js";
 import { AdminScalarFilter } from "./admin-scalar-filter.js";
 
 import styles from "./admin-collection.module.scss";
@@ -218,7 +221,7 @@ export const AdminCollectionPagination = () => {
               <span aria-hidden="true">… </span>
             )}
             <Link
-              to={bindings.list.path}
+              to={adminRouteTarget(bindings, "list", entity?.key ?? "").path}
               params={{ entity: entity?.key ?? "" }}
               search={(current: Record<string, unknown>) =>
                 adminListSearch({ ...query, page }, entity ?? {}, current)

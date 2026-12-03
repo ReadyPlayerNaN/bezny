@@ -11,15 +11,70 @@ import {
   SelectContent,
   SelectItem,
 } from "@bezny/base";
+import type { TFunction } from "i18next";
 import { useId, useState } from "react";
+import type { ComponentProps } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { useAdminCalendarPresentation } from "./admin-calendar-presentation.js";
 import type { AdminEntityField } from "./admin-entity-fields.js";
 import { isAdminNumberValue } from "./admin-number-value.js";
+import { AdminRegisteredReferenceField } from "./admin-registered-reference-field.js";
 
 import styles from "./admin-chrome.module.scss";
+
+const registeredText = (
+  field: AdminEntityField,
+  props: ComponentProps<typeof TextField>,
+  rules: ComponentProps<typeof TextField>["rules"],
+  t: TFunction
+) => (
+  <TextField
+    {...props}
+    type={field.type === "reference" ? "text" : (field.type ?? "text")}
+    autoComplete={field.autoComplete}
+    minLength={field.minLength}
+    step={field.step}
+    min={field.min}
+    max={field.max}
+    maxLength={field.maxLength}
+    rules={{
+      ...rules,
+      ...(field.minLength
+        ? { minLength: { message: t("error"), value: field.minLength } }
+        : {}),
+      ...(field.type === "email"
+        ? {
+            validate: (value: unknown) =>
+              (!field.required && value === "") ||
+              (typeof value === "string" &&
+                /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value)) ||
+              t("error"),
+          }
+        : {}),
+      ...(field.type === "url"
+        ? {
+            validate: (value: unknown) =>
+              (!field.required && value === "") ||
+              (typeof value === "string" && URL.canParse(value)) ||
+              t("error"),
+          }
+        : {}),
+      ...(field.maxLength
+        ? { maxLength: { message: t("error"), value: field.maxLength } }
+        : {}),
+      ...(field.type === "number"
+        ? {
+            validate: (value: unknown) =>
+              (!field.required && value === "") ||
+              isAdminNumberValue(value, field) ||
+              t("error"),
+          }
+        : {}),
+    }}
+  />
+);
 
 export const AdminRegisteredField = ({
   field,
@@ -48,6 +103,17 @@ export const AdminRegisteredField = ({
       <Component
         field={field}
         disabled={disabled}
+        {...(onValueChange ? { onValueChange } : {})}
+      />
+    );
+  }
+  if (field.type === "reference" && field.reference) {
+    return (
+      <AdminRegisteredReferenceField
+        field={field}
+        label={label}
+        disabled={disabled}
+        source={field.reference}
         {...(onValueChange ? { onValueChange } : {})}
       />
     );
@@ -161,50 +227,5 @@ export const AdminRegisteredField = ({
       />
     );
   }
-  return (
-    <TextField
-      {...props}
-      type={field.type ?? "text"}
-      autoComplete={field.autoComplete}
-      minLength={field.minLength}
-      step={field.step}
-      min={field.min}
-      max={field.max}
-      maxLength={field.maxLength}
-      rules={{
-        ...rules,
-        ...(field.minLength
-          ? { minLength: { message: t("error"), value: field.minLength } }
-          : {}),
-        ...(field.type === "email"
-          ? {
-              validate: (value: unknown) =>
-                (!field.required && value === "") ||
-                (typeof value === "string" &&
-                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value)) ||
-                t("error"),
-            }
-          : {}),
-        ...(field.type === "url"
-          ? {
-              validate: (value: unknown) =>
-                (!field.required && value === "") ||
-                (typeof value === "string" && URL.canParse(value)) ||
-                t("error"),
-            }
-          : {}),
-        ...(field.maxLength
-          ? { maxLength: { message: t("error"), value: field.maxLength } }
-          : {}),
-        ...(field.type === "number"
-          ? {
-              validate: (value: unknown) =>
-                (!field.required && value === "") ||
-                isAdminNumberValue(value, field) ||
-                t("error"),
-            }
-          : {}),
-      }}
-    />
-  );
+  return registeredText(field, props, rules, t);
 };

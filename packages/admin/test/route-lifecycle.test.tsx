@@ -7,6 +7,10 @@ import type { AdminRuntime } from "../src/admin-application-runtime.js";
 import { createAdminRuntime } from "../src/admin-application-runtime.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import type { AdminDataAdapter } from "../src/admin-data-adapter.js";
+import {
+  adminDataRequestKey,
+  defaultAdminListQuery,
+} from "../src/admin-data-session.js";
 import { useAdminEntityContext } from "../src/admin-entity-context.js";
 import { adminSelectionAtom } from "../src/admin-entity-model.js";
 import {
@@ -14,6 +18,11 @@ import {
   AdminEntityScreen,
   createAdminApplication,
 } from "../src/admin-entity-routing.js";
+import {
+  adminRouteLocation,
+  adminRouteTarget,
+  defaultAdminRouteBindings,
+} from "../src/admin-route-bindings.js";
 import {
   attachFileRoutes,
   fileRouteBindings,
@@ -24,6 +33,43 @@ const NotFound = () => <h1>Unavailable</h1>;
 const Record = () => <h1>{useAdminEntityContext().recordId}</h1>;
 const List = () => <h1>Records</h1>;
 const applications: (AdminRuntime & { router: AnyRouter })[] = [];
+
+describe("scoped route variants", () => {
+  it("binds scoped variants without sharing the entity data key across scopes", () => {
+    const id = "/projects/$projectId/$entity";
+    const bindings = {
+      ...defaultAdminRouteBindings,
+      list: {
+        ...defaultAdminRouteBindings.list,
+        variants: [
+          { entities: ["concepts"], id, path: id, scopeParam: "projectId" },
+        ],
+      },
+    };
+    const locate = (projectId?: string) =>
+      adminRouteLocation(bindings, {
+        params: { entity: "concepts", projectId },
+        routeId: id,
+      });
+    const first = locate("first");
+    const second = locate("second");
+    if (!first || !second) {
+      throw new Error("Expected scoped route locations");
+    }
+    expect(adminRouteTarget(bindings, "list", "users")).toBe(bindings.list);
+    expect(first).toStrictEqual({
+      entity: "concepts",
+      routeScope: "first",
+      view: "list",
+    });
+    expect(locate()).toBeNull();
+    expect(
+      adminDataRequestKey({ ...first, query: defaultAdminListQuery })
+    ).not.toBe(
+      adminDataRequestKey({ ...second, query: defaultAdminListQuery })
+    );
+  });
+});
 
 type Adapter = AdminDataAdapter<{ id: string; label: string }, unknown>;
 

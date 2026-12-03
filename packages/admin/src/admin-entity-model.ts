@@ -26,9 +26,10 @@ export interface AdminRecordReference {
   id: string;
   label: string;
 }
-export type AdminEntityLocation =
+export type AdminEntityLocation = (
   | { entity: string; view: "list" | "create" }
-  | { entity: string; view: "detail" | "update"; recordId: string };
+  | { entity: string; view: "detail" | "update"; recordId: string }
+) & { routeScope?: string };
 export type AdminEntityNavigate = (
   location: AdminEntityLocation
 ) => Promise<void>;

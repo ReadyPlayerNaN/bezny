@@ -6,11 +6,20 @@ import type {
 } from "./admin-entity-model.js";
 import { adminEntityPaths } from "./admin-entity-paths.js";
 
-export interface AdminRouteBinding {
+interface AdminRouteTarget {
   /** TanStack's full route ID, including pathless layout IDs. */
   id: string;
   /** Navigation pattern, without pathless layout IDs. */
   path: string;
+  /** Optional path parameter that partitions entity data and command identities. */
+  scopeParam?: string;
+}
+export interface AdminRouteVariant extends AdminRouteTarget {
+  entities: readonly string[];
+}
+export interface AdminRouteBinding extends AdminRouteTarget {
+  /** Alternate targets for explicitly registered entity keys in the same router. */
+  variants?: readonly AdminRouteVariant[];
 }
 export type AdminRouteBindings = Readonly<
   Record<AdminEntityView, AdminRouteBinding>
@@ -27,28 +36,45 @@ export const AdminRouteBindingsContext = createContext(
 export const useAdminRouteBindings = () =>
   useContext(AdminRouteBindingsContext);
 
+export const adminRouteTarget = (
+  bindings: AdminRouteBindings,
+  view: AdminEntityView,
+  entity: string
+): AdminRouteTarget => {
+  const binding = bindings[view];
+  return (
+    binding.variants?.find((target) => target.entities.includes(entity)) ??
+    binding
+  );
+};
+
 export const adminRouteLocation = (
   bindings: AdminRouteBindings,
   match:
-    | { routeId: string; params: { entity?: unknown; recordId?: unknown } }
+    | { routeId: string; params: Readonly<Record<string, unknown>> }
     | undefined
 ): AdminEntityLocation | null => {
   if (!match || typeof match.params.entity !== "string") {
     return null;
   }
+  const { entity } = match.params;
   for (const view of ["list", "create", "detail", "update"] as const) {
-    if (bindings[view].id !== match.routeId) {
+    const target = adminRouteTarget(bindings, view, entity);
+    if (target.id !== match.routeId) {
       continue;
     }
+    const value = target.scopeParam
+      ? match.params[target.scopeParam]
+      : undefined;
+    if (target.scopeParam && (typeof value !== "string" || !value)) {
+      return null;
+    }
+    const scope = typeof value === "string" ? { routeScope: value } : {};
     if (view === "list" || view === "create") {
-      return { entity: match.params.entity, view };
+      return { entity, view, ...scope };
     }
     if (typeof match.params.recordId === "string") {
-      return {
-        entity: match.params.entity,
-        recordId: match.params.recordId,
-        view,
-      };
+      return { entity, recordId: match.params.recordId, view, ...scope };
     }
   }
   return null;

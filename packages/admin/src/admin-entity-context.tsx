@@ -243,10 +243,7 @@ export const useAdminEntityContext = () => {
     ...queryForEntity(entity, queries),
     locale: i18n.resolvedLanguage ?? i18n.language ?? "en",
   };
-  const request =
-    entity && view
-      ? { entity: entity.key, view, ...(recordId ? { recordId } : {}), query }
-      : null;
+  const request = entity && location ? { ...location, query } : null;
   const key = request ? adminDataRequestKey(request) : "";
   const kind = dataContextKind(
     contextKind(entity, view, recordId, existingIds, selectedIds),
@@ -263,7 +260,12 @@ export const useAdminEntityContext = () => {
     recordId,
     records: presentedReferences(kind, records),
     request,
-    scope: entityContextScope(entity, view, recordId),
+    scope: location?.routeScope
+      ? JSON.stringify([
+          location.routeScope,
+          entityContextScope(entity, view, recordId),
+        ])
+      : entityContextScope(entity, view, recordId),
     selectedIds: kind === "selection" ? selectedIds : [],
     view,
   };

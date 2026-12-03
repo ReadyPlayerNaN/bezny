@@ -90,6 +90,7 @@ export interface AdminListQuery {
 export interface AdminAdapterRequest {
   signal: AbortSignal;
   locale?: string;
+  routeScope?: string;
 }
 /** Opaque starting detail for domain concurrency checks; not current authority. */
 export interface AdminMutationRequest extends AdminAdapterRequest {

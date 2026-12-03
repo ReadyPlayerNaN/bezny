@@ -151,6 +151,10 @@ The detail URL is conventionally `/:entity/:id`. Context reads actual matches an
 
 Create an application once, outside render. Omit `Root` to use the stock `AdminApplicationShell`. If a custom root is needed for auth or branding, render `AdminApplicationShell` inside it to retain the built-in layout, navigation and outlet. Supply `history` for custom history/testing, `store` for explicit Jotai ownership, and `cache` to configure data bounds. `AdminApplicationProvider` accepts presentation `components` overrides. The low-level `AdminProvider` remains available for unrelated application-owned routing.
 
+For entity collections mounted under a URL scope, an `AdminRouteBinding` can name `variants` keyed by registered entity names. A variant supplies the exact host route ID and path. Its optional `scopeParam` partitions data and command keys by that path parameter, and scoped requests expose `routeScope` to adapters. Hosts still authorize the scope in route loading and at the backend.
+
+Registered forms can use `type: "reference"` and a bounded `reference` source with `search` and `resolve`, following the reference filter source contract. The stock field submits the selected ID, not its label, and aborts option requests on form scope changes.
+
 ## File-based route integration
 
 The application can create its own TanStack file-route tree and use all the same entity features without copying Bezny internals. Use the public runtime factory, then attach that runtime to exactly one host router **before** loading or mounting it:

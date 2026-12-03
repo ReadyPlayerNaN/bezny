@@ -19,6 +19,7 @@ import {
 import type { AdminEntity } from "./admin-entity-model.js";
 import {
   adminRouteLocation,
+  adminRouteTarget,
   useAdminRouteBindings,
 } from "./admin-route-bindings.js";
 
@@ -99,7 +100,7 @@ const EntityNavigationLevel = ({
 }: {
   nodes: NavigationLevel;
   activeEntity: AdminEntity | undefined;
-  listPath: string;
+  listPath: (entity: string) => string;
   onEntityClick: (event: MouseEvent<HTMLAnchorElement>, entity: string) => void;
   depth?: number;
 }) => {
@@ -129,7 +130,7 @@ const EntityNavigationLevel = ({
             <li key={key}>
               <Link
                 className={styles.link}
-                to={listPath}
+                to={listPath(node.entity.key)}
                 params={{ entity: node.entity.key }}
                 activeOptions={{ exact: true, includeSearch: false }}
                 onClick={(event) => onEntityClick(event, node.entity.key)}
@@ -211,7 +212,10 @@ export const AdminEntityNavigation = () => {
     }
     event.preventDefault();
     try {
-      await router.navigate({ params: { entity }, to: bindings.list.path });
+      await router.navigate({
+        params: { entity },
+        to: adminRouteTarget(bindings, "list", entity).path,
+      });
     } catch {
       // Keep the drawer available if routing fails.
       return;
@@ -242,7 +246,7 @@ export const AdminEntityNavigation = () => {
         activeEntity={
           activeEntityKey ? registry.get(activeEntityKey) : undefined
         }
-        listPath={bindings.list.path}
+        listPath={(key) => adminRouteTarget(bindings, "list", key).path}
         onEntityClick={onEntityClick}
       />
     </div>

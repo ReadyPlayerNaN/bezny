@@ -106,6 +106,39 @@ describe("registered form extensions", () => {
     catalog = [];
   });
 
+  it("submits the ID from a registered async reference, not its label", async () => {
+    const search = vi.fn<() => Promise<{ label: string; value: string }[]>>(
+      () => Promise.resolve([{ label: "Checkout", value: "concept-1" }])
+    );
+    const resolve = vi.fn<() => Promise<{ label: string; value: string }[]>>(
+      () => Promise.resolve([{ label: "Checkout", value: "concept-1" }])
+    );
+    await setup({
+      fields: [
+        {
+          key: "endpoint",
+          label: "Endpoint",
+          reference: { resolve, search },
+          required: true,
+          type: "reference",
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("combobox", { name: "Endpoint" }),
+      "Check"
+    );
+    await user.click(await screen.findByRole("option", { name: "Checkout" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        { endpoint: "concept-1" },
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+    );
+  });
+
   it("uses a host resolver for cross-field feedback, focus and transformed values", async () => {
     await setup({
       fields: [

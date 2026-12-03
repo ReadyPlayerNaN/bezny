@@ -47,6 +47,7 @@ export interface AdminDataRequest {
   entity: string;
   view: AdminEntityView;
   recordId?: string;
+  routeScope?: string;
   query: AdminListQuery;
 }
 export type { AdminDataSnapshot } from "./admin-data-snapshot.js";
@@ -92,6 +93,7 @@ export const adminDataRequestKey = (request: AdminDataRequest) =>
     request.entity,
     request.view,
     request.recordId,
+    request.routeScope,
     request.query.page,
     request.query.pageSize,
     request.query.locale,
@@ -173,6 +175,7 @@ const loadAdapterData = async (
     return await abortable(
       entity.adapter.list(request.query, {
         locale: request.query.locale,
+        ...(request.routeScope ? { routeScope: request.routeScope } : {}),
         signal,
       }),
       signal
@@ -184,6 +187,7 @@ const loadAdapterData = async (
   const record = await abortable(
     entity.adapter.get(request.recordId ?? "", {
       locale: request.query.locale,
+      ...(request.routeScope ? { routeScope: request.routeScope } : {}),
       signal,
     }),
     signal
@@ -653,13 +657,16 @@ export const createAdminDataSession = (
   return {
     activate,
     create: async (key: string, values: unknown) => {
+      const routeScope = active?.routeScope;
       const entity = findEntity(key);
       const { create } = entity.adapter;
       if (!create) {
         throw new Error(`Creation unavailable: ${key}`);
       }
       return boundedMutationRecord(
-        await mutate(entity, (signal) => create(values, { signal }))
+        await mutate(entity, (signal) =>
+          create(values, { signal, ...(routeScope ? { routeScope } : {}) })
+        )
       );
     },
     diagnostics: () => ({

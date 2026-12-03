@@ -2,6 +2,8 @@ import type { Atom } from "jotai";
 import type { ComponentType, ReactNode } from "react";
 import type { Resolver } from "react-hook-form";
 
+import type { AdminReferenceFilterSource } from "./admin-reference-filter-model.js";
+
 /** Flat form values are parsed into domain mutation values by parseValues. */
 export type AdminFormValues = Record<string, string | number | boolean>;
 
@@ -30,6 +32,7 @@ export interface AdminEntityFieldBase {
     | "number"
     | "checkbox"
     | "select"
+    | "reference"
     | "email"
     | "url"
     | "password"
@@ -55,6 +58,8 @@ export interface AdminEntityFieldBase {
   maxLength?: number;
   help?: string;
   options?: readonly { value: string; label: string; labelKey?: string }[];
+  /** Bounded async options and selected-label resolution for a reference field. */
+  reference?: AdminReferenceFilterSource;
 }
 
 /**
@@ -218,6 +223,15 @@ export const validateAdminFormFields = (
         field.options.some((option) => !option.value))
     ) {
       throw new Error(`Invalid choices for ${owner}/${field.key}`);
+    }
+    if (
+      field.type === "reference" &&
+      (field.options ||
+        !field.reference ||
+        typeof field.reference.search !== "function" ||
+        typeof field.reference.resolve !== "function")
+    ) {
+      throw new Error(`Invalid reference source for ${owner}/${field.key}`);
     }
     fields.add(field.key);
   }

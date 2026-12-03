@@ -13,7 +13,10 @@ import type { AdminCommand } from "./admin-entity-model.js";
 import { normalizeAdminFilterValue } from "./admin-filter-values.js";
 import { adminListSearch } from "./admin-list-search.js";
 import { adminListQueriesAtom } from "./admin-list-state.js";
-import { useAdminRouteBindings } from "./admin-route-bindings.js";
+import {
+  adminRouteTarget,
+  useAdminRouteBindings,
+} from "./admin-route-bindings.js";
 import { createAdminSortCommand } from "./admin-sort-command.js";
 import { adminSortKey } from "./admin-sort-model.js";
 import {
@@ -102,7 +105,7 @@ export const useAdminListControls = () => {
       params: { entity: entity.key },
       resetScroll: false,
       search: adminListSearch(next, entity, router.state.location.search),
-      to: bindings.list.path,
+      to: adminRouteTarget(bindings, "list", entity.key).path,
     });
   };
   const setPage = (value: string) => {

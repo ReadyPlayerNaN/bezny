@@ -37,6 +37,8 @@ export const AdminReferenceFilterInput = ({
   portalContainer,
   invalid,
   describedBy,
+  required = false,
+  disabled = false,
 }: {
   reference: ReferenceInput;
   value: string;
@@ -50,6 +52,8 @@ export const AdminReferenceFilterInput = ({
   portalContainer?: HTMLElement | null;
   invalid?: boolean;
   describedBy?: string | undefined;
+  required?: boolean;
+  disabled?: boolean;
 }) => {
   const { t, i18n } = useTranslation("beznyAdmin", {
     keyPrefix: "referenceFilter",
@@ -130,7 +134,9 @@ export const AdminReferenceFilterInput = ({
   };
   return (
     <div>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} required={required}>
+        {label}
+      </FieldLabel>
       <MultiItemPicker
         id={id}
         name={name}
@@ -139,6 +145,7 @@ export const AdminReferenceFilterInput = ({
         dir={i18n.dir()}
         aria-label={label}
         aria-invalid={invalid}
+        aria-required={required}
         aria-describedby={describedBy}
         {...(autoFocus ? { autoFocus } : {})}
         {...(portalContainer ? { portalContainer } : {})}
@@ -154,7 +161,7 @@ export const AdminReferenceFilterInput = ({
         getOptionLabel={optionLabel}
         {...(multiple ? { maxItems: adminFilterSelectionLimit } : {})}
         maxLength={adminReferenceQueryLimit}
-        disabled={!active}
+        disabled={disabled || !active}
         loading={suggestions.pending}
         {...(suggestions.failed ? { error: t("error") } : {})}
         onRetry={() => suggestions.retry()}

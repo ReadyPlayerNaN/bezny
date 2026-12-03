@@ -32,6 +32,7 @@ import {
 import type { AdminSearchSource } from "./admin-remote-search.js";
 import {
   adminRouteLocation,
+  adminRouteTarget,
   defaultAdminRouteBindings,
 } from "./admin-route-bindings.js";
 import type { AdminRouteBindings } from "./admin-route-bindings.js";
@@ -242,7 +243,7 @@ export const createAdminRuntime = ({
             entity,
             listSearch
           ),
-          to: bindings.list.path,
+          to: adminRouteTarget(bindings, "list", entityKey).path,
         });
       }
     }
@@ -318,7 +319,12 @@ export const createAdminRuntime = ({
       if (session.diagnostics().disposed) {
         throw new Error("The admin application has been disposed.");
       }
-      for (const [view, binding] of Object.entries(bindings)) {
+      for (const [view, binding] of Object.entries(bindings).flatMap(
+        ([kind, target]) =>
+          [target, ...(target.variants ?? [])].map(
+            (variant) => [kind, variant] as const
+          )
+      )) {
         const route = host.routesById[binding.id];
         if (!route || route.fullPath !== binding.path) {
           throw new Error(
@@ -367,7 +373,7 @@ export const createAdminRuntime = ({
         abortController,
         location: routeLocation,
       }: {
-        params: { entity?: string; recordId?: string };
+        params: Record<string, string | undefined>;
         preload: boolean;
         abortController?: AbortController;
         location?: { search: unknown; href?: string };
@@ -381,7 +387,7 @@ export const createAdminRuntime = ({
         }
         const next = adminRouteLocation(bindings, {
           params,
-          routeId: bindings[view].id,
+          routeId: adminRouteTarget(bindings, view, params.entity ?? "").id,
         });
         if (routeLocation?.href && routeLocation.href !== destinationHref) {
           return;
