@@ -259,6 +259,8 @@ export interface AdminEntityDefinition {
     detail?: ComponentType;
     update?: ComponentType;
   };
+  /** Changes to these sources re-evaluate the stock mutation affordances. */
+  mutationAvailabilityDependencies?: readonly Atom<unknown>[];
   /** Pure presentation callback. Omission preserves stock mutation availability. */
   // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure, see schema-validated entities docs
   isMutationAvailable?(scope: AdminMutationScope): boolean;

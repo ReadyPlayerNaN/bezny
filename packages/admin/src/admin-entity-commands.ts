@@ -209,12 +209,14 @@ export const useAdminEntityCommands = () => {
     () =>
       atom((get) =>
         registry.entities
-          .flatMap((entity) =>
-            (entity.actions ?? []).map((action) =>
+          .flatMap((entity) => [
+            ...(entity.actions ?? []).map((action) =>
               action.enabled ? get(action.enabled) : true
-            )
-          )
-          .join(",")
+            ),
+            ...(entity.mutationAvailabilityDependencies ?? []).map((source) =>
+              get(source)
+            ),
+          ])
       ),
     [registry]
   );
@@ -238,6 +240,7 @@ export const useAdminEntityCommands = () => {
   const session = useAdminDataSession();
   const refresh: AdminCommand | null =
     context.entity &&
+    discoverable.some((entity) => entity.key === context.entity?.key) &&
     context.view &&
     context.entity.screens[context.view] &&
     context.view !== "create"
