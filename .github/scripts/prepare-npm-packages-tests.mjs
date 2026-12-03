@@ -189,7 +189,7 @@ const createReleaseFixture = async (context) => {
   return root;
 };
 
-test("workflow publishes only verified local tarballs without exposing the npm token to builds", () => {
+test("workflow publishes only verified local tarballs with OIDC isolated to the publish job", () => {
   assert.match(workflow, /push:\s+tags: \["v\*"\]/u);
   assert.match(workflow, /workflow_dispatch:\s+inputs:\s+tag:/u);
   assert.ok(!workflow.includes("github.event.release"));
@@ -220,9 +220,9 @@ test("workflow publishes only verified local tarballs without exposing the npm t
     }
   }
   const [buildJob, publishJob] = workflow.split("\n  publish:");
-  assert.ok(!buildJob.includes("secrets.NPM_TOKEN"));
-  // oxlint-disable-next-line no-template-curly-in-string -- GitHub Actions expression, not JavaScript interpolation.
-  assert.ok(publishJob.includes("NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}"));
+  assert.doesNotMatch(buildJob, /id-token: write/u);
+  assert.match(publishJob, /permissions:\s+contents: read\s+id-token: write/u);
+  assert.doesNotMatch(workflow, /NPM_TOKEN|NODE_AUTH_TOKEN/u);
   assert.ok(!publishJob.includes("actions/checkout@"));
   assert.ok(!publishJob.includes("pnpm install"));
 });
