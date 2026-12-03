@@ -63,25 +63,72 @@ export const createAdminRuntime = ({
   routes = defaultAdminRouteBindings,
   searchSources = [],
 }: AdminRuntimeOptions) => {
+  const registry = createAdminEntityRegistry(entities);
   const sources = validateAdminSearchSources(searchSources);
+  if (
+    sources.some(
+      (source) =>
+        source.entityKey !== undefined && !registry.get(source.entityKey)
+    )
+  ) {
+    throw new Error(
+      "An entity-scoped search source requires a registered entity."
+    );
+  }
   let searchController: AbortController | null = null;
+  const searchGrants = new Map<string, AbortController>();
+  const syncSearchSources = () => {
+    if (!searchController) {
+      return;
+    }
+    const discoverable = new Set(store.get(registry.discoverableKeysAtom));
+    const activeSources = sources.filter(
+      (source) =>
+        source.entityKey === undefined || discoverable.has(source.entityKey)
+    );
+    const activeIds = new Set(activeSources.map((source) => source.id));
+    for (const [id, controller] of searchGrants) {
+      if (!activeIds.has(id)) {
+        controller.abort();
+        searchGrants.delete(id);
+      }
+    }
+    const enabled = activeSources.map((source) => {
+      const grant = searchGrants.get(source.id) ?? new AbortController();
+      searchGrants.set(source.id, grant);
+      return { signal: grant.signal, source };
+    });
+    const previous = store.get(adminSearchContextAtom);
+    if (
+      previous?.signal === searchController.signal &&
+      enabled.length === previous.sources.length &&
+      enabled.every(
+        (entry, index) => entry.signal === previous.sources[index]?.signal
+      )
+    ) {
+      return;
+    }
+    store.set(adminSearchContextAtom, {
+      hasRegisteredSources: sources.length > 0,
+      locale: translations.resolvedLanguage ?? translations.language ?? "en",
+      signal: searchController.signal,
+      sources: enabled,
+    });
+  };
   const resetSearch = (active: boolean) => {
     searchController?.abort();
+    for (const grant of searchGrants.values()) {
+      grant.abort();
+    }
+    searchGrants.clear();
     searchController = active ? new AbortController() : null;
-    store.set(
-      adminSearchContextAtom,
-      searchController
-        ? {
-            locale:
-              translations.resolvedLanguage ?? translations.language ?? "en",
-            signal: searchController.signal,
-            sources,
-          }
-        : null
-    );
+    if (active) {
+      syncSearchSources();
+    } else {
+      store.set(adminSearchContextAtom, null);
+    }
   };
   registerAdminDefaultTranslations(translations);
-  const registry = createAdminEntityRegistry(entities);
   const session = createAdminDataSession(registry, store, cache, { realtime });
   const bindings = Object.freeze(
     Object.fromEntries(
@@ -229,6 +276,7 @@ export const createAdminRuntime = ({
         }
       }),
       store.sub(session.snapshotAtom, clampPage),
+      store.sub(registry.discoverableKeysAtom, syncSearchSources),
     ];
     translations.on("languageChanged", languageChanged);
     const unregister = session.onDispose(() => {

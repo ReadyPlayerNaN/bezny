@@ -105,6 +105,7 @@ export const useAdminEntityRegistry = (): AdminEntityRegistry => {
         : {}),
     }));
     return {
+      ...original,
       entities,
       get: (key: string) => entities.find((entity) => entity.key === key),
     };
@@ -113,6 +114,21 @@ export const useAdminEntityRegistry = (): AdminEntityRegistry => {
     throw new Error("Entity building blocks require AdminApplicationProvider.");
   }
   return registry;
+};
+
+const allEntitiesAtom = atom<null>(null);
+
+/** Localized discovery view; direct routing still uses the full registry. */
+export const useAdminDiscoverableEntities = (): readonly AdminEntity[] => {
+  const registry = useAdminEntityRegistry();
+  const keys = useAtomValue(registry.discoverableKeysAtom ?? allEntitiesAtom);
+  return useMemo(() => {
+    if (!keys) {
+      return registry.entities;
+    }
+    const visible = new Set(keys);
+    return registry.entities.filter((entity) => visible.has(entity.key));
+  }, [keys, registry]);
 };
 
 const contextKind = (

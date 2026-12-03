@@ -2,6 +2,14 @@
 
 One entity configuration drives screens, generic URLs, route context, and commands. Entity definitions describe a resource; **they do not own permanent collection data atoms**.
 
+## Capability-aware discovery
+
+Set `discoverable` on an entity definition to a Jotai `Atom<boolean>` derived from the host's current capabilities, for example `discoverable: atom((get) => get(capabilitiesAtom).includes("browse-documents"))`. Without the option, the entity remains discoverable. All stock collection links (including their keyboard hints), list/create commands, and the default landing route use the same discovery projection. If no entity is discoverable, the landing route renders the unavailable page rather than redirecting.
+
+Custom shells can read the localized view with `useAdminDiscoverableEntities()` from `@bezny/admin/context`; custom routers can read `runtime.registry.discoverableKeysAtom` from the runtime store. Associate a remote command search source with an entity via `entityKey`. On withdrawal, Bezny removes that source’s results and aborts its in-flight search without clearing the query or interrupting other sources. Omit `entityKey` for genuinely global sources; those sources must enforce their own result visibility.
+
+Discovery is not access control. The full registry still resolves direct routes (for example, self-service editing without collection discovery). The host and backend remain responsible for route and data authorization.
+
 ## Default pages
 
 Entity registrations can derive all CRUD pages from adapter capabilities, field metadata, filters, and actions. `screens` is optional and overrides individual views. See [registration-driven default pages](DEFAULT-PAGES.md) for a no-custom-screens example, field configuration, and default deletion behavior.
@@ -219,8 +227,8 @@ Adapters own domain persistence separately. Do not close over unbounded client-s
 
 `useAdminEntityCommands()` supplies:
 
-- `navigationCommands` for all registered collection/create routes.
-- Current entity `list`, nullable `create`, and nullable `refresh`/retry.
+- `navigationCommands` for discoverable collection/create routes.
+- The contextual `list` command (inert when its collection is undiscoverable), nullable `collectionList` for stock discovery surfaces, nullable `create`, and nullable `refresh`/retry.
 - `forRecord(id)` for supported View/Edit and registered record actions.
 - `forSelection(id)` for a checkbox/palette selection toggle.
 - `selectionCommands` for bulk actions and clear-selection.

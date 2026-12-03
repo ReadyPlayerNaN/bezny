@@ -123,21 +123,18 @@ export const createAdminApplication = ({
     ...(translations ? { i18n: translations } : {}),
     ...(searchSources ? { searchSources } : {}),
   });
-  const [firstEntity] = runtime.registry.entities;
-  if (!firstEntity) {
-    throw new Error("An admin application requires an entity.");
-  }
   const root = createRootRoute({
     component: Root ?? AdminApplicationShell,
     notFoundComponent: NotFound,
   });
   const index = createRoute({
     beforeLoad: () => {
-      throw redirect({
-        params: { entity: firstEntity.key },
-        to: adminEntityPaths.list,
-      });
+      const [entity] = runtime.store.get(runtime.registry.discoverableKeysAtom);
+      if (entity) {
+        throw redirect({ params: { entity }, to: adminEntityPaths.list });
+      }
     },
+    component: NotFound,
     getParentRoute: () => root,
     path: "/",
   });

@@ -6,12 +6,16 @@ import {
   AccordionTrigger,
 } from "@bezny/base";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { useStore } from "jotai";
 import { useMemo, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { AdminEntityCategory } from "./admin-data-adapter.js";
-import { useAdminEntityRegistry } from "./admin-entity-context.js";
+import {
+  useAdminDiscoverableEntities,
+  useAdminEntityRegistry,
+} from "./admin-entity-context.js";
 import type { AdminEntity } from "./admin-entity-model.js";
 import {
   adminRouteLocation,
@@ -186,12 +190,21 @@ const EntityNavigationLevel = ({
 /** Registry-backed collection links for the layout's navigation slot. */
 export const AdminEntityNavigation = () => {
   const registry = useAdminEntityRegistry();
+  const entities = useAdminDiscoverableEntities();
+  const store = useStore();
   const bindings = useAdminRouteBindings();
   const router = useRouter();
   const onEntityClick = async (
     event: MouseEvent<HTMLAnchorElement>,
     entity: string
   ) => {
+    if (
+      registry.discoverableKeysAtom &&
+      !store.get(registry.discoverableKeysAtom).includes(entity)
+    ) {
+      event.preventDefault();
+      return;
+    }
     const drawer = compactDrawerForLink(event);
     if (!drawer) {
       return;
@@ -221,10 +234,7 @@ export const AdminEntityNavigation = () => {
     select: (state) =>
       adminRouteLocation(bindings, state.matches.at(-1))?.entity,
   });
-  const tree = useMemo(
-    () => entityNavigationTree(registry.entities),
-    [registry]
-  );
+  const tree = useMemo(() => entityNavigationTree(entities), [entities]);
   return (
     <div className={styles.navigation}>
       <EntityNavigationLevel

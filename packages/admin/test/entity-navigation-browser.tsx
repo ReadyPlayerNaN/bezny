@@ -1,5 +1,6 @@
 import { Shell } from "@bezny/base";
 import { createMemoryHistory, Outlet } from "@tanstack/react-router";
+import { atom } from "jotai";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -8,15 +9,26 @@ import {
   AdminApplicationProvider,
   createAdminApplication,
 } from "../src/admin-entity-routing.js";
+import { AdminEntityNavigation } from "../src/admin-entity-navigation.js";
 import { AdminHeader, AdminLanguageMenuItems } from "../src/admin-header.js";
 import { createAdminI18n } from "../src/admin-i18n.js";
+import { AdminKeyboardNavigation } from "../src/admin-keyboard-navigation.js";
 
 import "@bezny/base/style.css";
 
 const params = new URLSearchParams(location.search);
+const pagesDiscoverable = atom(true);
 const FixtureLayout = () => {
   const [customHost, setCustomHost] = useState<HTMLDivElement | null>(null);
   const [appliedStatus, setAppliedStatus] = useState("");
+  if (params.has("discovery")) {
+    return (
+      <Shell navigation={<AdminEntityNavigation />}>
+        <AdminKeyboardNavigation />
+        <h1>Book collection</h1>
+      </Shell>
+    );
+  }
   const options =
     params.get("portal") === "custom" ? { container: customHost } : {};
   return (
@@ -72,6 +84,7 @@ const entities = [
   ];
   return defineAdminEntity({
     ...entity,
+    ...(entity.key === "pages" ? { discoverable: pagesDiscoverable } : {}),
     adapter: {
       get: (id) =>
         Promise.resolve(records.find((record) => record.id === id) ?? null),
@@ -93,12 +106,21 @@ const entities = [
 });
 const app = createAdminApplication({
   entities,
-  history: createMemoryHistory({ initialEntries: ["/"] }),
+  history: createMemoryHistory({
+    initialEntries: [params.has("discovery") ? "/books" : "/"],
+  }),
   ...(params.get("dir") === "rtl"
     ? { i18n: createAdminI18n({ lng: "ar" }) }
     : {}),
-  ...(params.has("portal") ? { Root: FixtureLayout } : {}),
+  ...(params.has("portal") || params.has("discovery")
+    ? { Root: FixtureLayout }
+    : {}),
 });
+if (params.has("discovery")) {
+  window.addEventListener("withdraw-pages-discovery", () => {
+    app.store.set(pagesDiscoverable, false);
+  });
+}
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Missing test fixture root");

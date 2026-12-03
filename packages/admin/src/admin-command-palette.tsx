@@ -69,14 +69,17 @@ const CommandPalette = ({
       setFailure(false);
     }
   });
+  const lifecycleSignal = searchContext?.hasRegisteredSources
+    ? searchContext.signal
+    : undefined;
   useEffect(() => {
-    if (!searchContext?.sources.length) {
+    if (!lifecycleSignal) {
       return;
     }
     const abort = () => closeSearch();
-    searchContext.signal.addEventListener("abort", abort);
-    return () => searchContext.signal.removeEventListener("abort", abort);
-  }, [searchContext]);
+    lifecycleSignal.addEventListener("abort", abort);
+    return () => lifecycleSignal.removeEventListener("abort", abort);
+  }, [lifecycleSignal]);
   const pendingCommand = useRef<AdminCommand | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const handleOpenChange = (nextOpen: boolean) => {
@@ -260,11 +263,12 @@ const CommandPalette = ({
               ))}
               {feedbackHost &&
                 remoteQuery &&
-                searchContext?.sources.map((source) => (
+                searchContext?.sources.map(({ source, signal }) => (
                   <AdminSearchGroup
                     key={JSON.stringify([source.id, remoteQuery])}
                     source={source}
-                    context={searchContext}
+                    signal={signal}
+                    locale={searchContext.locale}
                     query={remoteQuery}
                     feedbackHost={feedbackHost}
                     focusSearch={() => searchInput.current?.focus()}

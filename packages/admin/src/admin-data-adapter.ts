@@ -1,3 +1,4 @@
+import type { Atom } from "jotai";
 import type { ComponentType } from "react";
 
 import { resolveAdminEntityDetail } from "./admin-detail-fields.js";
@@ -235,6 +236,8 @@ export interface AdminEntityDefinition {
   singularLabelKey?: string;
   /** Sidebar category path, ordered from the outermost to the innermost group. */
   category?: readonly AdminEntityCategory[];
+  /** Opt out of discovery reactively. Does not authorize or deny direct routes. */
+  discoverable?: Atom<boolean>;
   adapter: AdminEntityAdapter;
   /**
    * Registered record schema. `defineAdminEntity` validates every adapter

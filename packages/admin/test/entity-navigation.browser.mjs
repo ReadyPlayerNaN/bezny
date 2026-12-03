@@ -12,6 +12,25 @@ const fixture = await startComponentBrowser("entity-navigation-browser", {
 });
 test.after(fixture.close);
 
+test("withdrawing a sidebar target clears active keyboard hints", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 900, width: 1440 },
+  });
+  context.after(() => page.close());
+  await page.goto(`${fixture.url}?discovery`);
+  const pages = page.getByRole("link", { name: "Pages" });
+  await expect(pages).toBeVisible();
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-bezny-hint-code]")).toHaveCount(2);
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("withdraw-pages-discovery"))
+  );
+  await expect(pages).toHaveCount(0);
+  await expect(page.locator("[data-bezny-hint-code]")).toHaveCount(0);
+  await page.keyboard.press("f");
+  await expect(page.locator("[data-bezny-hint-code]")).toHaveCount(1);
+});
+
 const expectPortalPresentation = async (overlay, language, color) => {
   await expect(overlay).toHaveAttribute("lang", language);
   await expect(overlay).toHaveCSS(

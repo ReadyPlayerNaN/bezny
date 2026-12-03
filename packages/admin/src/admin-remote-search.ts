@@ -8,6 +8,8 @@ export interface AdminSearchResult {
   isAvailable?: () => boolean;
 }
 export interface AdminSearchSource {
+  /** Associate entity search with the same discovery view used by navigation. */
+  entityKey?: string;
   id: string;
   label: string;
   search: (request: {
@@ -18,7 +20,8 @@ export interface AdminSearchSource {
   }) => Promise<readonly AdminSearchResult[]>;
 }
 export interface AdminSearchContext {
-  sources: readonly AdminSearchSource[];
+  hasRegisteredSources: boolean;
+  sources: readonly { source: AdminSearchSource; signal: AbortSignal }[];
   signal: AbortSignal;
   locale: string;
 }
@@ -45,6 +48,9 @@ export const validateAdminSearchSources = (
   return Object.freeze(
     sources.map((source) =>
       Object.freeze({
+        ...(source.entityKey === undefined
+          ? {}
+          : { entityKey: source.entityKey }),
         id: source.id,
         label: source.label,
         search: source.search.bind(source),

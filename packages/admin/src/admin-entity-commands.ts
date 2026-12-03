@@ -12,6 +12,7 @@ import {
 } from "./admin-data-session.js";
 import type { AdminDataSnapshot } from "./admin-data-session.js";
 import {
+  useAdminDiscoverableEntities,
   useAdminEntityContext,
   useAdminEntityRegistry,
   useAdminDataSession,
@@ -91,9 +92,13 @@ const routeCommand = (
   entity: AdminEntity,
   view: "list" | "create",
   navigate: AdminEntityNavigate,
-  t: TFunction
+  t: TFunction,
+  isDiscoverable: (key: string) => boolean
 ): AdminCommand => ({
-  execute: () => navigate({ entity: entity.key, view }),
+  execute: () =>
+    isDiscoverable(entity.key)
+      ? navigate({ entity: entity.key, view })
+      : undefined,
   id: `${entity.key}.${view}`,
   label:
     view === "list"
@@ -178,9 +183,18 @@ const refreshLabel = (
 ) =>
   context.kind === "error" || context.data?.error ? t("retry") : t("refresh");
 
+const contextualCollection = (
+  discoverable: readonly AdminEntity[],
+  entity: AdminEntity | null
+) =>
+  entity
+    ? discoverable.find((target) => target.key === entity.key)
+    : discoverable[0];
+
 /** A single command catalog serves navigation, records, selection, and palette. */
 export const useAdminEntityCommands = () => {
   const registry = useAdminEntityRegistry();
+  const discoverable = useAdminDiscoverableEntities();
   const enabledSnapshot = useMemo(
     () =>
       atom((get) =>
@@ -229,6 +243,10 @@ export const useAdminEntityCommands = () => {
   const bindings = useAdminRouteBindings();
   const setSelection = useSetAtom(adminSelectionAtom);
   const registeredPageCommands = useAtomValue(adminPageCommandsAtom);
+  const isDiscoverable = (key: string) =>
+    registry.discoverableKeysAtom
+      ? store.get(registry.discoverableKeysAtom).includes(key)
+      : registry.get(key) !== undefined;
   const createCommand = (target: AdminEntity): AdminCommand | null => {
     const presented = store.get(session.snapshotAtom);
     if (
@@ -241,7 +259,7 @@ export const useAdminEntityCommands = () => {
       return null;
     }
     return {
-      ...routeCommand(target, "create", navigate, t),
+      ...routeCommand(target, "create", navigate, t, isDiscoverable),
       execute: () => {
         const current = store.get(session.snapshotAtom);
         if (
@@ -249,6 +267,7 @@ export const useAdminEntityCommands = () => {
           !current.key ||
           !current.entity ||
           current.status === "disposed" ||
+          !isDiscoverable(target.key) ||
           !isAdminMutationAvailable(target, "create")
         ) {
           return;
@@ -257,10 +276,10 @@ export const useAdminEntityCommands = () => {
       },
     };
   };
-  const navigationCommands = registry.entities.flatMap((target) => {
+  const navigationCommands = discoverable.flatMap((target) => {
     const creation = createCommand(target);
     return [
-      routeCommand(target, "list", navigate, t),
+      routeCommand(target, "list", navigate, t, isDiscoverable),
       ...(creation ? [creation] : []),
     ];
   });
@@ -268,8 +287,12 @@ export const useAdminEntityCommands = () => {
   if (!entity) {
     throw new Error("No registered admin entity.");
   }
-  const list = routeCommand(entity, "list", navigate, t);
-  const create = createCommand(entity);
+  const collection = contextualCollection(discoverable, context.entity);
+  const list = routeCommand(entity, "list", navigate, t, isDiscoverable);
+  const collectionList = collection
+    ? routeCommand(collection, "list", navigate, t, isDiscoverable)
+    : null;
+  const create = collection ? createCommand(collection) : null;
   const customCommands = (
     target: "record" | "selection",
     records: readonly AdminRecordReference[],
@@ -447,6 +470,7 @@ export const useAdminEntityCommands = () => {
       ? registeredPageCommands.commands
       : [];
   return {
+    collectionList,
     create,
     forRecord,
     forRecords,

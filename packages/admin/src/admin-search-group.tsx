@@ -1,17 +1,12 @@
 import { Button } from "@bezny/base";
 import { Command as CommandMenu } from "cmdk";
-import { useStore } from "jotai";
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import type { AdminCommand } from "./admin-entity-model.js";
-import {
-  adminSearchContextAtom,
-  validateAdminSearchResults,
-} from "./admin-remote-search.js";
+import { validateAdminSearchResults } from "./admin-remote-search.js";
 import type {
-  AdminSearchContext,
   AdminSearchSource,
   AdminSearchResult,
 } from "./admin-remote-search.js";
@@ -19,7 +14,7 @@ import type {
 import styles from "./admin-chrome.module.scss";
 
 interface SearchState {
-  context: AdminSearchContext;
+  scope: AbortSignal;
   attempt: number;
   status: "error" | "ready";
   items: readonly AdminSearchResult[];
@@ -29,38 +24,39 @@ interface SearchState {
 // an earlier query starts a new request rather than reviving completed state.
 export const AdminSearchGroup = ({
   source,
-  context,
+  signal: scope,
+  locale,
   query,
   select,
   feedbackHost,
   focusSearch,
 }: {
   source: AdminSearchSource;
-  context: AdminSearchContext;
+  signal: AbortSignal;
+  locale: string;
   query: string;
   select: (command: AdminCommand) => void;
   feedbackHost: HTMLDivElement;
   focusSearch: () => void;
 }) => {
   const headingId = useId();
-  const store = useStore();
   const { t } = useTranslation("beznyAdmin", { keyPrefix: "chrome" });
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<SearchState | null>(null);
   useEffect(() => {
-    if (context.signal.aborted) {
+    if (scope.aborted) {
       return;
     }
     const controller = new AbortController();
-    const signal = AbortSignal.any([controller.signal, context.signal]);
-    const owner = { attempt, context };
+    const signal = AbortSignal.any([controller.signal, scope]);
+    const owner = { attempt, scope };
     const timer = setTimeout(async () => {
       try {
         signal.throwIfAborted();
         const items = validateAdminSearchResults(
           await source.search({
             limit: 20,
-            locale: context.locale,
+            locale,
             query,
             signal,
           })
@@ -78,12 +74,12 @@ export const AdminSearchGroup = ({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [context, query, source, attempt]);
-  if (context.signal.aborted) {
+  }, [scope, locale, query, source, attempt]);
+  if (scope.aborted) {
     return null;
   }
   const current =
-    state?.context === context && state.attempt === attempt ? state : null;
+    state?.scope === scope && state.attempt === attempt ? state : null;
   if (current?.status === "ready" && current.items.length > 0) {
     return (
       <CommandMenu.Group
@@ -101,8 +97,7 @@ export const AdminSearchGroup = ({
               select({
                 execute: () => {
                   if (
-                    context.signal.aborted ||
-                    store.get(adminSearchContextAtom) !== context ||
+                    scope.aborted ||
                     (result.isAvailable && !result.isAvailable())
                   ) {
                     return;

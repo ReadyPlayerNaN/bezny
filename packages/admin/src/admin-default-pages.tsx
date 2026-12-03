@@ -181,12 +181,16 @@ const NativeFormActions = ({
   );
 };
 export const AdminDefaultUnavailablePage = () => {
-  const { list } = useAdminEntityCommands();
+  const { collectionList } = useAdminEntityCommands();
   const { t } = useTranslation("beznyAdmin");
   return (
     <AdminPage
       heading={t("unavailable")}
-      actions={<CommandButton command={list} focusDestination />}
+      actions={
+        collectionList && (
+          <CommandButton command={collectionList} focusDestination />
+        )
+      }
     />
   );
 };
@@ -374,7 +378,7 @@ export const AdminDefaultDetailPage = () => {
       actions={
         <AdminDetailActions
           commands={[
-            commands.list,
+            ...(commands.collectionList ? [commands.collectionList] : []),
             ...commands
               .forRecord(record.id)
               .filter((command) => command.location?.view !== "detail"),

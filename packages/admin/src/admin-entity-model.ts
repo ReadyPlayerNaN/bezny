@@ -127,6 +127,8 @@ export interface AdminEntity extends Omit<AdminEntityDefinition, "screens"> {
 export interface AdminEntityRegistry {
   entities: readonly AdminEntity[];
   get: (key: string) => AdminEntity | undefined;
+  /** Discovery projection; omission in a host-supplied registry retains all entities. */
+  discoverableKeysAtom?: Atom<readonly string[]>;
 }
 const entityKeyPattern = /^[a-z][a-z0-9-]*$/u;
 const validateListDefinition = (entity: AdminEntityDefinition) => {
@@ -174,7 +176,7 @@ const validateListDefinition = (entity: AdminEntityDefinition) => {
 };
 export const createAdminEntityRegistry = (
   entities: readonly AdminEntityDefinition[]
-): AdminEntityRegistry => {
+): AdminEntityRegistry & { discoverableKeysAtom: Atom<readonly string[]> } => {
   if (entities.length === 0) {
     throw new Error("An admin application requires at least one entity.");
   }
@@ -217,7 +219,16 @@ export const createAdminEntityRegistry = (
       records: atom<readonly AdminRecordReference[]>([]),
     });
   }
-  return { entities: [...byKey.values()], get: (key) => byKey.get(key) };
+  const registered = [...byKey.values()];
+  return {
+    discoverableKeysAtom: atom((get) =>
+      registered.flatMap((entity) =>
+        !entity.discoverable || get(entity.discoverable) ? [entity.key] : []
+      )
+    ),
+    entities: registered,
+    get: (key) => byKey.get(key),
+  };
 };
 
 export interface AdminSelection {

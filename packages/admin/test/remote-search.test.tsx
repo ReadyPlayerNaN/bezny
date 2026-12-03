@@ -8,10 +8,13 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import { atom } from "jotai";
+import type { PrimitiveAtom } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminCommandPalette } from "../src/admin-command-palette.js";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import { AdminEntityNavigation } from "../src/admin-entity-navigation.js";
 import {
   createAdminApplication,
   AdminApplicationProvider,
@@ -24,6 +27,7 @@ import type {
 
 const Root = () => (
   <>
+    <AdminEntityNavigation />
     <AdminCommandPalette />
     <Outlet />
   </>
@@ -34,13 +38,15 @@ const selected = vi.fn<() => void>();
 const setup = async (
   sources: readonly AdminSearchSource[] = [
     { id: "directory", label: "Directory", search },
-  ]
+  ],
+  discovery?: { visible: PrimitiveAtom<boolean>; path: string }
 ) => {
   const app = createAdminApplication({
     Root,
     entities: [
       defineAdminEntity({
         adapter: { list: () => Promise.resolve({ items: [], total: 0 }) },
+        ...(discovery ? { discoverable: discovery.visible } : {}),
         key: "documents",
         label: "Documents",
         parseValues: (value: unknown) => value,
@@ -48,7 +54,9 @@ const setup = async (
         singularLabel: "Document",
       }),
     ],
-    history: createMemoryHistory({ initialEntries: ["/documents"] }),
+    history: createMemoryHistory({
+      initialEntries: [discovery?.path ?? "/documents"],
+    }),
     searchSources: sources,
   });
   apps.push(app);
@@ -94,6 +102,76 @@ describe("connected remote command search", () => {
     vi.unstubAllGlobals();
     search.mockReset();
     selected.mockReset();
+  });
+
+  it("withdraws sidebar, palette and entity search together", async () => {
+    const visible = atom(true);
+    const app = await setup(
+      [{ entityKey: "documents", id: "directory", label: "Directory", search }],
+      { path: "/", visible }
+    );
+    screen.getByText("Documents", { selector: "a" });
+    screen.getByRole("option", { name: /list documents/iu });
+    query("remote");
+    const option = await screen.findByRole("option", {
+      name: "Unloaded record",
+    });
+    const signal = search.mock.calls[0]?.[0].signal;
+    act(() => app.store.set(visible, false));
+    expect(signal?.aborted).toBeTruthy();
+    expect(option.isConnected).toBeFalsy();
+    expect(screen.queryByText("Documents", { selector: "a" })).toBeNull();
+    query("");
+    expect(
+      screen.queryByRole("option", { name: /list documents/iu })
+    ).toBeNull();
+  });
+
+  it("ignores a late withdrawn result without interrupting global search", async () => {
+    const visible = atom(true);
+    const late = Promise.withResolvers<readonly AdminSearchResult[]>();
+    const scoped = vi.fn<AdminSearchSource["search"]>(() => late.promise);
+    const app = await setup(
+      [
+        {
+          entityKey: "documents",
+          id: "scoped",
+          label: "Scoped",
+          search: scoped,
+        },
+        { id: "global", label: "Global", search },
+      ],
+      { path: "/", visible }
+    );
+    query("remote");
+    await screen.findByRole("option", { name: "Unloaded record" });
+    await waitFor(() => expect(scoped).toHaveBeenCalledOnce());
+    const globalSignal = search.mock.calls[0]?.[0].signal;
+    await act(async () => {
+      app.store.set(visible, false);
+      late.resolve([{ ...result(), label: "Withdrawn result" }]);
+      await late.promise;
+    });
+    expect(scoped.mock.calls[0]?.[0].signal.aborted).toBeTruthy();
+    expect(globalSignal?.aborted).toBeFalsy();
+    expect(
+      screen.queryByRole("option", { name: "Withdrawn result" })
+    ).toBeNull();
+    expect(search).toHaveBeenCalledOnce();
+  });
+
+  it("uses discovery for the landing route without gating direct routes", async () => {
+    const visible = atom(false);
+    const app = await setup([], { path: "/", visible });
+    expect(app.router.state.location.pathname).toBe("/");
+    await userEvent.keyboard("{Escape}");
+    await act(() => app.router.navigate({ to: "/documents" }));
+    expect(app.router.state.location.pathname).toBe("/documents");
+    expect(app.store.get(app.session.snapshotAtom).entity).toBe("documents");
+    act(() => app.store.set(visible, true));
+    expect(screen.getByRole("link", { name: "Documents" })).toBeDefined();
+    await act(() => app.router.navigate({ to: "/" }));
+    expect(app.router.state.location.pathname).toBe("/documents");
   });
 
   it("does not preload, debounces query changes and keeps server-ranked results", async () => {
