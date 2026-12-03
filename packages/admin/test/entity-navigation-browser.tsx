@@ -5,11 +5,11 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
+import { AdminEntityNavigation } from "../src/admin-entity-navigation.js";
 import {
   AdminApplicationProvider,
   createAdminApplication,
 } from "../src/admin-entity-routing.js";
-import { AdminEntityNavigation } from "../src/admin-entity-navigation.js";
 import { AdminHeader, AdminLanguageMenuItems } from "../src/admin-header.js";
 import { createAdminI18n } from "../src/admin-i18n.js";
 import { AdminKeyboardNavigation } from "../src/admin-keyboard-navigation.js";

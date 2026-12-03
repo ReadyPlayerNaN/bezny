@@ -203,6 +203,7 @@ export const AdminDefaultListPage = () => {
     entity,
     data: requestData,
     kind,
+    request,
     selectedIds,
   } = useAdminEntityContext();
   const retained = requestData?.retainedPage;
@@ -215,6 +216,11 @@ export const AdminDefaultListPage = () => {
   if (!entity) {
     return null;
   }
+  const detailTarget = adminRouteTarget(bindings, "detail", entity.key);
+  const detailScope =
+    detailTarget.scopeParam && request?.routeScope
+      ? { [detailTarget.scopeParam]: request.routeScope }
+      : {};
   return (
     <AdminPage
       heading={entity.label}
@@ -311,8 +317,12 @@ export const AdminDefaultListPage = () => {
                   title: entity.screens.detail ? (
                     <Link
                       className={collectionStyles.recordTitle}
-                      to={bindings.detail.path}
-                      params={{ entity: entity.key, recordId: record.id }}
+                      to={detailTarget.path}
+                      params={{
+                        ...detailScope,
+                        entity: entity.key,
+                        recordId: record.id,
+                      }}
                     >
                       {record.label}
                     </Link>
