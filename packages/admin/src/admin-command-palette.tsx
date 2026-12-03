@@ -62,6 +62,9 @@ const CommandPalette = ({
   const searchInput = useRef<HTMLInputElement>(null);
   const [failure, setFailure] = useState(false);
   const [editing, setEditing] = useState<AdminCommand | null>(null);
+  if (editing && !commands.some((command) => command.id === editing.id)) {
+    setEditing(null);
+  }
   const closeSearch = useEffectEvent(() => {
     if (!editing) {
       setOpen(false);

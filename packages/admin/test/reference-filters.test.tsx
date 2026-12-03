@@ -300,11 +300,12 @@ describe("registered asynchronous reference filters", () => {
     });
     expect(signal?.aborted).toBeTruthy();
     expect(
-      within(dialog).getByRole("combobox").hasAttribute("disabled")
-    ).toBeTruthy();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Apply command" })
-    );
+      within(dialog).queryByRole("button", { name: "Apply command" })
+    ).toBeNull();
+    expect(
+      (await within(dialog).findByRole("option", { name: "Filter by Category" }))
+        .getAttribute("data-value")
+    ).toBe("stories.filter.category");
     expect(application.router.state.location.pathname).toBe("/stories");
     expect(application.router.state.location.search).not.toHaveProperty(
       "filters"

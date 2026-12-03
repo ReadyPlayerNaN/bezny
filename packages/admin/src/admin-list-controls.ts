@@ -7,7 +7,9 @@ import type { AdminListQuery } from "./admin-data-adapter.js";
 import { adminDataRequestKey } from "./admin-data-session.js";
 import {
   useAdminDataSession,
+  useAdminDiscoverableEntities,
   useAdminEntityContext,
+  useAdminEntityRegistry,
 } from "./admin-entity-context.js";
 import type { AdminCommand } from "./admin-entity-model.js";
 import { normalizeAdminFilterValue } from "./admin-filter-values.js";
@@ -48,7 +50,12 @@ export const useAdminListControls = () => {
   const router = useRouter();
   const bindings = useAdminRouteBindings();
   const { entity, query } = context;
-  const active = entity !== null && context.view === "list";
+  const discoverable = useAdminDiscoverableEntities();
+  const { discoverableKeysAtom } = useAdminEntityRegistry();
+  const active =
+    entity !== null &&
+    context.view === "list" &&
+    discoverable.some((candidate) => candidate.key === entity.key);
   const total = context.data?.status === "ready" ? context.data.total : null;
   const pageCount =
     total === null ? null : Math.max(1, Math.ceil(total / query.pageSize));
@@ -69,6 +76,8 @@ export const useAdminListControls = () => {
         return Boolean(
           active &&
           entityKey &&
+          (!discoverableKeysAtom ||
+            store.get(discoverableKeysAtom).includes(entityKey)) &&
           requestKey &&
           snapshot.entity === entityKey &&
           snapshot.key === requestKey &&
@@ -81,14 +90,19 @@ export const useAdminListControls = () => {
       subscribe: (notify: () => void) => {
         const snapshot = store.sub(session.snapshotAtom, notify);
         const queries = store.sub(adminListQueriesAtom, notify);
+        const discovery = discoverableKeysAtom
+          ? store.sub(discoverableKeysAtom, notify)
+          : undefined;
         return () => {
           snapshot();
           queries();
+          discovery?.();
         };
       },
     }),
     [
       active,
+      discoverableKeysAtom,
       entityKey,
       requestKey,
       currentQueryKey,
