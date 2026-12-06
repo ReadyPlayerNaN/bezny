@@ -11,6 +11,7 @@ import {
 
 export {
   AdminApplicationProvider,
+  AdminApplicationShell,
   AdminDefaultListPage,
   AdminDefaultDetailPage,
   AdminDefaultFormPage,

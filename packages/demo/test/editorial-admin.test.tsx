@@ -117,7 +117,7 @@ describe("registration-driven editorial admin", () => {
     expect(document.querySelector("[data-bezny-hint-overlay]")).not.toBeNull();
   });
 
-  it("uses package-owned CRUD pages for every entity and redirects the root", async () => {
+  it("uses the stock shell and CRUD pages and redirects the root", async () => {
     const { application, main } = await renderDemo("/");
     expect(application.router.state.location.pathname).toBe("/articles");
     expect(
@@ -134,12 +134,10 @@ describe("registration-driven editorial admin", () => {
       main.getByRole("heading", { level: 1, name: "Articles" })
     ).toBeDefined();
     expect(screen.getByRole("navigation", { name: "Entities" })).toBeDefined();
-    expect(
-      screen.getByRole("main").closest('[class*="application"]')
-    ).not.toBeNull();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
-  it("keeps the custom shell context in the bottom status bar, not the banner", async () => {
+  it("keeps editorial context in the default shell’s footer slot", async () => {
     await renderDemo();
     const context = screen.getByRole("status", { name: "Current context" });
     expect(
@@ -207,7 +205,7 @@ describe("registration-driven editorial admin", () => {
     const nav = screen.getByRole("navigation", { name: "Entities" });
     expect(
       screen
-        .getByRole("button", { name: /Open entities/u })
+        .getByRole("button", { name: /Open navigation/u })
         .getAttribute("popovertarget")
     ).toBe(nav.id);
     const site = within(nav).getByRole("button", { name: "Site" });

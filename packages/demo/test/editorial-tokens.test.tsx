@@ -55,19 +55,18 @@ describe("editorial demo tokens", () => {
     );
   });
 
-  it("does not retain package-owned header or palette styles in the demo", () => {
+  it("does not restyle package-owned chrome in the demo", () => {
     const { css } = compile(path.resolve("src/editorial-admin.module.scss"));
     expect(css).not.toContain("palette-list-max-height");
     expect(css).not.toMatch(/\.palette/u);
-    expect(css).not.toMatch(/\.headerTools/u);
+    expect(css).not.toMatch(/\.(?:headerTools|pageHeader)\b/u);
+    expect(css).not.toMatch(
+      /\.editorialContent[^{}]*>\s*(?:header|main|nav|footer)\b/u
+    );
   });
 
-  it("leaves banner sizing to Shell and lets the status text wrap in flow", () => {
+  it("lets the footer slot’s status text wrap in flow", () => {
     const { css } = compile(path.resolve("src/editorial-admin.module.scss"));
-    expect(css).not.toMatch(
-      /\.application[^{}]*> header[^{}]*\{[^}]*\b(?:max-)?(?:height|padding)[\w-]*:/u
-    );
-    expect(css).not.toMatch(/\.application > main/u);
     expect(css).toMatch(
       /\.statusBar \{[^}]*overflow-wrap: anywhere;[^}]*font-size: var\(--bezny-control-editorial-demo-font-size\);/u
     );

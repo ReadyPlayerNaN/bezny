@@ -8,11 +8,11 @@ import { createStore } from "jotai";
 import { useEffect } from "react";
 
 import { editorialAccountTranslations } from "./editorial-account-translations.js";
+import { EditorialAuthRoot } from "./editorial-auth-root.js";
 import { createEditorialAuthentication } from "./editorial-auth-session.js";
 import { editorialAuthenticationAtom } from "./editorial-auth-state.js";
 import { createEditorialBackendClient } from "./editorial-backend-client.js";
 import { createEditorialEntities } from "./editorial-entities.js";
-import { editorialComponents, EditorialShell } from "./editorial-layout.js";
 import { noticeAtom } from "./editorial-notices.js";
 import { createEditorialRepositoryClient } from "./editorial-repository-client.js";
 import { editorialTranslations } from "./editorial-translations.js";
@@ -35,7 +35,7 @@ export const createDemoApplication = (
     store.set(noticeAtom, notice)
   );
   const application = createAdminApplication({
-    Root: EditorialShell,
+    Root: EditorialAuthRoot,
     entities: createEditorialEntities(repository, i18n),
     i18n,
     store,
@@ -69,10 +69,5 @@ export const DemoApp = ({ application }: { application: DemoApplication }) => {
     },
     [application]
   );
-  return (
-    <AdminApplicationProvider
-      application={application}
-      components={editorialComponents}
-    />
-  );
+  return <AdminApplicationProvider application={application} />;
 };

@@ -1,20 +1,9 @@
-import {
-  DefaultAdminLayout,
-  DefaultAdminPageHeader,
-} from "@bezny/admin/building-blocks";
-import type {
-  AdminBuildingBlockOverrides,
-  AdminLayoutProps,
-  AdminPageHeaderProps,
-} from "@bezny/admin/building-blocks";
+import { AdminApplicationShell } from "@bezny/admin/application";
 import {
   useAdminEntityContext,
   useAdminEntityRegistry,
 } from "@bezny/admin/context";
-import { AdminHeader } from "@bezny/admin/header";
 import { AdminKeyboardNavigation } from "@bezny/admin/keyboard-navigation";
-import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
-import { Outlet } from "@tanstack/react-router";
 import { useAtomValue } from "jotai";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ref } from "react";
@@ -29,23 +18,6 @@ import { EditorialLogin } from "./editorial-authentication.js";
 import { noticeAtom } from "./editorial-notices.js";
 
 import styles from "./editorial-admin.module.scss";
-
-const EditorialLayout = ({ className, ...props }: AdminLayoutProps) => (
-  <DefaultAdminLayout
-    {...props}
-    className={[styles.application, className].filter(Boolean).join(" ")}
-  />
-);
-const EditorialPageHeader = (props: AdminPageHeaderProps) => (
-  <div className={styles.pageHeader}>
-    <DefaultAdminPageHeader {...props} />
-  </div>
-);
-
-export const editorialComponents = {
-  Layout: EditorialLayout,
-  PageHeader: EditorialPageHeader,
-} satisfies AdminBuildingBlockOverrides;
 
 const EditorialWorkspace = ({
   screenRef,
@@ -87,37 +59,38 @@ const EditorialWorkspace = ({
   return (
     <>
       <AdminKeyboardNavigation enabled={navigationEnabled} />
-      <AdminLayout
+      <AdminApplicationShell
         ref={screenRef}
-        header={
-          <AdminHeader
-            title={t("shell")}
-            tools={
-              <EditorialAccountMenu
-                navigationEnabled={navigationEnabled}
-                onNavigationEnabledChange={setNavigationEnabled}
-              />
-            }
+        className={styles.editorialContent}
+        title={t("shell")}
+        tools={
+          <EditorialAccountMenu
+            navigationEnabled={navigationEnabled}
+            onNavigationEnabledChange={setNavigationEnabled}
           />
         }
         footer={
-          <output className={styles.statusBar} aria-label={t("currentContext")}>
-            {t("context", { label: contextLabel })}
-          </output>
+          <>
+            <output
+              className={styles.statusBar}
+              aria-label={t("currentContext")}
+            >
+              {t("context", { label: contextLabel })}
+            </output>
+            <output
+              className={styles.statusBar}
+              aria-label={t("notifications")}
+            >
+              {noticeText}
+            </output>
+          </>
         }
-        navigation={<AdminEntityNavigation />}
-        navigationLabel={t("navigation")}
-        openNavigationLabel={t("openNavigation")}
-        closeNavigationLabel={t("closeNavigation")}
-      >
-        <output aria-label={t("notifications")}>{noticeText}</output>
-        <Outlet />
-      </AdminLayout>
+      />
     </>
   );
 };
 
-export const EditorialShell = () => {
+export const EditorialAuthRoot = () => {
   const { i18n, t } = useTranslation("authentication");
   const language = i18n.resolvedLanguage ?? "en";
   useEffect(() => {
