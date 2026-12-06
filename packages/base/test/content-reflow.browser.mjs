@@ -93,14 +93,16 @@ const mobileLoginMarkup = renderToStaticMarkup(
     socialProviders: [
       {
         id: "github",
-        label: "Continue with GitHub",
+        label: "GitHub",
         onLogin: unexpectedAction,
       },
     ],
   })
 );
 
-const loginDocument = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}body{margin:0}</style>${mobileLoginMarkup}`;
+const renderLoginDocument = (markup) =>
+  `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}body{margin:0}</style>${markup}`;
+const loginDocument = renderLoginDocument(mobileLoginMarkup);
 
 const readColorsAndThumbPosition = (control) =>
   control.evaluate((element) => ({
@@ -174,7 +176,7 @@ test("login is frameless and offers large touch targets on phones", async (conte
   const email = page.getByLabel("Email");
   const password = page.getByLabel("Password");
   const submit = page.getByRole("button", { exact: true, name: "Sign in" });
-  const provider = page.getByRole("button", { name: "Continue with GitHub" });
+  const provider = page.getByRole("button", { exact: true, name: "GitHub" });
 
   await expect(panel).toHaveCSS("box-shadow", "none");
   await expect(
@@ -211,7 +213,7 @@ for (const viewport of [
     await expect(
       page.getByRole("heading", { name: "Sign in" })
     ).toBeInViewport();
-    const provider = page.getByRole("button", { name: "Continue with GitHub" });
+    const provider = page.getByRole("button", { exact: true, name: "GitHub" });
     await expect(provider).not.toBeInViewport();
     const tabOrder = [
       page.getByLabel("Email"),
@@ -234,6 +236,69 @@ for (const viewport of [
   });
 }
 
+const providerNames = [
+  "Apple",
+  "GitHub",
+  "GitLab",
+  "Google",
+  "LinkedIn",
+  "Microsoft",
+  "Okta",
+  "Slack",
+];
+
+for (const { width, height, rows } of [
+  { height: 568, rows: 3, width: 320 },
+  { height: 600, rows: 2, width: 390 },
+]) {
+  test(`eight named login providers fit without scrolling at ${width}×${height}`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { height, width },
+    });
+    const markup = renderToStaticMarkup(
+      createElement(LoginScreen, {
+        description: "Přihlaste se pracovním účtem.",
+        labels: {
+          separator: "Další možnosti přihlášení",
+          title: "Přihlášení do Bezny",
+        },
+        onLogin: unexpectedAction,
+        socialProviders: providerNames.map((name) => ({
+          id: name,
+          label: name,
+          onLogin: unexpectedAction,
+        })),
+      })
+    );
+    await page.setContent(renderLoginDocument(markup));
+    const providers = page.getByRole("group", {
+      name: "Další možnosti přihlášení",
+    });
+    const buttons = providers.getByRole("button");
+    await expect(buttons).toHaveText(providerNames);
+    const bounds = await buttons.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON())
+    );
+    assert.equal(new Set(bounds.map(({ top }) => top)).size, rows);
+    assert.ok(
+      bounds.every(
+        (rect) =>
+          rect.top >= 0 &&
+          rect.bottom <= height &&
+          rect.left >= 0 &&
+          rect.right <= width &&
+          rect.height >= 48
+      )
+    );
+  });
+}
+
 test("login restores the centered card at the compact breakpoint", async (context) => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
@@ -244,7 +309,7 @@ test("login restores the centered card at the compact breakpoint", async (contex
   const screen = page.getByRole("main");
   const panel = page.getByRole("region", { name: "Sign in" });
   const submit = page.getByRole("button", { exact: true, name: "Sign in" });
-  const provider = page.getByRole("button", { name: "Continue with GitHub" });
+  const provider = page.getByRole("button", { exact: true, name: "GitHub" });
   const transparent = "rgba(0, 0, 0, 0)";
   await expect(panel).toHaveCSS("border-top-width", "0px");
 

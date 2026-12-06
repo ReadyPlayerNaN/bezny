@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +21,9 @@ describe("login screen", () => {
     const onLogin = vi.fn<(credentials: LoginCredentials) => void>();
     const user = userEvent.setup();
     render(<LoginScreen onLogin={onLogin} />);
+    expect(
+      screen.queryByRole("group", { name: "Other sign-in options" })
+    ).toBeNull();
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByText("Enter your email.");
     const email = screen.getByRole("textbox", { name: "Email" });
@@ -48,13 +57,14 @@ describe("login screen", () => {
       <LoginScreen
         onLogin={onLogin}
         socialProviders={[
-          { id: "github", label: "Continue with GitHub", onLogin: socialLogin },
+          { id: "github", label: "GitHub", onLogin: socialLogin },
         ]}
       />
     );
-    const socialButton = screen.getByRole("button", {
-      name: "Continue with GitHub",
-    });
+    const options = within(
+      screen.getByRole("group", { name: "Other sign-in options" })
+    );
+    const socialButton = options.getByRole("button", { name: "GitHub" });
     await user.click(socialButton);
     expect(screen.getByRole("form").getAttribute("aria-busy")).toBe("true");
     expect((socialButton as HTMLButtonElement).disabled).toBeTruthy();

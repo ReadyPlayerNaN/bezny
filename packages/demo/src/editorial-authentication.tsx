@@ -35,14 +35,14 @@ export const EditorialLogin = () => {
       socialProviders={[
         {
           id: "google",
-          label: t("social", { provider: "Google" }),
+          label: "Google",
           onLogin: async () => {
             await authentication.signInSocial("google");
           },
         },
         {
           id: "github",
-          label: t("social", { provider: "GitHub" }),
+          label: "GitHub",
           onLogin: async () => {
             await authentication.signInSocial("github");
           },

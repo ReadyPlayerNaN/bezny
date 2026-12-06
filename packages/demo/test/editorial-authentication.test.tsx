@@ -72,9 +72,7 @@ describe("demo authentication", () => {
     "simulates $provider sign-in and returns to a clean login on logout",
     async ({ provider, id, initials }) => {
       const { application, user } = await renderLogin();
-      await user.click(
-        screen.getByRole("button", { name: `Continue with ${provider}` })
-      );
+      await user.click(screen.getByRole("button", { name: provider }));
       await screen.findByRole("heading", { name: "Welcome to Bezny" });
       expect(application.store.get(editorialUserAtom)?.provider).toBe(id);
       expect(
@@ -96,9 +94,7 @@ describe("demo authentication", () => {
 
   it("edits the account with validation and returns focus to the avatar", async () => {
     const { application, user } = await renderLogin();
-    await user.click(
-      screen.getByRole("button", { name: "Continue with GitHub" })
-    );
+    await user.click(screen.getByRole("button", { name: "GitHub" }));
     const menu = await openAccount(user);
     await user.click(menu.getByRole("menuitem", { name: "Edit account" }));
     const dialog = within(
@@ -127,9 +123,7 @@ describe("demo authentication", () => {
 
   it("cancels account edits with Escape and keeps menu keyboard navigation and focus return", async () => {
     const { application, user } = await renderLogin();
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Google" })
-    );
+    await user.click(screen.getByRole("button", { name: "Google" }));
     const trigger = screen.getByRole("button", { name: "Account menu" });
     trigger.focus();
     await user.keyboard("{ArrowDown}");
@@ -160,27 +154,25 @@ describe("demo authentication", () => {
       dir: "ltr",
       locale: "cs",
       menu: "Nabídka účtu",
+      providers: "Další možnosti přihlášení",
       title: "Přihlášení do Bezny",
     },
     {
       dir: "rtl",
       locale: "ar",
       menu: "قائمة الحساب",
+      providers: "خيارات تسجيل دخول أخرى",
       title: "تسجيل الدخول إلى بيزني",
     },
   ])(
     "localizes login and avatar menu in $locale",
-    async ({ locale, title, menu, dir }) => {
+    async ({ locale, title, menu, dir, providers }) => {
       const { application, user } = await renderLogin(locale);
       expect(screen.getByRole("heading", { name: title })).toBeTruthy();
       expect(document.documentElement.dir).toBe(dir);
-      await user.click(
-        screen.getByRole("button", {
-          name: application.i18n.t("authentication:social", {
-            provider: "Google",
-          }),
-        })
-      );
+      const options = within(screen.getByRole("group", { name: providers }));
+      expect(options.getByRole("button", { name: "GitHub" })).toBeTruthy();
+      await user.click(options.getByRole("button", { name: "Google" }));
       await user.click(screen.getByRole("button", { name: menu }));
       const accountMenu = await screen.findByRole("menu", { name: menu });
       expect(accountMenu.getAttribute("dir")).toBe(dir);
@@ -207,9 +199,7 @@ describe("demo authentication", () => {
           "bezny-demo{Enter}"
         );
       } else {
-        await user.click(
-          screen.getByRole("button", { name: `Continue with ${provider}` })
-        );
+        await user.click(screen.getByRole("button", { name: provider }));
       }
       await screen.findByRole("button", { name: "Account menu" });
       expect(window.localStorage.getItem(editorialSessionTokenKey)).toBeNull();
@@ -235,9 +225,7 @@ describe("demo authentication", () => {
 
   it("restores edited profile details from the shared backend after refresh", async () => {
     const { application, user } = await renderLogin();
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Google" })
-    );
+    await user.click(screen.getByRole("button", { name: "Google" }));
     const menu = await openAccount(user);
     await user.click(menu.getByRole("menuitem", { name: "Edit account" }));
     const name = await screen.findByRole("textbox", { name: "Display name" });
@@ -284,9 +272,7 @@ describe("demo authentication", () => {
       .spyOn(globalThis, "fetch")
       .mockRejectedValue(new Error("No network allowed"));
     const { application, user } = await renderLogin();
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Google" })
-    );
+    await user.click(screen.getByRole("button", { name: "Google" }));
     await screen.findByRole("button", { name: "Account menu" });
     cleanup();
     application.dispose();
@@ -303,9 +289,7 @@ describe("demo authentication", () => {
 
   it("keeps sessions application-scoped and clears the user on disposal", async () => {
     const { application, user } = await renderLogin();
-    await user.click(
-      screen.getByRole("button", { name: "Continue with Google" })
-    );
+    await user.click(screen.getByRole("button", { name: "Google" }));
     await screen.findByRole("button", { name: "Account menu" });
     const other = createDemoApplication(
       createMemoryHistory({ initialEntries: ["/articles"] })

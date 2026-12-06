@@ -42,7 +42,7 @@ const defaultLabels: LoginScreenLabels = {
   loginError: "Unable to sign in. Please try again.",
   password: "Password",
   passwordRequired: "Enter your password.",
-  separator: "Or continue with",
+  separator: "Other sign-in options",
   submit: "Sign in",
   title: "Sign in",
 };
@@ -131,25 +131,29 @@ export const LoginScreen = ({
             {labels.submit}
           </Submit>
           {socialProviders.length > 0 ? (
-            <div className={styles.social}>
-              <p className={styles.separator}>
-                <span>{labels.separator}</span>
-              </p>
-              {socialProviders.map((provider) => (
-                <Button
-                  key={provider.id}
-                  className={`${styles.action} ${styles.provider}`}
-                  variant="secondary"
-                  fullWidth
-                  disabled={pending}
-                  onClick={async () => {
-                    await authenticate(provider.onLogin);
-                  }}
-                >
-                  {provider.label}
-                </Button>
-              ))}
-            </div>
+            <fieldset className={styles.social}>
+              <legend className={styles.legend}>
+                <span className={styles.separator}>
+                  <span>{labels.separator}</span>
+                </span>
+              </legend>
+              <div className={styles.providers}>
+                {socialProviders.map((provider) => (
+                  <Button
+                    key={provider.id}
+                    className={`${styles.action} ${styles.provider}`}
+                    variant="secondary"
+                    fullWidth
+                    disabled={pending}
+                    onClick={async () => {
+                      await authenticate(provider.onLogin);
+                    }}
+                  >
+                    {provider.label}
+                  </Button>
+                ))}
+              </div>
+            </fieldset>
           ) : null}
         </form>
       </section>
