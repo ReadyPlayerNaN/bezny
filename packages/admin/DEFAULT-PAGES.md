@@ -46,7 +46,7 @@ const articles = defineAdminEntity({
 });
 ```
 
-Pass the definition to `createAdminApplication({ entities: [articles], Root, NotFound })`, or to `createAdminRuntime` when the host owns file routes. See [entity applications](ENTITIES.md) for adapters, routing, lifecycle, and authorization.
+Pass the definition to `createAdminApplication({ entities: [articles] })` for the default shell, navigation and routes. Use `createAdminRuntime` only when your host already owns the route tree. See the [quickstart](README.md#quickstart-register-an-entity) and [entity application contracts](ENTITIES.md) for adapters, routing, lifecycle and authorization.
 
 ## What the registration generates
 
@@ -93,7 +93,7 @@ Same-resource reload preserves mounted rows, focus and unfinished RHF values, in
 
 Retained presence is not freshness: Save, Edit, mutations and managed confirmations require `isAdminDataFresh(snapshot)` (`@bezny/admin/data`). Ordinary draft editing and Cancel remain available outside transitions. Acknowledged own saves freeze their draft until completion, rebase only from a successful canonical read, and never replay a write during recovery. Failed post-save navigation exposes **Finish saving** (also in the palette), which retries only navigation. Background reloads never rebase an unfinished edit origin.
 
-Refresh/retry is supplied by the connected `AdminHeader`. Default error states also provide an inline retry button, so recovery does not require the header or palette. Both use the same session refresh. Error text is safe localized UI text, not raw transport diagnostics. Default list loading uses entity-row skeletons; detail/form loading uses heading/text/block skeletons. Placeholders are inert and announced once. Include the header in your layout to expose refresh beside the command palette. Custom screens can use `useAdminEntityCommands().refresh` (which can be `null`). See the [minimal application](ENTITIES.md#minimal-entity-application) and [header options](README.md#header-command-palette-and-account-menu).
+Refresh/retry is supplied by the connected `AdminHeader`. Default error states also provide an inline retry button, so recovery does not require the header or palette. Both use the same session refresh. Error text is safe localized UI text, not raw transport diagnostics. Default list loading uses entity-row skeletons; detail/form loading uses heading/text/block skeletons. Placeholders are inert and announced once. The default shell includes the header; if you replace the shell, keep the connected header to expose refresh beside the command palette. Custom screens can use `useAdminEntityCommands().refresh` (which can be `null`). See the [minimal application](ENTITIES.md#minimal-entity-application) and [header options](README.md#header-command-palette-and-account-menu).
 
 Registered column values appear beneath each row title in a compact, wrapping definition list with inline label/value pairs, subdued labels, and no browser-default indentation or vertical margins. Empty column registrations do not emit an empty description. Column `render(data, view)` receives `"list"` or `"detail"` (the second parameter is optional for backward compatibility), allowing concise list previews while retaining full detail content. Render shared components such as `Badge` for status values instead of building custom pages.
 

@@ -1,15 +1,76 @@
 # @bezny/admin
 
-Building blocks for administration interfaces, composing **Jotai** for shared UI state, **TanStack Router** for typed navigation, and **@bezny/base** for controls, fields, styling, and accessibility.
+Build an admin by registering your entities. Bezny supplies the responsive layout, entity navigation, command palette, routes and CRUD pages. Your project supplies the data adapters, field metadata and backend authorization.
 
-## Available building blocks
+## Quickstart: register an entity
 
-This private workspace package builds ESM JavaScript and TypeScript declarations into `dist/`.
+In an existing browser app with React and React DOM 19:
+
+```sh
+pnpm add @bezny/admin @bezny/base
+```
+
+Use a `<div id="root"></div>` in the HTML and a standard viewport meta tag (`width=device-width, initial-scale=1`) for mobile. This complete `src/main.tsx` example opens a read-only Documents collection with clickable record details:
+
+```tsx
+import { defineAdminEntity } from "@bezny/admin/adapters";
+import {
+  AdminApplicationProvider,
+  createAdminApplication,
+} from "@bezny/admin/application";
+import { createRoot } from "react-dom/client";
+
+import "@bezny/base/style.css";
+import "@bezny/admin/style.css";
+
+const records = [{ id: "1", title: "Getting started" }];
+const documents = defineAdminEntity({
+  key: "documents",
+  label: "Documents",
+  singularLabel: "Document",
+  adapter: {
+    list: ({ page, pageSize }) => {
+      const start = (page - 1) * pageSize;
+      return Promise.resolve({
+        items: records.slice(start, start + pageSize),
+        total: records.length,
+      });
+    },
+    get: (id) =>
+      Promise.resolve(records.find((record) => record.id === id) ?? null),
+  },
+  reference: ({ id, title }) => ({ id, label: title }),
+  parseValues: (): never => {
+    throw new Error("This entity is read-only.");
+  },
+});
+
+const application = createAdminApplication({ entities: [documents] });
+const container = document.getElementById("root");
+if (!container) {
+  throw new Error("Missing app root.");
+}
+createRoot(container).render(
+  <AdminApplicationProvider application={application} />
+);
+```
+
+`/` redirects to the first entity, `/documents`. Add another registration and it appears in the sidebar and command palette automatically. For a standard CRUD admin, **do not create a router, layout, sidebar, entity pages, forms or command palette**. Add mutating adapter operations, validation and [field metadata](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/admin/DEFAULT-PAGES.md) to enable editing; replace the sample adapter with bounded, authorized backend calls. Configure the host to serve the app entry at entity URLs so direct links work.
+
+Create the application once, outside render. If your host permanently abandons the app (including HMR teardown), unmount its React root, then call `application.dispose()`.
+
+### When to customize
+
+- **Branding or account controls:** reuse `AdminApplicationShell` in an optional `Root`; pass `title`, `tools` or `footer` instead of rebuilding the shell.
+- **A single exceptional view:** override just that view with the entity’s `screens` option. Use registration metadata first for columns, filters and fields.
+- **An existing host-owned TanStack route tree:** use [`createAdminRuntime`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/admin/ENTITIES.md#file-based-route-integration) and reuse the stock shell and screens as needed. `AdminProvider` is the lower-level option for routing without the entity system.
+
+## API reference
 
 | Import | Exports |
 | --- | --- |
 | `@bezny/admin` | `AdminProvider`, `AdminProviderProps` |
-| `@bezny/admin/layout` | `AdminLayout` |
+| `@bezny/admin/layout` | `AdminLayout`, `AdminEntityNavigation` |
 | `@bezny/admin/keyboard-navigation` | `AdminKeyboardNavigation`, `AdminKeyboardNavigationProps` |
 | `@bezny/admin/header` | `AdminHeader`, `AdminCommandPalette`, `AdminAccountMenu`, `AdminLanguageMenuItems`, their props, and `adminCommandPaletteTriggerId` |
 | `@bezny/admin/style.css` | Package-owned header, palette, account-form, and collection-control styles |
@@ -17,7 +78,7 @@ This private workspace package builds ESM JavaScript and TypeScript declarations
 | `@bezny/admin/page` | `AdminPage` |
 | `@bezny/admin/building-blocks` | `AdminBuildingBlocksProvider`, `useAdminBuildingBlocks`, default implementations, and their prop/override types |
 | `@bezny/admin/entities` | Entity/action/command contracts, registry validation, entity-scoped selection |
-| `@bezny/admin/application` | `createAdminApplication`, `AdminApplicationProvider`, `AdminEntityScreen` |
+| `@bezny/admin/application` | `createAdminApplication`, `AdminApplicationProvider`, `AdminApplicationShell`, `AdminEntityScreen` |
 | `@bezny/admin/runtime` | `createAdminRuntime`, runtime/options types |
 | `@bezny/admin/routes` | Route binding types and matched-route resolution |
 | `@bezny/admin/context` | Matched entity context and registry hooks |
@@ -27,7 +88,9 @@ This private workspace package builds ESM JavaScript and TypeScript declarations
 | `@bezny/admin/list` | Shared filters, pagination hyperlinks, floating selection menu, URL query contract and parameterized commands |
 | `@bezny/admin/i18n` | App-scoped i18next setup and default English/Czech/Arabic resources |
 
-`AdminProvider` places a Jotai provider around TanStack's `RouterProvider`, so route components can use atoms and Bezny controls together. It accepts:
+## Low-level provider for host-owned routes without entities
+
+`AdminProvider` places a Jotai provider around TanStack's `RouterProvider`, so route components can use atoms and Bezny controls together. It does not create routes or infer pages. For built-in entity routes, use the [quickstart](#quickstart-register-an-entity) instead. `AdminProvider` accepts:
 
 - `router`: an application-created TanStack router. Configure routes, history, loaders, router context, and other options when creating this router; the admin package does not create or register a global router.
 - `store` (optional): a Jotai store created with `createStore`. Without it, each mounted admin root owns an isolated store that survives rerenders and navigation. Remounting resets that implicit store. Supply a store when loaders or other non-React code need access to the same state.
@@ -36,9 +99,7 @@ This private workspace package builds ESM JavaScript and TypeScript declarations
 
 Applications own their data fetching and persistence. React and React DOM 19 are peer dependencies. Jotai and TanStack Router are runtime dependencies, not bundled copies or re-exported APIs; import their APIs directly when defining atoms and routes. Declare those direct dependencies in consuming packages as well.
 
-### Usage
-
-Add `@bezny/admin` with `workspace:*` to an application in this repository and build the workspace with `pnpm build`.
+### Standalone route example
 
 ```tsx
 import { AdminProvider } from "@bezny/admin";
@@ -67,7 +128,7 @@ Import `@bezny/base/style.css` and `@bezny/admin/style.css` once at the applicat
 
 ## Header, command palette and account menu
 
-These are framework components, not demo UI. Import them from `@bezny/admin/header` and put `AdminHeader` in the layout's `header` slot:
+The stock `AdminApplicationShell` already includes `AdminHeader` with the connected palette and refresh control. Pass account controls or other host tools through its `tools` slot. When composing a different shell, import `AdminHeader` from `@bezny/admin/header` and put it in `AdminLayout`'s `header` slot:
 
 ```tsx
 import { AdminHeader, AdminLanguageMenuItems } from "@bezny/admin/header";
@@ -159,6 +220,8 @@ Each mounted root owns its own queue, even when roots share a Jotai store. Reren
 
 ## Composition and customization
 
+For entity applications, keep the built-in `AdminApplicationShell` unless you need a specific override. For example, to brand the header without replacing the responsive layout or navigation, pass `Root: () => <AdminApplicationShell title="Editorial" />` to `createAdminApplication`. For file-based routes, you can render the same shell in the parent of the entity routes under `AdminApplicationProvider`; it renders the router outlet itself.
+
 `AdminLayout` composes an optional header, named navigation (`navigationLabel` defaults to `Administration`), one main landmark, route content, and an optional footer. Its default building block uses Bezny's styled `Shell`: a persistent sidebar at `>=64rem`, a non-modal push sidebar at `40rem`–`<64rem`, and fullscreen navigation below `40rem`, all using one navigation element. The compact sidebar sits below the navbar and transitions the unchanged-width main content sideways beyond the viewport; the navbar stays usable, and a local horizontal scroll region lets keyboard focus bring displaced main actions into view. These viewport variants are exclusively SCSS. Native HTML popover controls handle toggling and dismissal without application JavaScript or a modal wrapper. Pass localized `openNavigationLabel`/`closeNavigationLabel`; navigation remains inside the shell and inherits its theme. Import `@bezny/base/style.css` once. See [Shell](../base/COMPONENTS.md#shell) for accessibility, RTL, resizing and token contracts. Pass navigation links as content, not a nested `<nav>`. Put the layout in a parent route around TanStack's `Outlet`; the provider does not impose a route tree or wrap every page in another main landmark.
 
 `AdminPage` composes a named section, an explicit level-one Bezny heading, optional description and action content, and page children. Heading IDs are unique and automatically associated with the section. Both blocks forward native root props and React 19 refs. A page belongs inside the layout's main landmark; compose sub-sections with appropriate heading levels rather than using another page for every panel.
@@ -174,7 +237,7 @@ category: [
 ],
 ```
 
-Then render the registered entities in your layout's sidebar:
+The default application shell shows these groups automatically. Only when composing your own layout, render the registered entities in its sidebar:
 
 ```tsx
 import { AdminEntityNavigation, AdminLayout } from "@bezny/admin/layout";
@@ -281,13 +344,13 @@ Define replacements at module scope. Changing the override object alone does not
 
 ## Registered entity applications
 
-Start with the [minimal entity application](ENTITIES.md#minimal-entity-application) when building an entity-oriented admin. Typed entity/adapter definitions and an application-owned bounded data session drive the generic `/$entity`, `/$entity/create`, `/$entity/$recordId`, and `/$entity/$recordId/edit` routes and the shared command catalog. Context comes from route matches, not pathname parsing. Default CRUD pages derive fields, filters, columns, and commands from registration; custom screens remain optional per-view overrides. Shared filter chips sit above the list and one integrated pagination navigation sits below it. See [default pages](DEFAULT-PAGES.md) for configuration. Form screens register real callbacks for the palette rather than hardcoding form IDs. The low-level provider above remains useful when owning a different route tree.
+Start with the [quickstart](#quickstart-register-an-entity) when building an entity-oriented admin. Typed entity/adapter definitions and an application-owned bounded data session drive the generic `/$entity`, `/$entity/create`, `/$entity/$recordId`, and `/$entity/$recordId/edit` routes and the shared command catalog. Context comes from route matches, not pathname parsing. Default CRUD pages derive fields, filters, columns, and commands from registration; custom screens remain optional per-view overrides. Shared filter chips sit above the list and one integrated pagination navigation sits below it. See [default pages](DEFAULT-PAGES.md) for configuration. Form screens register real callbacks for the palette rather than hardcoding form IDs. The low-level provider above remains useful when owning a different route tree.
 
 ## File-based routing
 
 Use `createAdminRuntime` when your application owns a TanStack file-based routetree. It owns the **same** registry, commands, selection, bounded data session, Jotai store and i18n instance used by `createAdminApplication`; it does not create another router. See [file-route integration](ENTITIES.md#file-based-route-integration) for loader, route-ID, navigation and lifecycle wiring. The existing programmatic factory remains supported and now also activates data through route loaders.
 
-Both routing modes run the admin behavior suite and the complete demo test journeys, including LCRUD, forms, palette/UI actions, selection, pagination, localization/RTL, authentication presentation and custom building blocks.
+Both routing modes run the admin behavior suite and the complete demo test journeys, including LCRUD, forms, palette/UI actions, selection, pagination, localization/RTL and authentication presentation.
 
 ## Optional realtime backend integration
 

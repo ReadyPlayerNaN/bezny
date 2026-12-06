@@ -15,6 +15,7 @@ import { I18nextProvider, useTranslation } from "react-i18next";
 import { AdminActionDialog } from "./admin-action-dialog.js";
 import { createAdminRuntime } from "./admin-application-runtime.js";
 import type { AdminRuntime } from "./admin-application-runtime.js";
+import { AdminApplicationShell } from "./admin-application-shell.js";
 import type { AdminBuildingBlockOverrides } from "./admin-building-blocks.js";
 import type { AdminEntityDefinition } from "./admin-data-adapter.js";
 import type { AdminCachePolicy } from "./admin-data-session.js";
@@ -78,6 +79,8 @@ export const AdminEntityScreen = () => {
 };
 
 export { AdminActionDialog } from "./admin-action-dialog.js";
+export { AdminApplicationShell } from "./admin-application-shell.js";
+export type { AdminApplicationShellProps } from "./admin-application-shell.js";
 export { AdminReloadBoundary } from "./admin-reload-boundary.js";
 export {
   AdminDefaultListPage,
@@ -92,7 +95,8 @@ export interface AdminApplicationOptions {
   searchSources?: readonly AdminSearchSource[];
   cache?: Partial<AdminCachePolicy>;
   realtime?: boolean;
-  Root: FunctionComponent;
+  /** Replaces the built-in application shell. */
+  Root?: FunctionComponent;
   NotFound?: FunctionComponent;
   history?: RouterHistory;
   store?: AdminStore;
@@ -124,7 +128,7 @@ export const createAdminApplication = ({
     throw new Error("An admin application requires an entity.");
   }
   const root = createRootRoute({
-    component: Root,
+    component: Root ?? AdminApplicationShell,
     notFoundComponent: NotFound,
   });
   const index = createRoute({

@@ -1,4 +1,4 @@
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, Outlet } from "@tanstack/react-router";
 import type { FunctionComponent } from "react";
 
 import type { AdminRuntime } from "../src/admin-application-runtime.js";
@@ -17,7 +17,7 @@ export const fileRouteBindings = {
 
 export const attachFileRoutes = (
   admin: AdminRuntime,
-  { Root, NotFound, history }: AdminApplicationOptions,
+  { Root = Outlet, NotFound, history }: AdminApplicationOptions,
   Screen: FunctionComponent
 ) =>
   admin.attach(

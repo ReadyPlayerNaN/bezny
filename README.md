@@ -1,8 +1,12 @@
 # Bezny
 
-Bezny is a UI framework for building admin interfaces.
+Bezny builds a React admin from entity definitions. Register your data adapters and field metadata; Bezny provides the responsive layout, sidebar, routes, CRUD pages and command palette.
 
-Built with React and TypeScript in a Turborepo monorepo using pnpm workspaces.
+## Use Bezny in your app
+
+In an existing React 19 browser app, install `@bezny/admin` and `@bezny/base`, then follow the [entity quickstart](packages/admin/README.md#quickstart-register-an-entity). The normal entry point is `createAdminApplication({ entities })` rendered with `AdminApplicationProvider`. No custom router, layout, navigation or page components are needed. Keep the built-ins and override only what your project actually needs.
+
+The rest of this README covers development of Bezny itself, a TypeScript monorepo using Turborepo and pnpm.
 
 ## Component behavior architecture
 
@@ -57,7 +61,7 @@ The project-local [using-scss-tokens skill](.agents/skills/using-scss-tokens/SKI
 - Node.js 24 or newer
 - pnpm 10.34.5 (pinned in `package.json`)
 
-## Getting started
+## Develop Bezny
 
 ```sh
 pnpm install
@@ -133,7 +137,7 @@ pnpm --filter @bezny/demo dev
 
 This builds `@bezny/base` and `@bezny/admin`, then starts the Vite demo server. Open the local URL printed in the terminal and sign in with `editor@example.com` / `bezny-demo`, or simulate Google/GitHub login. The header avatar menu provides profile editing, language selection, and logout. A SharedWorker simulates the backend, sharing in-memory records and sessions across same-origin tabs. Only an opaque mock token is stored per tab; sign-in can survive refresh while the worker remains alive. No application server is involved, and module SharedWorker support is required. Manage registered Articles and Pages through generic entity routes, registration-derived default CRUD pages, selection context, and one shared navigation/command catalog ([demo details](packages/demo/README.md)). Changes last for the worker's lifetime, not permanently; reloading one tab preserves them while another keeps the worker alive.
 
-For a minimal host application, start with the [entity application quickstart](packages/admin/ENTITIES.md#minimal-entity-application).
+For a host application without the demo’s authentication or branding, start with the [entity quickstart](packages/admin/README.md#quickstart-register-an-entity).
 
 ## Structure
 

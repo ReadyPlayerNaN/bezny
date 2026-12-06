@@ -8,93 +8,7 @@ Entity registrations can derive all CRUD pages from adapter capabilities, field 
 
 ## Minimal entity application
 
-In a React 19 browser application in this workspace, add `@bezny/admin` and `@bezny/base` with `workspace:*`, and declare `@tanstack/react-router`, `react`, and `react-dom` as direct dependencies. Run `pnpm install` and build both libraries before starting the host:
-
-```sh
-pnpm --filter @bezny/base build
-pnpm --filter @bezny/admin build
-```
-
-Use this as the application's `src/main.tsx`, with `<div id="root"></div>` in its HTML entry. It is a self-contained, read-only Documents application: `/` redirects to `/documents`, and record links open `/documents/1` or `/documents/2`. The header supplies the command palette and refresh/retry controls; both stylesheets are required.
-
-```tsx
-import { defineAdminEntity } from "@bezny/admin/adapters";
-import type { AdminDataAdapter } from "@bezny/admin/adapters";
-import {
-  createAdminApplication,
-  AdminApplicationProvider,
-} from "@bezny/admin/application";
-import { AdminHeader } from "@bezny/admin/header";
-import { AdminLayout } from "@bezny/admin/layout";
-import { Outlet } from "@tanstack/react-router";
-import { createRoot } from "react-dom/client";
-
-import "@bezny/base/style.css";
-import "@bezny/admin/style.css";
-
-interface DocumentRecord {
-  id: string;
-  title: string;
-}
-const records: readonly DocumentRecord[] = [
-  { id: "1", title: "Getting started" },
-  { id: "2", title: "Editorial guidelines" },
-];
-const documentAdapter: AdminDataAdapter<DocumentRecord, never> = {
-  list: async ({ page, pageSize }, { signal }) => {
-    signal.throwIfAborted();
-    const start = (page - 1) * pageSize;
-    return {
-      items: records.slice(start, start + pageSize),
-      total: records.length,
-    };
-  },
-  get: async (id, { signal }) => {
-    signal.throwIfAborted();
-    return records.find((record) => record.id === id) ?? null;
-  },
-};
-const documents = defineAdminEntity({
-  key: "documents",
-  label: "Documents",
-  singularLabel: "Document",
-  adapter: documentAdapter,
-  reference: (record) => ({ id: record.id, label: record.title }),
-  // Required by the registration contract; unused without mutation operations.
-  parseValues: (): never => {
-    throw new Error("Documents are read-only.");
-  },
-});
-const Root = () => (
-  <AdminLayout header={<AdminHeader title="Documents workspace" />}>
-    <Outlet />
-  </AdminLayout>
-);
-const application = createAdminApplication({
-  entities: [documents],
-  Root,
-  cache: {
-    maxEntries: 8,
-    maxBytes: 2_000_000,
-    ttlMs: 30_000,
-    maxPageSize: 100,
-  },
-});
-const container = document.getElementById("root");
-if (!container) {
-  throw new Error("Missing application root element.");
-}
-const root = createRoot(container);
-root.render(<AdminApplicationProvider application={application} />);
-
-// Call when permanently abandoning this application, including host HMR cleanup.
-export const dispose = () => {
-  root.unmount();
-  application.dispose();
-};
-```
-
-The fixed fixture needs no backend and has no registered filters or localized record content. Production adapters should use bounded backend requests, honor filters/locale, and enforce authorization. To add editing, provide mutation operations, a validating `parseValues`, and [form metadata](DEFAULT-PAGES.md). Default pages and unavailable/loading states need no custom screen components. For a full editable, localized example, see the [demo](../demo/README.md).
+Follow the [package quickstart](README.md#quickstart-register-an-entity) for a complete read-only example in a React 19 app. Create the application with `createAdminApplication({ entities })` and render `AdminApplicationProvider`. The package supplies the responsive shell, navigation, palette, routes and default pages; no `Root` or `screens` are required. To add editing, provide mutation operations, a validating `parseValues`, and [form metadata](DEFAULT-PAGES.md). For an editable, localized example with optional mock authentication, see the [demo](../demo/README.md).
 
 ## Typed adapters and entity definitions
 
@@ -160,7 +74,7 @@ Read `session.realtimeAtom` using Jotai for `{ entity, status: "inactive" | "act
 
 The detail URL is conventionally `/:entity/:id`. Context reads actual matches and decoded parameters, never pathname regexes/string splitting. Navigation uses typed domain locations and TanStack encoding. Unsupported entities, records, and operations render `NotFound` within the application shell. `/` redirects to the first collection.
 
-Create an application once, outside render. Supply `history` for custom routing/testing, `store` for explicit Jotai ownership, and `cache` to configure data bounds. `AdminApplicationProvider` accepts existing presentation `components` overrides. The low-level `AdminProvider` remains available for unrelated application-owned routing.
+Create an application once, outside render. Omit `Root` to use the stock `AdminApplicationShell`. If a custom root is needed for auth or branding, render `AdminApplicationShell` inside it to retain the built-in layout, navigation and outlet. Supply `history` for custom history/testing, `store` for explicit Jotai ownership, and `cache` to configure data bounds. `AdminApplicationProvider` accepts presentation `components` overrides. The low-level `AdminProvider` remains available for unrelated application-owned routing.
 
 ## File-based route integration
 
@@ -192,7 +106,7 @@ const application = admin.attach(router);
 // Render <AdminApplicationProvider application={application} />.
 ```
 
-Type the root's router context with `AdminRuntime` and put your normal layout and `Outlet` there. Each entity file route renders `AdminEntityScreen` and activates its view through the corresponding loader:
+Type the root's router context with `AdminRuntime`. In the parent of the entity routes, render `AdminApplicationShell` (which includes the outlet) or your existing layout around `Outlet`. Each entity file route renders `AdminEntityScreen` and activates its view through the corresponding loader:
 
 ```tsx
 import { AdminEntityScreen } from "@bezny/admin/application";

@@ -113,15 +113,21 @@ for (const direction of ["ltr", "rtl"]) {
     });
     context.after(() => page.close());
     await page.goto(`${fixture.url}?dir=${direction}`);
-    await expect(
-      page.getByRole("heading", { name: "Book collection" })
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Books" })).toBeVisible();
+    const openNavigation = page.getByRole("button", {
+      name: direction === "rtl" ? "فتح قائمة الكيانات" : "Open navigation",
+    });
     await page.keyboard.press("Tab");
-    await expect(
-      page.getByRole("button", { name: "Open navigation" })
-    ).toBeFocused();
+    await expect(openNavigation).toBeFocused();
     await page.keyboard.press("Enter");
-    const nav = page.getByRole("navigation", { name: "Entities" });
+    const nav = page.getByRole("navigation", {
+      name: direction === "rtl" ? "الكيانات" : "Entities",
+    });
+    await expect(
+      nav.getByRole("button", {
+        name: direction === "rtl" ? "إغلاق قائمة الكيانات" : "Close navigation",
+      })
+    ).toBeVisible();
     const pages = nav.getByRole("link", { name: "Pages" });
     await expect(nav).toHaveCSS("direction", direction);
     const intercepted = await pages.evaluate((link) => {
@@ -149,9 +155,7 @@ for (const direction of ["ltr", "rtl"]) {
     await expect(pages).not.toHaveAttribute("aria-current", "page");
     await pages.press("Enter");
     await expect(nav).toBeHidden();
-    await expect(
-      page.getByRole("heading", { name: "Page collection" })
-    ).toBeFocused();
+    await expect(page.getByRole("heading", { name: "Pages" })).toBeFocused();
   });
 }
 
@@ -161,15 +165,30 @@ test("the desktop sidebar remains visible and keeps link focus", async (context)
   });
   context.after(() => page.close());
   await page.goto(fixture.url);
-  await expect(
-    page.getByRole("heading", { name: "Book collection" })
-  ).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toHaveCount(1);
+  await expect(main.getByRole("heading", { name: "Books" })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Entities" });
+  await expect(nav.getByRole("link", { name: "Books" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
   const pages = nav.getByRole("link", { name: "Pages" });
   await pages.press("Enter");
-  await expect(
-    page.getByRole("heading", { name: "Page collection" })
-  ).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Pages" })).toBeVisible();
   await expect(nav).toBeVisible();
   await expect(pages).toBeFocused();
+  await expect(pages).toHaveAttribute("aria-current", "page");
+  await main.getByRole("link", { name: "Sample Page" }).click();
+  await expect(
+    main.getByRole("heading", { name: "Sample Page" })
+  ).toBeVisible();
+  const header = page.getByRole("banner");
+  await expect(
+    header.getByRole("button", { name: "Refresh records" })
+  ).toBeVisible();
+  await header.getByRole("button", { name: "Command palette" }).press("Enter");
+  const palette = page.getByRole("dialog", { name: "Command palette" });
+  await palette.getByRole("option", { name: "List Books" }).click();
+  await expect(main.getByRole("heading", { name: "Books" })).toBeVisible();
 });

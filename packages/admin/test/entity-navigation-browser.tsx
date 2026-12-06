@@ -3,7 +3,7 @@ import { createMemoryHistory, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { AdminEntityNavigation } from "../src/admin-entity-navigation.js";
+import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import {
   AdminApplicationProvider,
   createAdminApplication,
@@ -17,13 +17,6 @@ const params = new URLSearchParams(location.search);
 const FixtureLayout = () => {
   const [customHost, setCustomHost] = useState<HTMLDivElement | null>(null);
   const [appliedStatus, setAppliedStatus] = useState("");
-  if (!params.has("portal")) {
-    return (
-      <Shell navigation={<AdminEntityNavigation />}>
-        <Outlet />
-      </Shell>
-    );
-  }
   const options =
     params.get("portal") === "custom" ? { container: customHost } : {};
   return (
@@ -69,29 +62,30 @@ const FixtureLayout = () => {
     </div>
   );
 };
-const Books = () => <h1>Book collection</h1>;
-const Pages = () => <h1>Page collection</h1>;
-const rtl = params.get("dir") === "rtl";
-const i18n = createAdminI18n();
-await i18n.changeLanguage(rtl ? "ar" : "en");
+const entities = [
+  { key: "books", label: "Books", singularLabel: "Book" },
+  { key: "pages", label: "Pages", singularLabel: "Page" },
+].map((entity) => {
+  const record = { id: "1", title: `Sample ${entity.singularLabel}` };
+  return defineAdminEntity({
+    ...entity,
+    adapter: {
+      get: (id) => Promise.resolve(id === record.id ? record : null),
+      list: () => Promise.resolve({ items: [record], total: 1 }),
+    },
+    parseValues: (): never => {
+      throw new Error("This collection is read-only.");
+    },
+    reference: ({ id, title }) => ({ id, label: title }),
+  });
+});
 const app = createAdminApplication({
-  Root: FixtureLayout,
-  entities: (
-    [
-      ["books", "Books", Books],
-      ["pages", "Pages", Pages],
-    ] as const
-  ).map(([key, label, list]) => ({
-    adapter: { list: () => Promise.resolve({ items: [], total: 0 }) },
-    key,
-    label,
-    reference: (record: { id: string }) => ({ id: record.id, label }),
-    screens: { list },
-    singularLabel: label,
-  })),
-  history: createMemoryHistory({ initialEntries: ["/books"] }),
-  i18n,
-  realtime: false,
+  entities,
+  history: createMemoryHistory({ initialEntries: ["/"] }),
+  ...(params.get("dir") === "rtl"
+    ? { i18n: createAdminI18n({ lng: "ar" }) }
+    : {}),
+  ...(params.has("portal") ? { Root: FixtureLayout } : {}),
 });
 const root = document.querySelector("#root");
 if (!root) {

@@ -5,6 +5,7 @@ import { AdminProvider } from "@bezny/admin";
 import { defineAdminEntity } from "@bezny/admin/adapters";
 import {
   AdminApplicationProvider,
+  AdminApplicationShell,
   AdminEntityScreen,
   createAdminApplication,
 } from "@bezny/admin/application";
@@ -62,6 +63,7 @@ for (const component of [
   DefaultAdminPageHeader,
   useAdminBuildingBlocks,
   AdminApplicationProvider,
+  AdminApplicationShell,
   createAdminApplication,
   createAdminRuntime,
   AdminEntityScreen,
