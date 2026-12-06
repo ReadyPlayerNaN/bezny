@@ -81,7 +81,11 @@ export const LoginScreen = ({
         <Heading level={1} id={titleId}>
           {labels.title}
         </Heading>
-        {description ? <div id={descriptionId}>{description}</div> : null}
+        {description ? (
+          <div className={styles.description} id={descriptionId}>
+            {description}
+          </div>
+        ) : null}
         <form
           className={styles.form}
           aria-labelledby={titleId}
@@ -95,6 +99,7 @@ export const LoginScreen = ({
           })}
         >
           <EmailField<LoginCredentials>
+            className={styles.credential}
             control={form.control}
             name="email"
             label={labels.email}
@@ -106,6 +111,7 @@ export const LoginScreen = ({
             }}
           />
           <TextField<LoginCredentials>
+            className={styles.credential}
             control={form.control}
             name="password"
             label={labels.password}
@@ -114,16 +120,23 @@ export const LoginScreen = ({
             readOnly={pending}
             rules={{ required: labels.passwordRequired }}
           />
-          {failed ? <p role="alert">{labels.loginError}</p> : null}
-          <Submit fullWidth loading={pending}>
+          {failed ? (
+            <p className={styles.error} role="alert">
+              {labels.loginError}
+            </p>
+          ) : null}
+          <Submit className={styles.action} fullWidth loading={pending}>
             {labels.submit}
           </Submit>
           {socialProviders.length > 0 ? (
-            <>
-              <p className={styles.separator}>{labels.separator}</p>
+            <div className={styles.social}>
+              <p className={styles.separator}>
+                <span>{labels.separator}</span>
+              </p>
               {socialProviders.map((provider) => (
                 <Button
                   key={provider.id}
+                  className={styles.action}
                   variant="secondary"
                   fullWidth
                   disabled={pending}
@@ -134,7 +147,7 @@ export const LoginScreen = ({
                   {provider.label}
                 </Button>
               ))}
-            </>
+            </div>
           ) : null}
         </form>
       </section>

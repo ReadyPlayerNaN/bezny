@@ -1,15 +1,22 @@
 @use "sass:map";
 @use "../tokens/css-properties";
+@use "../tokens/structural";
 @use "../tokens/surfaces";
 
-$-definitions: ();
+$-definitions: (
+  "input-font-size": structural.token("login-input-font-size"),
+  "touch-target": structural.token("login-touch-target"),
+);
 @each $name
     in (
       background,
       text,
+      muted,
+      danger,
       border,
       border-width,
       radius,
+      padding,
       padding-large,
       gap,
       font-family,

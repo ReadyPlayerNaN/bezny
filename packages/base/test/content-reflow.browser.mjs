@@ -75,6 +75,7 @@ const loginMarkup = renderToStaticMarkup(
     description: longLabel,
     labels: {
       email: longLabel,
+      separator: longLabel,
       submit: "Mit dem vorhandenen Benutzerkonto und Passwort anmelden",
     },
     onLogin: unexpectedAction,
@@ -83,6 +84,22 @@ const loginMarkup = renderToStaticMarkup(
     ],
   })
 );
+
+const mobileLoginMarkup = renderToStaticMarkup(
+  createElement(LoginScreen, {
+    description: "Use your work account to sign in.",
+    onLogin: unexpectedAction,
+    socialProviders: [
+      {
+        id: "github",
+        label: "Continue with GitHub",
+        onLogin: unexpectedAction,
+      },
+    ],
+  })
+);
+
+const loginDocument = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}body{margin:0}</style>${mobileLoginMarkup}`;
 
 const readColorsAndThumbPosition = (control) =>
   control.evaluate((element) => ({
@@ -138,6 +155,97 @@ test("forced colors distinguish switch state, invalidity and focus", async (cont
     "text-decoration-line",
     "none"
   );
+});
+
+test("login is frameless and offers large touch targets on phones", async (context) => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+  });
+  context.after(() => browser.close());
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { height: 844, width: 390 },
+  });
+  await page.setContent(loginDocument);
+  const panel = page.getByRole("region", { name: "Sign in" });
+  const form = page.getByRole("form", { name: "Sign in" });
+  const email = page.getByLabel("Email");
+  const password = page.getByLabel("Password");
+  const submit = page.getByRole("button", { exact: true, name: "Sign in" });
+  const provider = page.getByRole("button", { name: "Continue with GitHub" });
+
+  await expect(panel).toHaveCSS("box-shadow", "none");
+  await expect(form).toHaveAccessibleDescription(
+    "Use your work account to sign in."
+  );
+  const formBounds = await form.boundingBox();
+  assert.ok(formBounds && formBounds.y < 150 && formBounds.width >= 350);
+  await expect(email).toHaveCSS("font-size", "16px");
+  await expect(password).toHaveCSS("font-size", "16px");
+  const controls = await Promise.all(
+    [email, password, submit, provider].map((control) => control.boundingBox())
+  );
+  assert.ok(controls.every((bounds) => bounds && bounds.height >= 48));
+});
+
+for (const viewport of [
+  { height: 260, width: 390 },
+  { height: 320, width: 740 },
+]) {
+  test(`login fits and keeps actions reachable at ${viewport.width}×${viewport.height}`, async (context) => {
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+    });
+    context.after(() => browser.close());
+    const page = await browser.newPage({
+      hasTouch: true,
+      isMobile: true,
+      viewport,
+    });
+    await page.setContent(loginDocument);
+    await expect(
+      page.getByRole("heading", { name: "Sign in" })
+    ).toBeInViewport();
+    const provider = page.getByRole("button", { name: "Continue with GitHub" });
+    await expect(provider).not.toBeInViewport();
+    const tabOrder = [
+      page.getByLabel("Email"),
+      page.getByLabel("Password"),
+      page.getByRole("button", { exact: true, name: "Sign in" }),
+      provider,
+    ];
+    /* oxlint-disable eslint/no-await-in-loop -- Verify each step in the native tab sequence. */
+    for (const control of tabOrder) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+    }
+    /* oxlint-enable eslint/no-await-in-loop */
+    await expect(provider).toBeInViewport();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      viewport.width
+    );
+  });
+}
+
+test("login restores the centered card at the compact breakpoint", async (context) => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
+  });
+  context.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { height: 900, width: 639 } });
+  await page.setContent(loginDocument);
+  const panel = page.getByRole("region", { name: "Sign in" });
+  await expect(panel).toHaveCSS("border-top-width", "0px");
+
+  await page.setViewportSize({ height: 900, width: 640 });
+  await expect(panel).toHaveCSS("border-top-width", "1px");
+  await expect(panel).not.toHaveCSS("box-shadow", "none");
+  const bounds = await panel.boundingBox();
+  assert.ok(bounds);
+  assert.equal(bounds.width, 512);
+  assert.ok(Math.abs(bounds.y + bounds.height / 2 - 450) < 1);
 });
 
 for (const direction of ["ltr", "rtl"]) {

@@ -1,18 +1,27 @@
+@use "../tokens/viewports";
 @use "login-appearance" as appearance;
 
 .screen {
   @include appearance.declarations;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  place-items: center;
+  place-items: start center;
   min-block-size: 100dvh;
   box-sizing: border-box;
-  padding: min(appearance.token("padding-large"), 4vi);
+  padding:
+    calc(appearance.token("padding-large") + env(safe-area-inset-top))
+    calc(appearance.token("padding") + env(safe-area-inset-right))
+    calc(appearance.token("padding-large") + env(safe-area-inset-bottom))
+    calc(appearance.token("padding") + env(safe-area-inset-left));
   background: appearance.token("background");
   color: appearance.token("text");
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
+
+  @include viewports.at-least(compact) {
+    align-items: safe center;
+  }
 }
 
 .panel {
@@ -20,20 +29,67 @@
   inline-size: 100%;
   max-inline-size: appearance.token("dialog-width");
   overflow-wrap: anywhere;
-  padding: min(appearance.token("padding-large"), 4vi);
-  border: appearance.token("border-width") solid appearance.token("border");
-  border-radius: appearance.token("radius");
-  box-shadow: appearance.token("shadow");
+
+  @include viewports.at-least(compact) {
+    padding: appearance.token("padding-large");
+    border: appearance.token("border-width") solid appearance.token("border");
+    border-radius: appearance.token("radius");
+    box-shadow: appearance.token("shadow");
+  }
+}
+
+.description {
+  margin-block-start: appearance.token("gap");
+  color: appearance.token("muted");
+}
+
+.form,
+.social {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: appearance.token("gap");
+  gap: appearance.token("padding");
   margin-block-start: appearance.token("padding-large");
+
+  .credential,
+  .action {
+    min-block-size: appearance.token("touch-target");
+  }
+
+  .credential {
+    // Avoid focus zoom on iOS at the default text size.
+    font-size: appearance.token("input-font-size");
+  }
+
+  .action {
+    padding-block: appearance.token("gap");
+  }
+}
+
+.error {
+  margin: 0;
+  color: appearance.token("danger");
+}
+
+.social {
+  gap: appearance.token("gap");
 }
 
 .separator {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: appearance.token("gap");
   margin: 0;
+  color: appearance.token("muted");
   text-align: center;
+
+  &::before,
+  &::after {
+    content: "";
+    border-block-start: appearance.token("border-width") solid
+      appearance.token("border");
+  }
 }
