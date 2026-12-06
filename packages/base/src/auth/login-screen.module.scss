@@ -81,11 +81,20 @@
   }
 
   .provider {
+    min-inline-size: min(100%, appearance.token("provider-min-width"));
     padding-inline: appearance.token("gap");
+    border: 0;
     background-color: transparent;
     font-size: appearance.token("font-size");
     line-height: appearance.token("line-height");
     font-weight: appearance.token("provider-font-weight");
+
+    &:has(.providerLogo) {
+      inline-size: appearance.token("touch-target");
+      block-size: appearance.token("touch-target");
+      min-inline-size: 0;
+      padding: 0;
+    }
   }
 }
 
@@ -109,11 +118,9 @@
 }
 
 .providers {
-  display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, appearance.token("provider-min-width")), 1fr)
-  );
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: appearance.token("gap");
 }
 

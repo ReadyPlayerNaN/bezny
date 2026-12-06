@@ -145,7 +145,6 @@ export const LoginScreen = ({
                     key={provider.id}
                     className={`${styles.action} ${styles.provider}`}
                     variant="secondary"
-                    fullWidth
                     disabled={pending}
                     aria-label={provider.logo ? provider.label : undefined}
                     title={provider.logo ? provider.label : undefined}

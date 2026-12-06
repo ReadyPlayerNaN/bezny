@@ -86,6 +86,12 @@ const loginMarkup = renderToStaticMarkup(
   })
 );
 
+const fixtureLogo = createElement(
+  "svg",
+  { viewBox: "0 0 24 24" },
+  createElement("circle", { cx: 12, cy: 12, r: 10 })
+);
+
 const mobileLoginMarkup = renderToStaticMarkup(
   createElement(LoginScreen, {
     description: "Use your work account to sign in.",
@@ -94,6 +100,7 @@ const mobileLoginMarkup = renderToStaticMarkup(
       {
         id: "github",
         label: "GitHub",
+        logo: fixtureLogo,
         onLogin: unexpectedAction,
       },
     ],
@@ -247,15 +254,9 @@ const providerNames = [
   "Slack",
 ];
 
-const fixtureLogo = createElement(
-  "svg",
-  { viewBox: "0 0 24 24" },
-  createElement("circle", { cx: 12, cy: 12, r: 10 })
-);
-
-for (const { width, height, rows } of [
-  { height: 568, rows: 3, width: 320 },
-  { height: 600, rows: 2, width: 390 },
+for (const { width, height } of [
+  { height: 568, width: 320 },
+  { height: 600, width: 390 },
 ]) {
   test(`eight logo-only login providers fit without scrolling at ${width}×${height}`, async (context) => {
     const browser = await chromium.launch({
@@ -307,7 +308,8 @@ for (const { width, height, rows } of [
     const bounds = await buttons.evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().toJSON())
     );
-    assert.equal(new Set(bounds.map(({ top }) => top)).size, rows);
+    const rows = new Set(bounds.map(({ top }) => top));
+    assert.equal(rows.size, 2);
     assert.ok(
       bounds.every(
         (rect) =>
@@ -315,9 +317,16 @@ for (const { width, height, rows } of [
           rect.bottom <= height &&
           rect.left >= 0 &&
           rect.right <= width &&
-          rect.height >= 48
+          rect.height === 48 &&
+          rect.width === 48
       )
     );
+    for (const top of rows) {
+      const row = bounds.filter((rect) => rect.top === top);
+      const left = Math.min(...row.map((rect) => rect.left));
+      const right = Math.max(...row.map((rect) => rect.right));
+      assert.equal(left + right, width);
+    }
   });
 }
 
@@ -344,9 +353,13 @@ test("login restores the centered card at the compact breakpoint", async (contex
   assert.ok(Math.abs(bounds.y + bounds.height / 2 - 450) < 1);
 
   await expect(submit).not.toHaveCSS("background-color", transparent);
+  await expect(provider).toHaveCSS("border-top-width", "0px");
+  await expect(provider).toHaveCSS("width", "48px");
+  await expect(provider).toHaveCSS("height", "48px");
   await expect(provider).toHaveCSS("background-color", transparent);
   await provider.hover();
   await expect(provider).not.toHaveCSS("background-color", transparent);
+  await expect(provider).toHaveCSS("border-top-width", "0px");
   await page.mouse.move(0, 0);
 
   await expect(screen).toHaveCSS("background-color", "rgb(245, 247, 249)");
