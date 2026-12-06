@@ -13,19 +13,37 @@
 }
 .layout {
   --shell-content-gutter: #{appearance.token("gutter-mobile")};
+  background: appearance.token("canvas");
+  > :is(header, nav) {
+    border-color: appearance.token("divider");
+  }
+  > footer {
+    border-block-start: appearance.token("border-width") solid
+      appearance.token("divider");
+    background: appearance.token("background");
+    color: appearance.token("muted");
+    font-size: appearance.token("chrome-font-size");
+    line-height: appearance.token("chrome-line-height");
+  }
   @include viewports.at-least(compact) {
     --shell-content-gutter: #{appearance.token("gutter-compact")};
   }
   @include viewports.at-least(wide) {
     --shell-content-gutter: #{appearance.token("gutter-wide")};
+    > nav[popover] {
+      border-inline-end: appearance.token("border-width") solid
+        appearance.token("divider");
+    }
   }
 }
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  max-inline-size: appearance.token("content-measure");
+  margin-inline: auto;
   gap: appearance.token("gutter-compact");
-  @include viewports.at-least(compact) {
-    gap: appearance.token("gutter-wide");
+  @include viewports.at-least(wide) {
+    gap: appearance.token("padding-large");
   }
 }
 .pageHeader {
@@ -41,6 +59,10 @@
   padding-block: appearance.token("padding-small");
   > strong {
     min-inline-size: 0;
+    color: appearance.token("text");
+    font-family: appearance.token("font-family");
+    font-size: appearance.token("chrome-font-size");
+    line-height: appearance.token("chrome-line-height");
     overflow-wrap: anywhere;
   }
 }
@@ -77,13 +99,8 @@
   gap: appearance.token("gap");
 }
 .pageHeadingRow {
-  align-items: flex-start;
-  flex-direction: column;
-  @include viewports.at-least(compact) {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
+  justify-content: space-between;
+  column-gap: appearance.token("padding");
 }
 .pageHeadingRow > .pageHeading {
   min-inline-size: 0;
@@ -125,6 +142,7 @@
 }
 .pageDescription {
   margin: 0;
+  color: appearance.token("muted");
   overflow-wrap: anywhere;
 }
 .form {

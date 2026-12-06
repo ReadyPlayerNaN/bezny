@@ -226,6 +226,8 @@ For entity applications, keep the built-in `AdminApplicationShell` unless you ne
 
 `AdminPage` composes a named section, an explicit level-one Bezny heading, optional description and action content, and page children. Heading IDs are unique and automatically associated with the section. Both blocks forward native root props and React 19 refs. A page belongs inside the layout's main landmark; compose sub-sections with appropriate heading levels rather than using another page for every panel.
 
+The default layout places the toolbar and navigation on a surface distinct from the workspace canvas. The current entity stays highlighted across its collection, detail and edit views. Default pages limit their inline size to `72rem` on large screens. Theme-aware `--bezny-control-admin-chrome-*` aliases include `canvas`, `divider`, `accent-tint`, `content-measure` and responsive gutters; adjust the corresponding structural tokens rather than replacing the layout.
+
 ### Categorized entity navigation
 
 Give an entity an optional `category` path when calling `defineAdminEntity`:

@@ -74,6 +74,8 @@ $-definitions: (
   "color-brand-text": -mixed-color("color-product-normal", "mix-weight-70"),
   "color-brand-hover": -mixed-color("color-product-normal", "mix-weight-90"),
   "color-brand-active": -mixed-color("color-product-normal", "mix-weight-80"),
+  "color-brand-tint":
+    -mixed-color("color-white", "mix-weight-90", "color-product-normal"),
   "color-neutral": foundational.token("color-cloud-normal"),
   "color-neutral-hover": -mixed-color("color-cloud-normal", "mix-weight-90"),
   "color-neutral-active": -mixed-color("color-cloud-normal", "mix-weight-80"),
@@ -100,6 +102,7 @@ $-definitions: (
   "blur-backdrop": foundational.size(8),
   "field-gap": foundational.size(4),
   "form-measure": foundational.size(672),
+  "workspace-measure": foundational.size(1152),
   "field-font-size": foundational.size(14),
   "field-line-height": foundational.size(20),
   "field-label-weight": foundational.token("font-weight-500"),
@@ -148,6 +151,8 @@ $-definitions: (
 
 $-dark-colors: (
   "color-brand-text": foundational.token("color-product-light"),
+  "color-brand-tint":
+    -mixed-color("color-ink-normal", "mix-weight-80", "color-product-normal"),
   "badge-critical-background":
     foundational.token("color-badge-critical-dark-soft"),
   "badge-critical-text": foundational.token("color-red-light"),

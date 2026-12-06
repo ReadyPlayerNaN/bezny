@@ -1,4 +1,5 @@
 @use "./admin-chrome-appearance" as appearance;
+@use "../../base/src/tokens/forced-colors-focus";
 
 // The sidebar uses disclosure rows, not the bordered cards of a content accordion.
 .navigation .list {
@@ -20,11 +21,15 @@
   }
   line-height: appearance.token("line-height");
   &[data-current-branch] {
-    text-decoration: underline;
+    color: appearance.token("accent-text");
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
   }
 }
 .navigation {
   @include appearance.declarations;
+  padding-inline: appearance.token("padding-small");
   a.link,
   .trigger {
     padding-inline-start: calc(
@@ -32,7 +37,21 @@
         appearance.token("gap")
     );
   }
-  a[data-current-collection]:not([aria-current="page"]) {
-    text-decoration: underline;
+  a.link {
+    border-radius: appearance.token("radius");
+    &:hover {
+      background: appearance.token("canvas");
+    }
+    &:is([aria-current="page"], [data-current-collection]) {
+      background: appearance.token("accent-tint");
+      color: appearance.token("accent-text");
+      font-weight: appearance.token("font-weight");
+      @media (forced-colors: active) {
+        text-decoration: underline;
+      }
+    }
+    &:focus-visible {
+      @include forced-colors-focus.visible;
+    }
   }
 }

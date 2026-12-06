@@ -183,6 +183,8 @@ test("the desktop sidebar remains visible and keeps link focus", async (context)
   await expect(
     main.getByRole("heading", { name: "Sample Page" })
   ).toBeVisible();
+  await expect(pages).not.toHaveAttribute("aria-current", "page");
+  await expect(pages).toHaveAttribute("data-current-collection", "");
   const header = page.getByRole("banner");
   await expect(
     header.getByRole("button", { name: "Refresh records" })
@@ -191,4 +193,37 @@ test("the desktop sidebar remains visible and keeps link focus", async (context)
   const palette = page.getByRole("dialog", { name: "Command palette" });
   await palette.getByRole("option", { name: "List Books" }).click();
   await expect(main.getByRole("heading", { name: "Books" })).toBeVisible();
+});
+
+test("the default workspace separates chrome and active navigation in both themes", async (context) => {
+  const page = await fixture.browser.newPage({
+    colorScheme: "light",
+    viewport: { height: 900, width: 1720 },
+  });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const workspace = page
+    .getByRole("region", { exact: true, name: "Books" })
+    .and(page.locator("[aria-labelledby]"));
+  await expect(workspace).toHaveCSS("max-inline-size", "1152px");
+  const nav = page.getByRole("navigation", { name: "Entities" });
+  const active = nav.getByRole("link", { name: "Books" });
+  const tones = async () => ({
+    active: await active.evaluate(
+      (node) => getComputedStyle(node).backgroundColor
+    ),
+    canvas: await page
+      .getByRole("banner")
+      .evaluate((node) => getComputedStyle(node.parentElement).backgroundColor),
+    nav: await nav.evaluate((node) => getComputedStyle(node).backgroundColor),
+  });
+  const light = await tones();
+  await page.emulateMedia({ colorScheme: "dark" });
+  const dark = await tones();
+  for (const scheme of [light, dark]) {
+    assert.equal(new Set(Object.values(scheme)).size, 3);
+  }
+  assert.notEqual(light.canvas, dark.canvas);
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(active).toHaveCSS("text-decoration-line", "underline");
 });
