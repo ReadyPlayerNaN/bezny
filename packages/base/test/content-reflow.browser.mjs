@@ -167,7 +167,7 @@ test("forced colors distinguish switch state, invalidity and focus", async (cont
   );
 });
 
-test("login is frameless and offers large touch targets on phones", async (context) => {
+test("mobile login is frameless and uses standard credential controls", async (context) => {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
   });
@@ -194,17 +194,19 @@ test("login is frameless and offers large touch targets on phones", async (conte
   );
   const formBounds = await form.boundingBox();
   assert.ok(formBounds && formBounds.y < 150 && formBounds.width >= 350);
-  await expect(email).toHaveCSS("font-size", "16px");
-  await expect(password).toHaveCSS("font-size", "16px");
-  const controls = await Promise.all(
-    [email, password, submit, provider].map((control) => control.boundingBox())
-  );
-  assert.ok(controls.every((bounds) => bounds && bounds.height >= 48));
+  await expect(email).toHaveCSS("font-size", "14px");
+  await expect(email).toHaveCSS("height", "38px");
+  await expect(password).toHaveCSS("font-size", "14px");
+  await expect(password).toHaveCSS("height", "38px");
+  await expect(submit).toHaveCSS("height", "40px");
+  const submitBounds = await submit.boundingBox();
+  assert.ok(submitBounds && submitBounds.width < formBounds.width);
+  await expect(provider).toHaveCSS("height", "48px");
 });
 
 for (const viewport of [
   { height: 260, width: 390 },
-  { height: 320, width: 740 },
+  { height: 285, width: 740 },
 ]) {
   test(`login fits and keeps actions reachable at ${viewport.width}×${viewport.height}`, async (context) => {
     const browser = await chromium.launch({

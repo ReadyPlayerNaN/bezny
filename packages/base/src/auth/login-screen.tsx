@@ -103,7 +103,6 @@ export const LoginScreen = ({
           })}
         >
           <EmailField<LoginCredentials>
-            className={styles.credential}
             control={form.control}
             name="email"
             label={labels.email}
@@ -115,7 +114,6 @@ export const LoginScreen = ({
             }}
           />
           <TextField<LoginCredentials>
-            className={styles.credential}
             control={form.control}
             name="password"
             label={labels.password}
@@ -129,9 +127,7 @@ export const LoginScreen = ({
               {labels.loginError}
             </p>
           ) : null}
-          <Submit className={styles.action} fullWidth loading={pending}>
-            {labels.submit}
-          </Submit>
+          <Submit loading={pending}>{labels.submit}</Submit>
           {socialProviders.length > 0 ? (
             <fieldset className={styles.social}>
               <legend className={styles.legend}>
@@ -143,7 +139,7 @@ export const LoginScreen = ({
                 {socialProviders.map((provider) => (
                   <Button
                     key={provider.id}
-                    className={`${styles.action} ${styles.provider}`}
+                    className={styles.provider}
                     variant="secondary"
                     disabled={pending}
                     aria-label={provider.logo ? provider.label : undefined}

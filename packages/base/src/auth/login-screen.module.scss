@@ -66,23 +66,14 @@
   gap: appearance.token("padding");
   margin-block-start: appearance.token("padding-large");
 
-  .credential,
-  .action {
-    min-block-size: appearance.token("touch-target");
-  }
-
-  .credential {
-    // Avoid focus zoom on iOS at the default text size.
-    font-size: appearance.token("input-font-size");
-  }
-
-  .action {
-    padding-block: appearance.token("gap");
+  > button {
+    justify-self: start;
   }
 
   .provider {
+    min-block-size: appearance.token("touch-target");
     min-inline-size: min(100%, appearance.token("provider-min-width"));
-    padding-inline: appearance.token("gap");
+    padding: appearance.token("gap");
     border: 0;
     background-color: transparent;
     font-size: appearance.token("font-size");
