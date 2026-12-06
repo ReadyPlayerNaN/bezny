@@ -227,3 +227,32 @@ test("the default workspace separates chrome and active navigation in both theme
   await page.emulateMedia({ forcedColors: "active" });
   await expect(active).toHaveCSS("text-decoration-line", "underline");
 });
+
+test("the default collection shares a panel with pagination and distinguishes selection", async (context) => {
+  const page = await fixture.browser.newPage({
+    colorScheme: "light",
+    hasTouch: true,
+    isMobile: true,
+    viewport: { height: 800, width: 390 },
+  });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const main = page.getByRole("main");
+  const records = main.locator("[data-admin-collection-records]");
+  const panel = records.locator("..");
+  await expect(
+    records.getByRole("link", { name: "Sample Book" })
+  ).toBeVisible();
+  await expect(panel.getByRole("navigation")).toBeVisible();
+  await expect(panel).toHaveCSS("border-start-start-radius", "16px");
+  const row = records.getByRole("group");
+  const originalBackground = await row.evaluate(
+    (node) => getComputedStyle(node).backgroundColor
+  );
+  await row.getByRole("checkbox").check();
+  await expect(row).toHaveAttribute("data-selected", "true");
+  await expect(row).not.toHaveCSS("background-color", originalBackground);
+  assert.ok(
+    await main.evaluate((node) => node.scrollWidth <= node.clientWidth)
+  );
+});

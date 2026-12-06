@@ -2,8 +2,54 @@
 @use "../../base/src/tokens/forced-colors-focus";
 @use "../../base/src/tokens/viewports";
 
+.collectionPanel,
+.recordDetails {
+  @include appearance.declarations;
+  border: appearance.token("border-width") solid appearance.token("divider");
+  border-radius: appearance.token("panel-radius");
+  background: appearance.token("background");
+}
+.collectionPanel > .pagination {
+  padding: appearance.token("padding-small") appearance.token("padding");
+  border-block-start: appearance.token("border-width") solid
+    appearance.token("divider");
+}
 .collectionRecords {
   --entity-row-selection-alignment: flex-start;
+  > div > [data-selection-id] {
+    border-color: appearance.token("divider");
+    &:first-child {
+      border-start-start-radius: inherit;
+      border-start-end-radius: inherit;
+    }
+    &:last-child {
+      border-block-end: 0;
+    }
+    &:hover,
+    &:focus-within {
+      background: appearance.token("canvas");
+    }
+    &[data-selected="true"] {
+      background: appearance.token("accent-tint");
+    }
+  }
+}
+.recordTitle {
+  color: appearance.token("accent-text");
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}
+.collectionRecords,
+.collectionRecords > div {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+.empty {
+  margin: 0;
+  padding: appearance.token("padding");
+  color: appearance.token("muted");
 }
 
 .collectionTools {
@@ -30,7 +76,7 @@
     flex-direction: row;
   }
   margin: 0;
-  margin-block-start: appearance.token("gap");
+  margin-block-start: appearance.token("compact");
   > div {
     display: flex;
     flex-wrap: wrap;
@@ -53,22 +99,37 @@
 }
 
 .recordDetails {
-  @include appearance.declarations;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: appearance.token("padding");
   margin: 0;
+  padding: appearance.token("padding");
   overflow-wrap: anywhere;
+  &:empty {
+    display: none;
+  }
   > div {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: appearance.token("compact");
+    gap: appearance.token("gap");
     min-inline-size: 0;
+    @include viewports.at-least(wide) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+      column-gap: appearance.token("padding");
+    }
+    &:not(:first-child) {
+      padding-block-start: appearance.token("padding");
+      border-block-start: appearance.token("border-width") solid
+        appearance.token("divider");
+    }
   }
   dt {
     min-inline-size: 0;
     color: appearance.token("muted");
+    font-size: appearance.token("metadata-size");
+    line-height: appearance.token("metadata-line");
   }
   dd {
     min-inline-size: 0;
@@ -111,14 +172,17 @@
   gap: appearance.token("gap");
 }
 .pagination {
-  flex-direction: column;
-  align-items: flex-start;
   @include viewports.at-least(compact) {
-    flex-direction: row;
-    align-items: center;
     justify-content: space-between;
   }
-  color: appearance.token("text");
+  > output {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    @include viewports.below(compact) {
+      flex-basis: 100%;
+    }
+  }
+  color: appearance.token("muted");
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
@@ -155,12 +219,16 @@
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     transition: background-color appearance.token("duration-interaction") ease;
   }
-  &:hover,
-  &[aria-current="page"] {
+  &:hover {
     background: appearance.token("hover");
   }
   &[aria-current="page"] {
-    text-decoration: underline;
+    border-color: appearance.token("accent-text");
+    background: appearance.token("accent-tint");
+    color: appearance.token("accent-text");
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
   }
   &:focus-visible {
     outline: none;

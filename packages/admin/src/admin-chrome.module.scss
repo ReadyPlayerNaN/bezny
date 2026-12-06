@@ -123,21 +123,41 @@
 }
 .createLink {
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
-  padding: appearance.token("padding-small") appearance.token("padding");
-  border: appearance.token("border-width") solid appearance.token("border");
+  justify-content: center;
+  gap: appearance.token("gap");
+  min-block-size: appearance.token("create-height");
+  max-inline-size: 100%;
+  padding-inline: appearance.token("padding");
+  border: appearance.token("border-width") solid transparent;
   border-radius: appearance.token("radius");
-  background: appearance.token("background");
-  color: appearance.token("accent");
+  background: appearance.token("create-background");
+  color: appearance.token("create-text");
+  font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
+  font-weight: appearance.token("font-weight");
   line-height: appearance.token("line-height");
-  cursor: pointer;
+  text-decoration: none;
+  overflow-wrap: anywhere;
   &:hover {
-    background: appearance.token("hover");
+    background: appearance.token("create-hover");
   }
   &:focus-visible {
+    outline: none;
     box-shadow: appearance.token("focus-ring");
     @include forced-colors-focus.visible;
+  }
+  @media (forced-colors: active) {
+    border-color: LinkText;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  svg {
+    flex: none;
+    inline-size: 1em;
+    block-size: 1em;
   }
 }
 .pageDescription {
@@ -153,6 +173,24 @@
   min-inline-size: 0;
   justify-self: start;
   gap: appearance.token("padding-large");
+}
+.entityForm {
+  box-sizing: border-box;
+  padding: appearance.token("gutter-mobile");
+  border: appearance.token("border-width") solid appearance.token("divider");
+  border-radius: appearance.token("panel-radius");
+  background: appearance.token("background");
+  @include viewports.at-least(compact) {
+    padding: appearance.token("padding-large");
+  }
+  > .fields {
+    gap: appearance.token("padding");
+  }
+  > .actions {
+    padding-block-start: appearance.token("padding");
+    border-block-start: appearance.token("border-width") solid
+      appearance.token("divider");
+  }
 }
 .registeredSelect {
   @include appearance.declarations;
