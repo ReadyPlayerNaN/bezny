@@ -4,13 +4,13 @@ Build an admin by registering your entities. Bezny supplies the responsive layou
 
 ## Quickstart: register an entity
 
-In an existing browser app with React and React DOM 19:
+In a browser app with React and React DOM 19 and bundler support for CSS imports (for example, Vite’s React TypeScript template):
 
 ```sh
 pnpm add @bezny/admin @bezny/base
 ```
 
-Use a `<div id="root"></div>` in the HTML and a standard viewport meta tag (`width=device-width, initial-scale=1`) for mobile. This complete `src/main.tsx` example opens a read-only Documents collection with clickable record details:
+Use a `<div id="root"></div>` in the HTML and a standard viewport meta tag (`width=device-width, initial-scale=1`) for mobile. With TypeScript, keep your bundler’s CSS import declarations enabled (`vite/client` on Vite). This complete `src/main.tsx` example opens a read-only Documents collection with clickable record details:
 
 ```tsx
 import { defineAdminEntity } from "@bezny/admin/adapters";
