@@ -24,7 +24,7 @@ The workspace also mounts [`AdminKeyboardNavigation`](../admin/README.md#optiona
 ## Login and account demo
 
 - **Email/password:** `editor@example.com` / `bezny-demo`. Incorrect credentials show a retryable error; required fields and email format use RHF validation.
-- **Social login:** choose **Google** or **GitHub** under **Other sign-in options** to simulate that provider's user. The browser simulation issues a mock token for that identity; no authentication server, network request, OAuth popup, or real provider account is involved.
+- **Social login:** choose the **Google** or **GitHub** logo under **Other sign-in options** to simulate that provider's user. The browser simulation issues a mock token for that identity; no authentication server, network request, OAuth popup, or real provider account is involved.
 - The main header's **avatar menu** shows the current name/email, **Edit account**, language radio options, and **Log out**. Edit account updates the display name and email in an RHF form; Save updates avatar initials, and Cancel/Escape discards edits. Profile edits do not change the fixed demo login credentials.
 - Deep-link URLs are retained through sign-in. Logout hides the admin screens, clears selection/notices/deletion requests, and returns to an empty login form. Editorial records remain in the shared worker after logout.
 

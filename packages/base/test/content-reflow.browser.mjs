@@ -247,11 +247,17 @@ const providerNames = [
   "Slack",
 ];
 
+const fixtureLogo = createElement(
+  "svg",
+  { viewBox: "0 0 24 24" },
+  createElement("circle", { cx: 12, cy: 12, r: 10 })
+);
+
 for (const { width, height, rows } of [
   { height: 568, rows: 3, width: 320 },
   { height: 600, rows: 2, width: 390 },
 ]) {
-  test(`eight named login providers fit without scrolling at ${width}×${height}`, async (context) => {
+  test(`eight logo-only login providers fit without scrolling at ${width}×${height}`, async (context) => {
     const browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
     });
@@ -272,6 +278,7 @@ for (const { width, height, rows } of [
         socialProviders: providerNames.map((name) => ({
           id: name,
           label: name,
+          logo: fixtureLogo,
           onLogin: unexpectedAction,
         })),
       })
@@ -281,7 +288,22 @@ for (const { width, height, rows } of [
       name: "Další možnosti přihlášení",
     });
     const buttons = providers.getByRole("button");
-    await expect(buttons).toHaveText(providerNames);
+    await expect(buttons).toHaveText(providerNames.map(() => ""));
+    const names = await buttons.evaluateAll((elements) =>
+      elements.map((button) => ({
+        label: button.getAttribute("aria-label"),
+        title: button.title,
+      }))
+    );
+    assert.deepEqual(
+      names,
+      providerNames.map((name) => ({ label: name, title: name }))
+    );
+    const logo = providers
+      .getByRole("button", { exact: true, name: "Google" })
+      .locator("svg");
+    await expect(logo).toHaveCSS("width", "24px");
+    await expect(logo).toHaveCSS("height", "24px");
     const bounds = await buttons.evaluateAll((elements) =>
       elements.map((element) => element.getBoundingClientRect().toJSON())
     );

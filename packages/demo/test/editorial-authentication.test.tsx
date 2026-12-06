@@ -65,6 +65,19 @@ describe("demo authentication", () => {
     expect(screen.queryByLabelText(/^Password/u)).toBeNull();
   });
 
+  it("shows only the provider logos and gives each button a name and title", async () => {
+    await renderLogin();
+    const google = screen.getByRole("button", { name: "Google" });
+    const github = screen.getByRole("button", { name: "GitHub" });
+    expect([google, github].map((button) => button.textContent)).toStrictEqual([
+      "",
+      "",
+    ]);
+    expect([google.title, github.title]).toStrictEqual(["Google", "GitHub"]);
+    expect(google.querySelector("svg path")).not.toBeNull();
+    expect(github.querySelector("svg path")).not.toBeNull();
+  });
+
   it.each([
     { id: "google", initials: "GE", provider: "Google" },
     { id: "github", initials: "GE", provider: "GitHub" },
@@ -72,7 +85,9 @@ describe("demo authentication", () => {
     "simulates $provider sign-in and returns to a clean login on logout",
     async ({ provider, id, initials }) => {
       const { application, user } = await renderLogin();
-      await user.click(screen.getByRole("button", { name: provider }));
+      const button = screen.getByRole("button", { name: provider });
+      button.focus();
+      await user.keyboard("{Enter}");
       await screen.findByRole("heading", { name: "Welcome to Bezny" });
       expect(application.store.get(editorialUserAtom)?.provider).toBe(id);
       expect(

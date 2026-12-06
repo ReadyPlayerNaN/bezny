@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { demoEditorialUser, demoPassword } from "./editorial-auth-contract.js";
 import { editorialAuthenticationAtom } from "./editorial-auth-state.js";
+import { githubLogo, googleLogo } from "./editorial-provider-logos.js";
 
 /** Deliberately simulated authentication: never use this as an access-control boundary. */
 export const EditorialLogin = () => {
@@ -36,6 +37,7 @@ export const EditorialLogin = () => {
         {
           id: "google",
           label: "Google",
+          logo: googleLogo,
           onLogin: async () => {
             await authentication.signInSocial("google");
           },
@@ -43,6 +45,7 @@ export const EditorialLogin = () => {
         {
           id: "github",
           label: "GitHub",
+          logo: githubLogo,
           onLogin: async () => {
             await authentication.signInSocial("github");
           },

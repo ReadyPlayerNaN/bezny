@@ -43,6 +43,7 @@ An explicit `level` takes precedence over the inherited level. Native HTML attri
     {
       id: "github",
       label: "GitHub",
+      logo: <GitHubLogo />,
       onLogin: authentication.signInWithGitHub,
     },
   ]}
@@ -51,9 +52,9 @@ An explicit `level` takes precedence over the inherited level. Native HTML attri
 
 Callbacks may be synchronous or asynchronous. Pending authentication disables both login paths; rejected callbacks display a generic accessible error and allow retry. `labels` overrides all headings, field labels, validation and failure messages for localization; `description` accepts instructions. Import `LoginScreen` from `@bezny/base` and the shared stylesheet as above.
 
-Below the [compact breakpoint](#viewports), the form starts at the top without a card border or shadow. At compact widths and above it sits in a centered, `28rem` card on a muted canvas. A centered introduction and outlined provider buttons keep the primary sign-in action visually distinct. Use provider names alone as `label`; `labels.separator` names the whole group. Options sit in a responsive grid in the order provided, without hiding any behind a menu. Both layouts scroll with the page when space is short, leave room for device safe-area insets, and default to `3rem` fields and buttons and `1rem` credential text. For edge-to-edge layouts, the host can enable safe-area insets with `viewport-fit=cover` on its viewport meta tag.
+Below the [compact breakpoint](#viewports), the form starts at the top without a card border or shadow. At compact widths and above it sits in a centered, `28rem` card on a muted canvas. A centered introduction and outlined provider buttons keep the primary sign-in action visually distinct. Pass an SVG or image element as `logo` to show only the logo. The provider `label` is used as the button’s accessible name and `title`, or as visible text if no logo is supplied. `labels.separator` names the whole group. Options sit in a responsive grid in the order provided, without hiding any behind a menu. Both layouts scroll with the page when space is short, leave room for device safe-area insets, and default to `3rem` fields and buttons and `1rem` credential text. For edge-to-edge layouts, the host can enable safe-area insets with `viewport-fit=cover` on its viewport meta tag.
 
-Login control aliases (`--bezny-control-login-*`) bind structural tokens on the screen. Card and canvas: background, canvas, border, border-width, radius, shadow, dialog-width, and panel-padding. Content: text, muted, danger, padding, padding-large, gap, font-family, font-size, line-height, title-font-size, title-line-height, mobile-title-font-size, and mobile-title-line-height. Form controls: input-font-size, provider-font-weight, provider-min-width, and touch-target. Customize structural aliases where they are declared, rather than bypassing the token chain.
+Login control aliases (`--bezny-control-login-*`) bind structural tokens on the screen. Card and canvas: background, canvas, border, border-width, radius, shadow, dialog-width, and panel-padding. Content: text, muted, danger, padding, padding-large, gap, font-family, font-size, line-height, title-font-size, title-line-height, mobile-title-font-size, and mobile-title-line-height. Form controls: input-font-size, provider-font-weight, provider-logo-size, provider-min-width, and touch-target. Customize structural aliases where they are declared, rather than bypassing the token chain.
 
 ## Icons
 

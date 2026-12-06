@@ -139,10 +139,10 @@ const pressKey = async (page, key, windowsVirtualKeyCode) => {
 
 const login = async (page) => {
   await page.waitFor(
-    "[...document.querySelectorAll('button')].some(button => button.textContent === 'Google')"
+    `document.querySelector('button[aria-label="Google"]') !== null`
   );
   await page.evaluate(
-    "[...document.querySelectorAll('button')].find(button => button.textContent === 'Google').click()"
+    `document.querySelector('button[aria-label="Google"]').click()`
   );
   await page.waitFor(
     "document.querySelector('[aria-label=\"Account menu\"]') !== null"
@@ -461,7 +461,7 @@ test(
     );
     await third.evaluate(`(() => {
       document.documentElement.style.fontSize = '200%';
-      [...document.querySelectorAll('button')].find(button => button.textContent === 'Google').focus();
+      document.querySelector('button[aria-label="Google"]').focus();
     })()`);
     await pressKey(third, "Enter", 13);
     await third.waitFor(

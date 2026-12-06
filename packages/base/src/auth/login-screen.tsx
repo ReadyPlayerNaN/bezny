@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useForm } from "react-hook-form";
 
 import { Heading } from "../content/heading.js";
@@ -15,6 +15,8 @@ export interface LoginCredentials {
 export interface SocialLoginProvider {
   id: string;
   label: string;
+  /** Optional SVG or image displayed instead of the visible label. */
+  logo?: ReactElement;
   onLogin: () => void | Promise<void>;
 }
 export interface LoginScreenLabels {
@@ -145,11 +147,19 @@ export const LoginScreen = ({
                     variant="secondary"
                     fullWidth
                     disabled={pending}
+                    aria-label={provider.logo ? provider.label : undefined}
+                    title={provider.logo ? provider.label : undefined}
                     onClick={async () => {
                       await authenticate(provider.onLogin);
                     }}
                   >
-                    {provider.label}
+                    {provider.logo ? (
+                      <span className={styles.providerLogo} aria-hidden="true">
+                        {provider.logo}
+                      </span>
+                    ) : (
+                      provider.label
+                    )}
                   </Button>
                 ))}
               </div>

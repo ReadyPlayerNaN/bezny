@@ -89,6 +89,13 @@
   }
 }
 
+.providerLogo > :is(svg, img) {
+  display: block;
+  inline-size: appearance.token("provider-logo-size");
+  block-size: appearance.token("provider-logo-size");
+  object-fit: contain;
+}
+
 .error {
   margin: 0;
   color: appearance.token("danger");
