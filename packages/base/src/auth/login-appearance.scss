@@ -4,7 +4,16 @@
 @use "../tokens/surfaces";
 
 $-definitions: (
+  "canvas": structural.token("login-canvas"),
+  "border": structural.token("login-border"),
+  "radius": structural.token("login-radius"),
+  "shadow": structural.token("login-shadow"),
+  "dialog-width": structural.token("login-width"),
+  "panel-padding": structural.token("login-panel-padding"),
+  "title-font-size": structural.token("login-title-font-size"),
+  "title-line-height": structural.token("login-title-line-height"),
   "input-font-size": structural.token("login-input-font-size"),
+  "provider-font-weight": structural.token("login-provider-font-weight"),
   "touch-target": structural.token("login-touch-target"),
 );
 @each $name
@@ -13,17 +22,13 @@ $-definitions: (
       text,
       muted,
       danger,
-      border,
       border-width,
-      radius,
       padding,
       padding-large,
       gap,
       font-family,
       font-size,
-      line-height,
-      shadow,
-      dialog-width
+      line-height
     )
 {
   $-definitions: map.set($-definitions, $name, surfaces.token($name));

@@ -77,6 +77,7 @@ const loginMarkup = renderToStaticMarkup(
       email: longLabel,
       separator: longLabel,
       submit: "Mit dem vorhandenen Benutzerkonto und Passwort anmelden",
+      title: longLabel,
     },
     onLogin: unexpectedAction,
     socialProviders: [
@@ -176,6 +177,9 @@ test("login is frameless and offers large touch targets on phones", async (conte
   const provider = page.getByRole("button", { name: "Continue with GitHub" });
 
   await expect(panel).toHaveCSS("box-shadow", "none");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Sign in" })
+  ).toHaveCSS("text-align", "center");
   await expect(form).toHaveAccessibleDescription(
     "Use your work account to sign in."
   );
@@ -222,6 +226,7 @@ for (const viewport of [
     }
     /* oxlint-enable eslint/no-await-in-loop */
     await expect(provider).toBeInViewport();
+    await expect(provider).not.toHaveCSS("box-shadow", "none");
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth),
       viewport.width
@@ -236,7 +241,11 @@ test("login restores the centered card at the compact breakpoint", async (contex
   context.after(() => browser.close());
   const page = await browser.newPage({ viewport: { height: 900, width: 639 } });
   await page.setContent(loginDocument);
+  const screen = page.getByRole("main");
   const panel = page.getByRole("region", { name: "Sign in" });
+  const submit = page.getByRole("button", { exact: true, name: "Sign in" });
+  const provider = page.getByRole("button", { name: "Continue with GitHub" });
+  const transparent = "rgba(0, 0, 0, 0)";
   await expect(panel).toHaveCSS("border-top-width", "0px");
 
   await page.setViewportSize({ height: 900, width: 640 });
@@ -244,8 +253,21 @@ test("login restores the centered card at the compact breakpoint", async (contex
   await expect(panel).not.toHaveCSS("box-shadow", "none");
   const bounds = await panel.boundingBox();
   assert.ok(bounds);
-  assert.equal(bounds.width, 512);
+  assert.equal(bounds.width, 448);
   assert.ok(Math.abs(bounds.y + bounds.height / 2 - 450) < 1);
+
+  await expect(submit).not.toHaveCSS("background-color", transparent);
+  await expect(provider).toHaveCSS("background-color", transparent);
+  await provider.hover();
+  await expect(provider).not.toHaveCSS("background-color", transparent);
+  await page.mouse.move(0, 0);
+
+  await expect(screen).toHaveCSS("background-color", "rgb(245, 247, 249)");
+  await expect(panel).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(screen).toHaveCSS("background-color", "rgb(23, 27, 30)");
+  await expect(panel).toHaveCSS("background-color", "rgb(37, 43, 47)");
+  await expect(provider).toHaveCSS("background-color", transparent);
 });
 
 for (const direction of ["ltr", "rtl"]) {

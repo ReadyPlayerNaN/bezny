@@ -82,6 +82,8 @@ $-definitions: (
   "color-danger-active": -mixed-color("color-red-normal", "mix-weight-80"),
   "color-danger-text": -mixed-color("color-red-normal", "mix-weight-80"),
   "color-border": foundational.token("color-slate-normal"),
+  "color-divider": foundational.token("color-cloud-normal"),
+  "color-canvas": foundational.token("color-cloud-light"),
   "color-page": foundational.token("color-white"),
   "color-on-accent": foundational.token("color-white"),
   "color-text-strong": foundational.token("color-ink-dark"),
@@ -128,7 +130,10 @@ $-definitions: (
   "panel-width": foundational.size(256),
   "command-list-max-height": foundational.size(320),
   "dialog-width": foundational.size(512),
+  "sign-in-width": foundational.size(448),
+  "panel-radius": foundational.size(16),
   "panel-shadow": foundational.token("shadow-panel"),
+  "panel-shadow-subtle": foundational.token("shadow-panel-subtle"),
   "overlay-background": foundational.token("color-overlay"),
   "overlay-z-index": foundational.token("z-index-overlay"),
   "spacing-compact": foundational.size(4),
@@ -137,6 +142,7 @@ $-definitions: (
   "spacing-small": foundational.size(8),
   "spacing-normal": foundational.size(16),
   "spacing-large": foundational.size(24),
+  "spacing-roomy": foundational.size(32),
 );
 
 $-dark-colors: (
@@ -160,6 +166,8 @@ $-dark-colors: (
   "color-text-strong": foundational.token("color-cloud-light"),
   "color-text-normal": foundational.token("color-cloud-muted"),
   "color-page": foundational.token("color-ink-dark"),
+  "color-canvas": foundational.token("color-ink-dark"),
+  "color-divider": foundational.token("color-ink-soft"),
   "color-surface": foundational.token("color-ink-normal"),
   "color-surface-disabled": foundational.token("color-ink-dark"),
   "color-danger-text": foundational.token("color-red-light"),

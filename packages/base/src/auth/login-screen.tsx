@@ -78,14 +78,16 @@ export const LoginScreen = ({
   return (
     <main className={[styles.screen, className].filter(Boolean).join(" ")}>
       <section className={styles.panel} aria-labelledby={titleId}>
-        <Heading level={1} id={titleId}>
-          {labels.title}
-        </Heading>
-        {description ? (
-          <div className={styles.description} id={descriptionId}>
-            {description}
-          </div>
-        ) : null}
+        <header className={styles.intro}>
+          <Heading className={styles.title} level={1} id={titleId}>
+            {labels.title}
+          </Heading>
+          {description ? (
+            <div className={styles.description} id={descriptionId}>
+              {description}
+            </div>
+          ) : null}
+        </header>
         <form
           className={styles.form}
           aria-labelledby={titleId}
@@ -136,7 +138,7 @@ export const LoginScreen = ({
               {socialProviders.map((provider) => (
                 <Button
                   key={provider.id}
-                  className={styles.action}
+                  className={`${styles.action} ${styles.provider}`}
                   variant="secondary"
                   fullWidth
                   disabled={pending}
