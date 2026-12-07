@@ -159,6 +159,10 @@
   flex-wrap: wrap;
   gap: appearance.token("gap");
 }
+.filters > button {
+  min-block-size: appearance.token("height");
+  border-radius: appearance.token("radius");
+}
 .pagination {
   @include viewports.at-least(compact) {
     justify-content: space-between;
@@ -186,6 +190,9 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   flex-wrap: wrap;
+}
+.pageNavigation > button {
+  border-radius: appearance.token("radius");
 }
 .pageSize label {
   min-inline-size: 0;

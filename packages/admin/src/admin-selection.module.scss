@@ -32,13 +32,16 @@
   gap: appearance.token("gap");
   padding: appearance.token("gap");
   border: appearance.token("border-width") solid appearance.token("border");
-  border-radius: appearance.token("radius");
+  border-radius: appearance.token("panel-radius");
   background: appearance.token("background");
   color: appearance.token("text");
   box-shadow: appearance.token("shadow");
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
+  > button {
+    border-radius: appearance.token("radius");
+  }
   > span {
     min-inline-size: 0;
     overflow-wrap: anywhere;

@@ -271,3 +271,39 @@ test("the default collection separates record cards and distinguishes selection"
     await main.evaluate((node) => node.scrollWidth <= node.clientWidth)
   );
 });
+
+test("admin toolbar, filter and pagination controls share a height and corner radius", async (context) => {
+  const page = await fixture.browser.newPage({
+    viewport: { height: 800, width: 390 },
+  });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const header = page.getByRole("banner");
+  const navigationTrigger = header.getByRole("button", {
+    name: "Open navigation",
+  });
+  const pager = page.getByRole("main").getByRole("navigation");
+  const controls = [
+    navigationTrigger,
+    header.getByRole("button", { name: "Command palette" }),
+    header.getByRole("button", { name: "Refresh records" }),
+    page.getByRole("button", { name: "Search: All" }),
+    page.getByRole("button", { name: "Status: All" }),
+    pager.getByRole("button", { name: "Previous page" }),
+    pager.getByRole("link", { name: "Page 1" }),
+    pager.getByRole("combobox"),
+  ];
+  await Promise.all(
+    controls.flatMap((control) => [
+      expect(control).toBeVisible(),
+      expect(control).toHaveCSS("height", "40px"),
+      expect(control).toHaveCSS("border-radius", "6px"),
+    ])
+  );
+  await navigationTrigger.press("Enter");
+  const drawerClose = page
+    .getByRole("navigation", { name: "Entities" })
+    .getByRole("button", { name: "Close navigation" });
+  await expect(drawerClose).toHaveCSS("height", "40px");
+  await expect(drawerClose).toHaveCSS("border-radius", "6px");
+});

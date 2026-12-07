@@ -122,6 +122,7 @@ const CommandPalette = ({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <IconButton
+          className={styles.iconAction}
           ref={trigger}
           id={triggerId}
           variant="secondary"

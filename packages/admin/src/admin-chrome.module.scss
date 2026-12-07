@@ -16,6 +16,9 @@
   background: appearance.token("canvas");
   > :is(header, nav) {
     border-color: appearance.token("divider");
+    > div > button[popovertarget] {
+      border-radius: appearance.token("radius");
+    }
   }
   > footer {
     border-block-start: appearance.token("border-width") solid
@@ -74,6 +77,10 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+button.iconAction {
+  @include appearance.declarations;
+  border-radius: appearance.token("radius");
+}
 .portalHost {
   display: contents;
 }
@@ -127,7 +134,7 @@
   align-items: center;
   justify-content: center;
   gap: appearance.token("gap");
-  min-block-size: appearance.token("create-height");
+  min-block-size: appearance.token("height");
   max-inline-size: 100%;
   padding-inline: appearance.token("padding");
   border: appearance.token("border-width") solid transparent;
@@ -301,6 +308,8 @@
 }
 .paletteDismiss {
   flex-shrink: 0;
+  box-sizing: border-box;
+  min-block-size: appearance.token("height");
   padding-inline: appearance.token("gap");
   border: appearance.token("border-width") solid appearance.token("border");
   border-radius: appearance.token("radius");

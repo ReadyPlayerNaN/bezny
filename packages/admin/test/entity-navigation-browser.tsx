@@ -77,6 +77,14 @@ const entities = [
         Promise.resolve(records.find((record) => record.id === id) ?? null),
       list: () => Promise.resolve({ items: records, total: records.length }),
     },
+    filters: [
+      { key: "search", label: "Search" },
+      {
+        key: "status",
+        label: "Status",
+        options: [{ label: "Draft", value: "draft" }],
+      },
+    ],
     parseValues: (): never => {
       throw new Error("This collection is read-only.");
     },

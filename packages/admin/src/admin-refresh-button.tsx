@@ -36,6 +36,7 @@ export const AdminRefreshButton = ({
   return (
     <>
       <IconButton
+        className={styles.iconAction}
         variant="secondary"
         icon={RefreshCw}
         aria-label={command.label}

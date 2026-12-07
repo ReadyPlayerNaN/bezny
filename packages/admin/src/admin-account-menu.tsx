@@ -163,6 +163,7 @@ export const AdminAccountMenu = ({
       <DropdownMenu dir={i18n.dir()} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <IconButton
+            className={styles.iconAction}
             variant="secondary"
             ref={triggerRef}
             aria-label={t("accountMenu")}
