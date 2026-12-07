@@ -258,7 +258,7 @@ test("the default collection separates record cards and distinguishes selection"
   const firstBounds = await row.boundingBox();
   const secondBounds = await second.boundingBox();
   assert.ok(firstBounds && secondBounds);
-  assert.equal(secondBounds.y - firstBounds.y - firstBounds.height, 12);
+  assert.equal(secondBounds.y - firstBounds.y - firstBounds.height, 8);
   await expect(main.getByRole("navigation")).toBeVisible();
   await expect(records.getByRole("navigation")).toHaveCount(0);
   const originalBackground = await row.evaluate(
@@ -272,7 +272,13 @@ test("the default collection separates record cards and distinguishes selection"
   );
 });
 
-test("admin toolbar, filter and pagination controls share a height and corner radius", async (context) => {
+const expectControlGeometry = async (control, height) => {
+  await expect(control).toBeVisible();
+  await expect(control).toHaveCSS("height", height);
+  await expect(control).toHaveCSS("border-radius", "6px");
+};
+
+test("listing filters are more compact than toolbar and pagination controls", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 800, width: 390 },
   });
@@ -283,23 +289,24 @@ test("admin toolbar, filter and pagination controls share a height and corner ra
     name: "Open navigation",
   });
   const pager = page.getByRole("main").getByRole("navigation");
-  const controls = [
+  const standardControls = [
     navigationTrigger,
     header.getByRole("button", { name: "Command palette" }),
     header.getByRole("button", { name: "Refresh records" }),
-    page.getByRole("button", { name: "Search: All" }),
-    page.getByRole("button", { name: "Status: All" }),
     pager.getByRole("button", { name: "Previous page" }),
     pager.getByRole("link", { name: "Page 1" }),
     pager.getByRole("combobox"),
   ];
-  await Promise.all(
-    controls.flatMap((control) => [
-      expect(control).toBeVisible(),
-      expect(control).toHaveCSS("height", "40px"),
-      expect(control).toHaveCSS("border-radius", "6px"),
-    ])
-  );
+  const filters = [
+    page.getByRole("button", { name: "Search: All" }),
+    page.getByRole("button", { name: "Status: All" }),
+  ];
+  await Promise.all([
+    ...standardControls.map((control) =>
+      expectControlGeometry(control, "40px")
+    ),
+    ...filters.map((control) => expectControlGeometry(control, "32px")),
+  ]);
   await navigationTrigger.press("Enter");
   const drawerClose = page
     .getByRole("navigation", { name: "Entities" })

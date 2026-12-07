@@ -160,7 +160,7 @@
   gap: appearance.token("gap");
 }
 .filters > button {
-  min-block-size: appearance.token("height");
+  min-block-size: appearance.token("filter-height");
   border-radius: appearance.token("radius");
 }
 .pagination {

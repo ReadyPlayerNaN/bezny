@@ -4,7 +4,8 @@
 
 $-definitions: (
   "gap": surfaces.token("gap"),
-  "card-gap": structural.token("admin-gutter-mobile"),
+  "card-gap": surfaces.token("gap"),
+  "filter-height": structural.token("filter-button-height"),
   "metadata-size": structural.token("admin-chrome-font-size"),
   "metadata-line": structural.token("admin-chrome-line-height"),
   "compact": surfaces.token("compact"),
