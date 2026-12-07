@@ -29,6 +29,7 @@
 .editorialContent [data-admin-record-details] {
   > [data-admin-column="body"] {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-column: 1 / -1;
     gap: appearance.token("field-gap");
     max-inline-size: appearance.token("reading-measure");

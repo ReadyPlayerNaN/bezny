@@ -286,7 +286,9 @@ test(
       const selection = document.querySelector('button[data-selection-control]')?.parentElement;
       const row = selection.closest('fieldset');
       const selectionInset = selection.getBoundingClientRect().top - row.getBoundingClientRect().top;
-      return { columns: getComputedStyle(record).gridTemplateColumns, selectionAtTop: Math.abs(selectionInset - parseFloat(getComputedStyle(row).paddingTop)) < 1 };
+      const style = getComputedStyle(row);
+      const contentInset = parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
+      return { columns: getComputedStyle(record).gridTemplateColumns, selectionAtTop: Math.abs(selectionInset - contentInset) < 1 };
     })()`);
     assert.equal(narrowLayout.columns.split(" ").length, 1);
     assert.equal(narrowLayout.selectionAtTop, true);
