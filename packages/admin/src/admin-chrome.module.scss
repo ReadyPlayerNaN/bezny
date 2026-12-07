@@ -77,9 +77,18 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+.layout > header > div > button[popovertarget],
+button.iconAction {
+  inline-size: appearance.token("header-action-size");
+  block-size: appearance.token("header-action-size");
+}
 button.iconAction {
   @include appearance.declarations;
-  border-radius: appearance.token("radius");
+  min-inline-size: appearance.token("header-action-size");
+  max-inline-size: appearance.token("header-action-size");
+  min-block-size: appearance.token("header-action-size");
+  max-block-size: appearance.token("header-action-size");
+  border-radius: appearance.token("header-action-radius");
 }
 .portalHost {
   display: contents;

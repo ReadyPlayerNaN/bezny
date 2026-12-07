@@ -7,6 +7,8 @@
 $-definitions: (
   "palette-list-max-height": structural.token("command-list-max-height"),
   "header-height": structural.token("shell-header-height"),
+  "header-action-size": structural.token("admin-header-action-size"),
+  "header-action-radius": structural.token("admin-header-action-radius"),
   "form-measure": structural.token("admin-form-measure"),
   "content-measure": structural.token("admin-content-measure"),
   "canvas": structural.token("admin-canvas"),

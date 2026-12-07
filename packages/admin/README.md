@@ -165,6 +165,8 @@ The account menu, its edit dialog, and the command palette default to portal hos
 
 Authentication, authorization, account persistence, logout/session cleanup, application title and user data remain host-owned. The demo supplies only those bindings, its simulation-specific description and editorial content. No simulated-authentication logic is shipped as framework policy.
 
+The built-in header icon buttons use `--bezny-control-admin-chrome-header-action-size` (`2.25rem` by default). The refresh, command palette, and account buttons are circular; the drawer trigger retains the shared control radius.
+
 English, Czech and Arabic UI text lives in the package's `beznyAdmin.chrome` namespace; consumers can override the resource bundle through their app-scoped i18next setup. Styles consume `--bezny-control-admin-chrome-*` aliases of structural tokens, including header height, palette result height, typography, surfaces and focus states. Build output includes ESM entry points, declarations and `style.css`; React, base primitives, RHF, cmdk and state/router dependencies are not bundled copies.
 
 ## Optional letter-hint navigation

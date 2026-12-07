@@ -272,13 +272,13 @@ test("the default collection separates record cards and distinguishes selection"
   );
 });
 
-const expectControlGeometry = async (control, height) => {
+const expectControlGeometry = async (control, height, radius = "6px") => {
   await expect(control).toBeVisible();
   await expect(control).toHaveCSS("height", height);
-  await expect(control).toHaveCSS("border-radius", "6px");
+  await expect(control).toHaveCSS("border-radius", radius);
 };
 
-test("listing filters are more compact than toolbar and pagination controls", async (context) => {
+test("header actions are compact and round while listing filters remain smaller than pagination controls", async (context) => {
   const page = await fixture.browser.newPage({
     viewport: { height: 800, width: 390 },
   });
@@ -289,10 +289,11 @@ test("listing filters are more compact than toolbar and pagination controls", as
     name: "Open navigation",
   });
   const pager = page.getByRole("main").getByRole("navigation");
-  const standardControls = [
-    navigationTrigger,
+  const roundActions = [
     header.getByRole("button", { name: "Command palette" }),
     header.getByRole("button", { name: "Refresh records" }),
+  ];
+  const standardControls = [
     pager.getByRole("button", { name: "Previous page" }),
     pager.getByRole("link", { name: "Page 1" }),
     pager.getByRole("combobox"),
@@ -302,6 +303,12 @@ test("listing filters are more compact than toolbar and pagination controls", as
     page.getByRole("button", { name: "Status: All" }),
   ];
   await Promise.all([
+    expectControlGeometry(navigationTrigger, "36px"),
+    expect(navigationTrigger).toHaveCSS("width", "36px"),
+    ...roundActions.flatMap((control) => [
+      expectControlGeometry(control, "36px", "50%"),
+      expect(control).toHaveCSS("width", "36px"),
+    ]),
     ...standardControls.map((control) =>
       expectControlGeometry(control, "40px")
     ),
