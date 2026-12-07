@@ -137,26 +137,10 @@ describe("registration-driven editorial admin", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
-  it("keeps editorial context in the default shell’s footer slot", async () => {
+  it("does not render a context footer", async () => {
     await renderDemo();
-    const context = screen.getByRole("status", { name: "Current context" });
-    expect(
-      within(screen.getByRole("banner")).queryByRole("status", {
-        name: "Current context",
-      })
-    ).toBeNull();
-    expect(
-      within(screen.getByRole("main")).queryByRole("status", {
-        name: "Current context",
-      })
-    ).toBeNull();
-    expect(context.className).toContain("statusBar");
-    expect(context.textContent).toBe("Context: Articles");
-    expect(
-      within(screen.getByRole("contentinfo")).getByRole("status", {
-        name: "Current context",
-      })
-    ).toBe(context);
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+    expect(screen.queryByText(/^Context:/u)).toBeNull();
   });
 
   it("preserves shared header tool styling and account-language keyboard focus", async () => {
@@ -493,18 +477,18 @@ describe("registration-driven editorial admin", () => {
       sourceLocale: "en",
       title: "New article",
     });
-    expect(
-      screen.getByRole("status", { name: "Notifications" }).textContent
-    ).toBe("Article created.");
+    const notifications = within(
+      screen.getByRole("region", { name: "Notifications (F8)" })
+    );
+    await expect(
+      notifications.findByText("Article created.")
+    ).resolves.toBeDefined();
   });
 
   it("opens row detail and updates through the default page actions", async () => {
     const { user, main, application } = await renderDemo();
     await user.click(main.getByRole("link", { name: "Welcome to Bezny" }));
     await main.findByRole("heading", { level: 1, name: "Welcome to Bezny" });
-    expect(
-      screen.getByRole("status", { name: "Current context" }).textContent
-    ).toBe("Context: Article 1");
     await user.click(main.getByRole("button", { name: "Actions" }));
     await user.click(await screen.findByRole("menuitem", { name: "Edit" }));
     const title = await main.findByRole("textbox", { name: "Title" });
@@ -558,9 +542,12 @@ describe("registration-driven editorial admin", () => {
     await main.findByRole("heading", { level: 1, name: "Articles" });
     const records = await readRecords(application, "articles");
     expect(records.map((record) => record.id)).toStrictEqual(["2", "3"]);
-    expect(
-      screen.getByRole("status", { name: "Notifications" }).textContent
-    ).toBe("1 article deleted.");
+    const notifications = within(
+      screen.getByRole("region", { name: "Notifications (F8)" })
+    );
+    await expect(
+      notifications.findByText("1 article deleted.")
+    ).resolves.toBeDefined();
     expect(application.router.state.location.pathname).toBe("/articles");
   });
 
@@ -586,17 +573,9 @@ describe("registration-driven editorial admin", () => {
     await user.click(
       palette.getByRole("option", { name: "Select Welcome to Bezny" })
     );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("status", { name: "Current context" }).textContent
-      ).toBe("Context: Selected articles: 1")
-    );
+    await expect(main.findByText("Selected: 1")).resolves.toBeDefined();
     await runCommand(user, "Clear selection");
-    await waitFor(() =>
-      expect(
-        screen.getByRole("status", { name: "Current context" }).textContent
-      ).toBe("Context: Articles")
-    );
+    await waitFor(() => expect(main.queryByText("Selected: 1")).toBeNull());
   });
 
   it("opens shared bulk confirmation from the palette and displays an empty collection", async () => {
@@ -812,9 +791,6 @@ describe("registration-driven editorial admin", () => {
     expect(
       main.getByRole("heading", { level: 1, name: "Entity unavailable." })
     ).toBeDefined();
-    expect(
-      screen.getByRole("status", { name: "Current context" }).textContent
-    ).toBe("Context: No available article");
     const palette = await openPalette(user);
     expect(palette.queryByRole("option", { name: /^Delete/u })).toBeNull();
     expect(palette.queryByRole("option", { name: "Save" })).toBeNull();

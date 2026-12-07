@@ -1,10 +1,8 @@
 import { AdminApplicationShell } from "@bezny/admin/application";
-import {
-  useAdminEntityContext,
-  useAdminEntityRegistry,
-} from "@bezny/admin/context";
+import { useAdminEntityRegistry } from "@bezny/admin/context";
 import { AdminKeyboardNavigation } from "@bezny/admin/keyboard-navigation";
-import { useAtomValue } from "jotai";
+import { useAdminToasts } from "@bezny/admin/toasts";
+import { useAtomValue, useStore } from "jotai";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,38 +22,27 @@ const EditorialWorkspace = ({
 }: {
   screenRef: Ref<HTMLDivElement>;
 }) => {
-  const { t, i18n } = useTranslation("editorial");
+  const { t } = useTranslation("editorial");
   const [navigationEnabled, setNavigationEnabled] = useState(true);
-  const context = useAdminEntityContext();
-  let contextLabel = t("noEntity", {
-    entity:
-      context.entity?.singularLabel.toLocaleLowerCase() ??
-      i18n.t("beznyAdmin:entity"),
-  });
-  if (context.kind === "collection") {
-    contextLabel = context.entity?.label ?? "";
-  } else if (context.kind === "entity") {
-    contextLabel = `${context.entity?.singularLabel} ${context.recordId}`;
-  } else if (context.kind === "selection") {
-    contextLabel = t("selected", {
-      entity: context.entity?.label.toLocaleLowerCase(),
-      ids: context.selectedIds.join(", "),
-    });
-  }
   const notice = useAtomValue(noticeAtom);
   const registry = useAdminEntityRegistry();
-  const noticeEntity = notice ? registry.get(notice.entity) : undefined;
-  const noticeEntityLabel =
-    notice?.count === 1 ? noticeEntity?.singularLabel : noticeEntity?.label;
-  const noticeText = notice
-    ? t(notice.key, {
+  const store = useStore();
+  const { publish } = useAdminToasts();
+  useEffect(() => {
+    if (!notice || store.get(noticeAtom) !== notice) {
+      return;
+    }
+    store.set(noticeAtom, null);
+    const noticeEntity = registry.get(notice.entity);
+    const label =
+      notice.count === 1 ? noticeEntity?.singularLabel : noticeEntity?.label;
+    publish({
+      description: t(notice.key, {
         count: notice.count,
-        entity:
-          notice.key === "deleted"
-            ? noticeEntityLabel?.toLocaleLowerCase()
-            : noticeEntityLabel,
-      })
-    : "";
+        entity: notice.key === "deleted" ? label?.toLocaleLowerCase() : label,
+      }),
+    });
+  }, [notice, publish, registry, store, t]);
   return (
     <>
       <AdminKeyboardNavigation enabled={navigationEnabled} />
@@ -68,22 +55,6 @@ const EditorialWorkspace = ({
             navigationEnabled={navigationEnabled}
             onNavigationEnabledChange={setNavigationEnabled}
           />
-        }
-        footer={
-          <>
-            <output
-              className={styles.statusBar}
-              aria-label={t("currentContext")}
-            >
-              {t("context", { label: contextLabel })}
-            </output>
-            <output
-              className={styles.statusBar}
-              aria-label={t("notifications")}
-            >
-              {noticeText}
-            </output>
-          </>
         }
       />
     </>
@@ -108,6 +79,12 @@ export const EditorialAuthRoot = () => {
   const screen = useRef<HTMLDivElement>(null);
   const previousAuthenticated = useRef<boolean | null>(null);
   const authenticated = Boolean(user);
+  const { clear } = useAdminToasts();
+  useEffect(() => {
+    if (!authenticated) {
+      clear();
+    }
+  }, [authenticated, clear]);
   useLayoutEffect(() => {
     if (sessionStatus !== "ready") {
       return;

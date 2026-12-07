@@ -32,7 +32,7 @@ describe("editorial demo tokens", () => {
     );
   });
 
-  it("resolves footer typography through all four token layers", () => {
+  it("resolves reading typography through all four token layers", () => {
     const { css } = compileString(
       '@use "../../base/src/tokens"; @use "editorial-admin.module";',
       sassOptions
@@ -47,12 +47,12 @@ describe("editorial demo tokens", () => {
       const reference = value?.match(/^var\((?<token>--bezny-[\w-]+)\)$/u);
       return reference?.groups?.token ? resolve(reference.groups.token) : value;
     };
-    expect(resolve("--bezny-control-editorial-demo-font-size")).toBe(
-      resolve("--bezny-structural-surface-font-size")
+    expect(resolve("--bezny-control-editorial-demo-reading-line-height")).toBe(
+      resolve("--bezny-structural-editorial-reading-line-height")
     );
-    expect(resolve("--bezny-control-editorial-demo-line-height")).toMatch(
-      /rem$/u
-    );
+    expect(
+      resolve("--bezny-control-editorial-demo-reading-line-height")
+    ).toMatch(/rem$/u);
   });
 
   it("does not restyle package-owned chrome in the demo", () => {
@@ -62,13 +62,6 @@ describe("editorial demo tokens", () => {
     expect(css).not.toMatch(/\.(?:headerTools|pageHeader)\b/u);
     expect(css).not.toMatch(
       /\.editorialContent[^{}]*>\s*(?:header|main|nav|footer)\b/u
-    );
-  });
-
-  it("lets the footer slot’s status text wrap in flow", () => {
-    const { css } = compile(path.resolve("src/editorial-admin.module.scss"));
-    expect(css).toMatch(
-      /\.statusBar \{[^}]*overflow-wrap: anywhere;[^}]*font-size: var\(--bezny-control-editorial-demo-font-size\);/u
     );
     expect(css).not.toMatch(/\.(?:selectionBar|actionMenu|recordBody|form)\b/u);
   });

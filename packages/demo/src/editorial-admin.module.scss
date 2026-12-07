@@ -62,11 +62,3 @@
 .assignmentStatus:empty {
   position: absolute;
 }
-.statusBar {
-  display: block;
-  overflow-wrap: anywhere;
-  color: appearance.token("text");
-  font-family: appearance.token("font-family");
-  font-size: appearance.token("font-size");
-  line-height: appearance.token("line-height");
-}

@@ -9,8 +9,7 @@ $-definitions: (
   "reading-measure": structural.token("editorial-reading-measure"),
   "reading-line-height": structural.token("editorial-reading-line-height"),
 );
-@each $name in (accent-text, text, padding, font-family, font-size, line-height)
-{
+@each $name in (accent-text, padding) {
   $-definitions: map.set($-definitions, $name, surfaces.token($name));
 }
 

@@ -173,6 +173,12 @@ describe("editorial localization", () => {
     });
     expect(record?.content?.cs?.title).toBe("Nový název");
     expect(record?.content?.en?.title).toBe("Welcome to Bezny");
+    const notifications = within(
+      screen.getByRole("region", { name: "Notifications (F8)" })
+    );
+    await expect(
+      notifications.findByText("Article updated.")
+    ).resolves.toBeDefined();
     await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(
       await screen.findByRole("menuitemradio", {
@@ -180,9 +186,6 @@ describe("editorial localization", () => {
       })
     );
     await screen.findByRole("heading", { name: "Nový název" });
-    expect(screen.getByRole("status", { name: "Oznámení" }).textContent).toBe(
-      "Aktualizováno: Článek."
-    );
   });
 
   it("inherits RTL menu direction and retains Radix keyboard/focus behavior", async () => {
