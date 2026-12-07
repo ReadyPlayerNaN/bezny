@@ -228,7 +228,7 @@ test("the default workspace separates chrome and active navigation in both theme
   await expect(active).toHaveCSS("text-decoration-line", "underline");
 });
 
-test("the default collection shares a panel with pagination and distinguishes selection", async (context) => {
+test("the default collection separates record cards and distinguishes selection", async (context) => {
   const page = await fixture.browser.newPage({
     colorScheme: "light",
     hasTouch: true,
@@ -239,13 +239,28 @@ test("the default collection shares a panel with pagination and distinguishes se
   await page.goto(fixture.url);
   const main = page.getByRole("main");
   const records = main.locator("[data-admin-collection-records]");
-  const panel = records.locator("..");
-  await expect(
-    records.getByRole("link", { name: "Sample Book" })
-  ).toBeVisible();
-  await expect(panel.getByRole("navigation")).toBeVisible();
-  await expect(panel).toHaveCSS("border-start-start-radius", "16px");
-  const row = records.getByRole("group");
+  const rows = records.getByRole("group");
+  await expect(rows).toHaveCount(2);
+  const row = rows.filter({
+    has: page.getByRole("link", { name: "Sample Book" }),
+  });
+  const second = rows.filter({
+    has: page.getByRole("link", { name: "Another Book" }),
+  });
+  await Promise.all(
+    [row, second].flatMap((card) => [
+      expect(card).toHaveCSS("border-top-left-radius", "16px"),
+      expect(card).toHaveCSS("border-bottom-right-radius", "16px"),
+      expect(card).toHaveCSS("border-bottom-width", "1px"),
+    ])
+  );
+  await expect(records).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const firstBounds = await row.boundingBox();
+  const secondBounds = await second.boundingBox();
+  assert.ok(firstBounds && secondBounds);
+  assert.equal(secondBounds.y - firstBounds.y - firstBounds.height, 12);
+  await expect(main.getByRole("navigation")).toBeVisible();
+  await expect(records.getByRole("navigation")).toHaveCount(0);
   const originalBackground = await row.evaluate(
     (node) => getComputedStyle(node).backgroundColor
   );

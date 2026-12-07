@@ -2,32 +2,25 @@
 @use "../../base/src/tokens/forced-colors-focus";
 @use "../../base/src/tokens/viewports";
 
-.collectionPanel,
 .recordDetails {
   @include appearance.declarations;
   border: appearance.token("border-width") solid appearance.token("divider");
   border-radius: appearance.token("panel-radius");
   background: appearance.token("background");
 }
-.collectionPanel > .pagination {
-  padding: appearance.token("padding-small") appearance.token("padding");
-  border-block-start: appearance.token("border-width") solid
-    appearance.token("divider");
-}
 .collectionRecords {
+  @include appearance.declarations;
   --entity-row-selection-alignment: flex-start;
+  > div {
+    gap: appearance.token("card-gap");
+  }
   > div > [data-selection-id] {
-    border-color: appearance.token("divider");
-    &:first-child {
-      border-start-start-radius: inherit;
-      border-start-end-radius: inherit;
-    }
-    &:last-child {
-      border-block-end: 0;
-    }
+    border: appearance.token("border-width") solid appearance.token("divider");
+    border-radius: appearance.token("panel-radius");
+    background: appearance.token("background");
     &:hover,
     &:focus-within {
-      background: appearance.token("canvas");
+      border-color: appearance.token("border");
     }
     &[data-selected="true"] {
       background: appearance.token("accent-tint");
@@ -40,11 +33,6 @@
   &:focus-visible {
     text-decoration: underline;
   }
-}
-.collectionRecords,
-.collectionRecords > div {
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
 }
 .empty {
   margin: 0;

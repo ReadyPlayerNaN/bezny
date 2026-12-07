@@ -66,12 +66,16 @@ const entities = [
   { key: "books", label: "Books", singularLabel: "Book" },
   { key: "pages", label: "Pages", singularLabel: "Page" },
 ].map((entity) => {
-  const record = { id: "1", title: `Sample ${entity.singularLabel}` };
+  const records = [
+    { id: "1", title: `Sample ${entity.singularLabel}` },
+    { id: "2", title: `Another ${entity.singularLabel}` },
+  ];
   return defineAdminEntity({
     ...entity,
     adapter: {
-      get: (id) => Promise.resolve(id === record.id ? record : null),
-      list: () => Promise.resolve({ items: [record], total: 1 }),
+      get: (id) =>
+        Promise.resolve(records.find((record) => record.id === id) ?? null),
+      list: () => Promise.resolve({ items: records, total: records.length }),
     },
     parseValues: (): never => {
       throw new Error("This collection is read-only.");
