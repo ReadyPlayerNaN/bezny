@@ -8,8 +8,7 @@
   place-items: start center;
   min-block-size: 100dvh;
   box-sizing: border-box;
-  padding:
-    calc(appearance.token("panel-padding") + env(safe-area-inset-top))
+  padding: calc(appearance.token("panel-padding") + env(safe-area-inset-top))
     calc(appearance.token("padding") + env(safe-area-inset-right))
     calc(appearance.token("panel-padding") + env(safe-area-inset-bottom))
     calc(appearance.token("padding") + env(safe-area-inset-left));

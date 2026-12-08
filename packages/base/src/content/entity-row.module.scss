@@ -2,6 +2,12 @@
 @use "../tokens/forced-colors-focus";
 .list {
   display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list > li {
+  display: contents;
 }
 .row,
 .title {
@@ -12,6 +18,7 @@
   min-inline-size: 0;
   border: 0;
   position: relative;
+  scroll-margin-block: appearance.token("compact");
   display: flex;
   align-items: center;
   gap: appearance.token("gap");
@@ -93,6 +100,18 @@
   text-decoration: none;
   &:hover {
     text-decoration: underline;
+  }
+}
+// The title link keeps its visual line height but carries a comfortable hit
+// area and the shared ring: inline padding extends the target without
+// affecting layout.
+.title a {
+  padding-block: appearance.token("compact");
+  border-radius: appearance.token("radius");
+  &:focus-visible {
+    outline: none;
+    box-shadow: appearance.token("focus-ring");
+    @include forced-colors-focus.visible;
   }
 }
 .description,

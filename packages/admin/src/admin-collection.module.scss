@@ -14,10 +14,10 @@
 .collectionRecords {
   @include appearance.declarations;
   --entity-row-selection-alignment: flex-start;
-  > div {
+  > ul {
     gap: appearance.token("card-gap");
   }
-  > div > [data-selection-id] {
+  > ul > li > [data-selection-id] {
     border: appearance.token("border-width") solid appearance.token("divider");
     border-radius: appearance.token("panel-radius");
     background: appearance.token("background");

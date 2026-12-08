@@ -141,7 +141,7 @@ export const EntityRowList = ({
   const selectedRows = rows.filter((row) => selectedSet.has(row.id));
   const selectionDrag = useRowSelectionDrag(selectedIds, updateSelection);
   return (
-    <div className={styles.list} {...selectionDrag}>
+    <ul className={styles.list} {...selectionDrag}>
       {rows.map((row) => {
         const selectable = eligibleIds.has(row.id);
         const selected = selectedSet.has(row.id);
@@ -155,52 +155,53 @@ export const EntityRowList = ({
               : [...current, row.id];
           });
         return (
-          <SelectableRow
-            key={row.id}
-            ref={row.ref}
-            onContextMenuOpenChange={handleContextMenuOpenChange}
-            selectionId={row.id}
-            groupLabel={groupLabel?.(row)}
-            menuLabel={menuLabel?.(row)}
-            actionErrorLabel={actionErrorLabel}
-            selected={selected}
-            selectable={selectable}
-            selectLabel={
-              selectLabel?.(row, selected) ??
-              `${selected ? "Deselect" : "Select"} ${typeof row.title === "string" ? row.title : row.id}`
-            }
-            onSelect={handleSelect}
-            onSurfaceClick={() => {
-              if (selectedIds.length > 0) {
-                handleSelect();
+          <li key={row.id}>
+            <SelectableRow
+              ref={row.ref}
+              onContextMenuOpenChange={handleContextMenuOpenChange}
+              selectionId={row.id}
+              groupLabel={groupLabel?.(row)}
+              menuLabel={menuLabel?.(row)}
+              actionErrorLabel={actionErrorLabel}
+              selected={selected}
+              selectable={selectable}
+              selectLabel={
+                selectLabel?.(row, selected) ??
+                `${selected ? "Deselect" : "Select"} ${typeof row.title === "string" ? row.title : row.id}`
               }
-            }}
-            menuItems={
-              contexts.length > 1 && selectionActions !== undefined
-                ? selectionActions
-                : combineEntityRowActions(contexts, () => {
-                    if (selectionMenu && selectionActions === undefined) {
-                      updateSelection([]);
-                    }
-                  })
-            }
-            menuSummary={
-              contexts.length > 1
-                ? (menuSummary?.(contexts.length) ??
-                  `${contexts.length} selected`)
-                : null
-            }
-            variant={variant}
-            icon={row.icon}
-            decoration={row.decoration}
-            {...(onActionError ? { onActionError } : {})}
-            {...(menuContainer ? { menuContainer } : {})}
-          >
-            <EntityRowContent {...row} variant={variant} />
-          </SelectableRow>
+              onSelect={handleSelect}
+              onSurfaceClick={() => {
+                if (selectedIds.length > 0) {
+                  handleSelect();
+                }
+              }}
+              menuItems={
+                contexts.length > 1 && selectionActions !== undefined
+                  ? selectionActions
+                  : combineEntityRowActions(contexts, () => {
+                      if (selectionMenu && selectionActions === undefined) {
+                        updateSelection([]);
+                      }
+                    })
+              }
+              menuSummary={
+                contexts.length > 1
+                  ? (menuSummary?.(contexts.length) ??
+                    `${contexts.length} selected`)
+                  : null
+              }
+              variant={variant}
+              icon={row.icon}
+              decoration={row.decoration}
+              {...(onActionError ? { onActionError } : {})}
+              {...(menuContainer ? { menuContainer } : {})}
+            >
+              <EntityRowContent {...row} variant={variant} />
+            </SelectableRow>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 };
 export const EntityRow = ({

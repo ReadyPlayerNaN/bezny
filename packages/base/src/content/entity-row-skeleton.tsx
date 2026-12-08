@@ -59,12 +59,14 @@ export const EntityRowListSkeleton = ({
   }
   return (
     <LoadingSkeleton label={label} showLabel={showLabel}>
-      <div className={styles.list}>
+      <ul className={styles.list}>
         {Array.from({ length: rows }, (_, index) => (
           // oxlint-disable-next-line react/no-array-index-key, react-doctor/no-array-index-as-key -- Static, stateless placeholders have no record identity.
-          <EntityRowSkeleton key={index} {...rowProps} />
+          <li key={index}>
+            <EntityRowSkeleton {...rowProps} />
+          </li>
         ))}
-      </div>
+      </ul>
     </LoadingSkeleton>
   );
 };

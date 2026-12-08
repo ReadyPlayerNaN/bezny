@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Dispatch, MouseEvent, SetStateAction } from "react";
 
-const getSelectionRow = (event: MouseEvent<HTMLDivElement>) => {
+const getSelectionRow = (event: MouseEvent<HTMLElement>) => {
   if (!(event.target instanceof Element)) {
     return null;
   }
@@ -36,14 +36,14 @@ export const useRowSelectionDrag = (
   }, []);
   return {
     "data-selection-active": selectedIds.length > 0,
-    onClickCapture: (event: MouseEvent<HTMLDivElement>) => {
+    onClickCapture: (event: MouseEvent<HTMLElement>) => {
       if (suppressClick.current) {
         suppressClick.current = false;
         event.preventDefault();
         event.stopPropagation();
       }
     },
-    onMouseDownCapture: (event: MouseEvent<HTMLDivElement>) => {
+    onMouseDownCapture: (event: MouseEvent<HTMLElement>) => {
       drag.current = null;
       suppressClick.current = false;
       if (
@@ -66,7 +66,7 @@ export const useRowSelectionDrag = (
       event.preventDefault();
       drag.current = { lastId: id, moved: false, startId: id };
     },
-    onMouseOver: (event: MouseEvent<HTMLDivElement>) => {
+    onMouseOver: (event: MouseEvent<HTMLElement>) => {
       const { current } = drag;
       if (!current) {
         return;
