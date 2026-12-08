@@ -96,13 +96,6 @@ button.iconAction {
 .reloadBoundary {
   position: relative;
 }
-.stalenessCheckCorner {
-  position: absolute;
-  inset-block-start: appearance.token("padding-small");
-  inset-inline-end: appearance.token("gap");
-  pointer-events: none;
-  line-height: 0;
-}
 .progressStatus:empty {
   position: absolute;
 }

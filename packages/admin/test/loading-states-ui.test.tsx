@@ -136,7 +136,7 @@ describe("loading state presentations", () => {
     const activeRegion = region();
     expect([
       activeRegion.getAttribute("aria-busy"),
-      Boolean(activeRegion.querySelector('[class*="strip"]')),
+      Boolean(activeRegion.querySelector('[data-state="reloading"]')),
       refreshButton().getAttribute("aria-busy"),
       Boolean(screen.queryByRole("link", { name: "Original record" })),
     ]).toStrictEqual(["true", true, null, true]);
@@ -151,7 +151,7 @@ describe("loading state presentations", () => {
     await screen.findByRole("link", { name: "Fresh record" });
     expect([
       activeRegion.getAttribute("aria-busy"),
-      Boolean(activeRegion.querySelector('[class*="strip"]')),
+      Boolean(activeRegion.querySelector('[data-state="reloading"]')),
     ]).toStrictEqual([null, false]);
   });
 
@@ -204,18 +204,14 @@ describe("loading state presentations", () => {
     notify();
     await flush();
     const activeRegion = region();
-    expect(
-      activeRegion.querySelector('[class*="stalenessCheckCorner"]')
-    ).toBeTruthy();
+    expect(activeRegion.querySelector('[data-state="checking"]')).toBeTruthy();
     expect(activeRegion.getAttribute("aria-busy")).toBeNull();
     expect(statusTexts()).not.toContain("Refreshing records…");
     await act(async () => {
       probeGate.resolve(false);
       await flush();
     });
-    expect(
-      activeRegion.querySelector('[class*="stalenessCheckCorner"]')
-    ).toBeNull();
+    expect(activeRegion.querySelector('[data-state="checking"]')).toBeNull();
     expect(list).toHaveBeenCalledOnce();
   });
 
@@ -239,18 +235,14 @@ describe("loading state presentations", () => {
     await screen.findByRole("link", { name: "Original record" });
     notify();
     await flush();
-    expect(
-      region().querySelector('[class*="stalenessCheckCorner"]')
-    ).toBeTruthy();
+    expect(region().querySelector('[data-state="checking"]')).toBeTruthy();
     await act(async () => {
       probeGate.resolve(true);
       await flush();
     });
-    expect(
-      region().querySelector('[class*="stalenessCheckCorner"]')
-    ).toBeNull();
+    expect(region().querySelector('[data-state="checking"]')).toBeNull();
     expect(region().getAttribute("aria-busy")).toBe("true");
-    expect(region().querySelector('[class*="strip"]')).toBeTruthy();
+    expect(region().querySelector('[data-state="reloading"]')).toBeTruthy();
     await act(async () => {
       reloadGate.resolve({
         items: [{ id: "1", label: "Fresh record" }],

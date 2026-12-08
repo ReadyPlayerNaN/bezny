@@ -1,8 +1,7 @@
 import {
-  BackgroundReloadIndicator,
+  BackgroundActivityIndicator,
   Button,
   ExplicitLoadIndicator,
-  StalenessCheckIndicator,
 } from "@bezny/base";
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
@@ -43,8 +42,15 @@ export const AdminReloadBoundary = ({ children }: { children: ReactNode }) => {
   }
   const retained = data?.status === "ready";
   // Retained-page navigation presents its own veil on the records region;
-  // this boundary covers same-key reloads and staleness checks.
+  // this boundary covers same-key reloads and staleness checks. The dot
+  // stays mounted so settled, check, and reload transitions run in CSS.
   const activity = retained ? adminDataActivityPhase(data) : null;
+  let dotState: "checking" | "reloading" | null = null;
+  if (activity === "staleness-check") {
+    dotState = "checking";
+  } else if (activity === "background-reload") {
+    dotState = "reloading";
+  }
   return (
     <ReloadPresentationContext.Provider value>
       <section
@@ -54,14 +60,7 @@ export const AdminReloadBoundary = ({ children }: { children: ReactNode }) => {
         aria-busy={data?.refreshing || undefined}
         className={styles.reloadBoundary}
       >
-        {activity === "staleness-check" && (
-          <span className={styles.stalenessCheckCorner}>
-            <StalenessCheckIndicator />
-          </span>
-        )}
-        {activity === "background-reload" && (
-          <BackgroundReloadIndicator label={t("refreshing")} showLabel />
-        )}
+        <BackgroundActivityIndicator state={dotState} label={t("refreshing")} />
         {activity === "explicit-load" && (
           <ExplicitLoadIndicator label={t("refreshing")} />
         )}

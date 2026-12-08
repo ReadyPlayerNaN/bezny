@@ -83,10 +83,10 @@ Loading feedback follows [the four loading states](../../docs/loading-states.md)
 
 - **Initial loading** uses geometry-matched Base skeletons for the first collection or detail load, with exactly one localized status.
 - **Explicit user-invoked load** retains rendered data under `ExplicitLoadIndicator`'s translucent veil (records region for page navigation, the whole entity screen for operator refresh), with the initiating control's own spinner and one polite status. Page rows stay inert during page navigation, as before.
-- **Background reload** keeps the region readable under `BackgroundReloadIndicator`'s activity strip and quiet status chip whenever the session re-reads the same resource without an operator request (realtime notifications, post-mutation refresh).
-- **Background data check** shows the quiet `StalenessCheckIndicator` dot while an adapter `check` probe verifies currency; it announces nothing and escalates into the background reload presentation when data is stale.
+- **Background reload** keeps the region readable and grows the shared activity dot one step while the session re-reads the same resource without an operator request (realtime notifications, post-mutation refresh), announcing the localized reload status politely.
+- **Background data check** shows the same dot, smaller, while an adapter `check` probe verifies currency; it announces nothing and escalates into the bigger reload dot when data is stale.
 
-`AdminReloadBoundary` renders the retained-content states for same-key reloads and checks; nested boundaries do not duplicate feedback. For refresh, save, delete, or managed actions, the initiating button's built-in loading spinner accompanies its state. Field derivation updates the inline status without replacing the form with a skeleton. Base skeletons and spinners honor reduced motion.
+`AdminReloadBoundary` renders the retained-content states for same-key reloads and checks, keeping the activity dot mounted so its CSS transitions run; nested boundaries do not duplicate feedback. For refresh, save, delete, or managed actions, the initiating button's built-in loading spinner accompanies its state. Field derivation updates the inline status without replacing the form with a skeleton. Base skeletons and spinners honor reduced motion.
 
 ## Backend-provided mutation presentation
 
