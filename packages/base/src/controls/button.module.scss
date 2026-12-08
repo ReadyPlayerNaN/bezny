@@ -3,6 +3,7 @@
 
 .button {
   @include button-appearance.declarations;
+  touch-action: manipulation;
 
   position: relative;
   display: inline-flex;
@@ -34,9 +35,11 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 
-  &:hover:not(.disabled):not(.loading):not([aria-disabled="true"]) {
-    background: button-appearance.$background-hover;
-    border-color: button-appearance.$background-hover;
+  @media (hover: hover) {
+    &:hover:not(.disabled):not(.loading):not([aria-disabled="true"]) {
+      background: button-appearance.$background-hover;
+      border-color: button-appearance.$background-hover;
+    }
   }
 
   &:active:not(.disabled):not(.loading):not([aria-disabled="true"]) {

@@ -159,8 +159,10 @@ button.iconAction {
   line-height: appearance.token("line-height");
   text-decoration: none;
   overflow-wrap: anywhere;
-  &:hover {
-    background: appearance.token("create-hover");
+  @media (hover: hover) {
+    &:hover {
+      background: appearance.token("create-hover");
+    }
   }
   &:focus-visible {
     outline: none;
@@ -169,8 +171,10 @@ button.iconAction {
   }
   @media (forced-colors: active) {
     border-color: LinkText;
-    &:hover {
-      text-decoration: underline;
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
   svg {

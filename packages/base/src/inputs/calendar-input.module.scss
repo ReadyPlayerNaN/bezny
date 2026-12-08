@@ -78,8 +78,10 @@
   &[data-outside] {
     color: appearance.token(muted);
   }
-  &:hover:not(:disabled) {
-    background: appearance.token(hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: appearance.token(hover);
+    }
   }
   &[aria-current="date"] {
     border-color: appearance.token(accent);

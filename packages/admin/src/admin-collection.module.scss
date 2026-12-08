@@ -21,7 +21,11 @@
     border: appearance.token("border-width") solid appearance.token("divider");
     border-radius: appearance.token("panel-radius");
     background: appearance.token("background");
-    &:hover,
+    @media (hover: hover) {
+      &:hover {
+        border-color: appearance.token("border");
+      }
+    }
     &:focus-within {
       border-color: appearance.token("border");
     }
@@ -32,7 +36,11 @@
 }
 .recordTitle {
   color: appearance.token("accent-text");
-  &:hover,
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
   &:focus-visible {
     text-decoration: underline;
   }
@@ -203,6 +211,7 @@
 }
 .pageLink {
   display: inline-flex;
+  touch-action: manipulation;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
@@ -217,8 +226,10 @@
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     transition: background-color appearance.token("duration-interaction") ease;
   }
-  &:hover {
-    background: appearance.token("hover");
+  @media (hover: hover) {
+    &:hover {
+      background: appearance.token("hover");
+    }
   }
   &[aria-current="page"] {
     border-color: appearance.token("accent-text");

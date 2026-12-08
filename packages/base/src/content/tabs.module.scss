@@ -35,8 +35,10 @@
   background: appearance.token(background);
   font: inherit;
   font-weight: appearance.token(font-weight);
-  &:hover:not(:disabled):not([data-state="active"]) {
-    background: appearance.token(hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled):not([data-state="active"]) {
+      background: appearance.token(hover);
+    }
   }
   &[data-state="active"] {
     color: appearance.token(on-accent);

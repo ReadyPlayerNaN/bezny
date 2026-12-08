@@ -24,8 +24,10 @@
   font-family: appearance.token("font-family");
   font-size: appearance.token("font-size");
   line-height: appearance.token("line-height");
-  &:hover {
-    background: appearance.token("hover");
+  @media (hover: hover) {
+    &:hover {
+      background: appearance.token("hover");
+    }
   }
   &[data-state="on"] {
     background: appearance.token("accent");

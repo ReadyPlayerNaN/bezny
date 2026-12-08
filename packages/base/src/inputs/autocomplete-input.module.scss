@@ -44,9 +44,13 @@
   line-height: appearance.token(line-height);
   text-align: start;
   overflow-wrap: anywhere;
-  &[data-active],
-  &:hover:not(:disabled) {
+  &[data-active] {
     background: appearance.token(hover);
+  }
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: appearance.token(hover);
+    }
   }
   &[data-active] {
     @media (forced-colors: active) {

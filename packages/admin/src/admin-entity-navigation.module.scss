@@ -39,8 +39,10 @@
   }
   a.link {
     border-radius: appearance.token("radius");
-    &:hover {
-      background: appearance.token("canvas");
+    @media (hover: hover) {
+      &:hover {
+        background: appearance.token("canvas");
+      }
     }
     &:is([aria-current="page"], [data-current-collection]) {
       background: appearance.token("accent-tint");

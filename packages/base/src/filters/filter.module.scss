@@ -34,10 +34,12 @@
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     transition: background-color appearance.token("duration-interaction") ease;
   }
-  &:hover:not(:disabled) {
-    background: appearance.token("hover");
-    &[data-selected="true"] {
-      background: appearance.token("selected-hover");
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: appearance.token("hover");
+      &[data-selected="true"] {
+        background: appearance.token("selected-hover");
+      }
     }
   }
   &:focus-visible {

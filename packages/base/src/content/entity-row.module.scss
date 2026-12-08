@@ -36,7 +36,11 @@
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     transition: background-color appearance.token("duration-interaction") ease;
   }
-  &:hover,
+  @media (hover: hover) {
+    &:hover {
+      background: appearance.token("hover");
+    }
+  }
   &:focus-within,
   &[data-selected="true"] {
     background: appearance.token("hover");
@@ -98,8 +102,10 @@
 .version {
   color: appearance.token("accent");
   text-decoration: none;
-  &:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 // The title link keeps its visual line height but carries a comfortable hit

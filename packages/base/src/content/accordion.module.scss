@@ -46,8 +46,10 @@
   overflow-wrap: anywhere;
   color: inherit;
   background: transparent;
-  &:hover:not(:disabled) {
-    background: appearance.token(hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: appearance.token(hover);
+    }
   }
   &:focus-visible {
     outline: none;

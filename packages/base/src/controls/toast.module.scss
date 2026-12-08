@@ -82,8 +82,10 @@
   color: appearance.token("text");
   font: inherit;
 
-  &:hover:not(:disabled) {
-    background: appearance.token("hover");
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: appearance.token("hover");
+    }
   }
 
   &:focus-visible {
