@@ -21,6 +21,9 @@
     border: appearance.token("border-width") solid appearance.token("divider");
     border-radius: appearance.token("panel-radius");
     background: appearance.token("background");
+    scroll-margin-block-end: calc(
+      var(--admin-selection-height, 0px) + appearance.token("padding")
+    );
     @media (hover: hover) {
       &:hover {
         border-color: appearance.token("border");
