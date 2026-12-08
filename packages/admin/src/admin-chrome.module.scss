@@ -13,7 +13,7 @@
 }
 .layout {
   --shell-content-gutter: #{appearance.token("gutter-mobile")};
-  background: appearance.token("canvas");
+  background: appearance.token("page");
   > :is(header, nav) {
     border-color: appearance.token("divider");
     > div > button[popovertarget] {
