@@ -31,6 +31,7 @@ export const AdminApplicationShell = ({
       navigationLabel={t("chrome.navigation")}
       openNavigationLabel={t("chrome.openNavigation")}
       closeNavigationLabel={t("chrome.closeNavigation")}
+      skipLinkLabel={t("chrome.skipToContent")}
     >
       <Outlet />
     </AdminLayout>
