@@ -23,6 +23,8 @@ import { decodeAdminFilterSelection } from "./admin-filter-values.js";
 import { isAdminNumberValue } from "./admin-number-value.js";
 import { AdminReferenceFilterInput } from "./admin-reference-filter-input.js";
 
+import { prefersFinePointer } from "./admin-input-modality.js";
+
 const CommandTextField = ({
   input,
   formElement,
@@ -39,7 +41,7 @@ const CommandTextField = ({
       <DateField
         name="value"
         label={input.label}
-        autoFocus
+        autoFocus={prefersFinePointer()}
         {...calendar}
         portalContainer={formElement}
         focusCalendarOnOpen
@@ -54,7 +56,7 @@ const CommandTextField = ({
       <TextareaField<{ value: string }>
         name="value"
         label={input.label}
-        autoFocus
+        autoFocus={prefersFinePointer()}
         maxLength={input.maxLength}
         rules={{ validate }}
       />
@@ -82,7 +84,7 @@ const CommandTextField = ({
     <TextField<{ value: string }>
       name="value"
       label={input.label}
-      autoFocus
+      autoFocus={prefersFinePointer()}
       type={input.type ?? "text"}
       min={input.min}
       max={input.max}
@@ -135,7 +137,7 @@ const CommandSelectField = ({
           >
             <SelectTrigger
               ref={field.ref}
-              autoFocus
+              autoFocus={prefersFinePointer()}
               onBlur={() => field.onBlur()}
               aria-label={input.label}
               aria-invalid={fieldState.invalid || undefined}
@@ -210,7 +212,7 @@ const CommandReferenceField = ({
             onBlur={() => field.onBlur()}
             name={field.name}
             inputRef={field.ref}
-            autoFocus
+            autoFocus={prefersFinePointer()}
             portalContainer={container}
             invalid={fieldState.invalid}
             describedBy={fieldState.error ? errorId : undefined}

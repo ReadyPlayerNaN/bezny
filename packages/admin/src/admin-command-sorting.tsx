@@ -17,6 +17,8 @@ import type { AdminSortRule } from "./admin-sort-model.js";
 
 import styles from "./admin-sorting.module.scss";
 
+import { prefersFinePointer } from "./admin-input-modality.js";
+
 /** RHF-bound sorting draft for command editors. */
 export const AdminCommandSorting = ({
   input,
@@ -121,7 +123,7 @@ export const AdminCommandSorting = ({
               >
                 <SelectTrigger
                   ref={index === 0 ? field.ref : undefined}
-                  autoFocus={index === 0}
+                  autoFocus={index === 0 && prefersFinePointer()}
                   aria-invalid={fieldState.invalid || undefined}
                   aria-describedby={describedBy}
                   onBlur={() => field.onBlur()}
@@ -216,7 +218,7 @@ export const AdminCommandSorting = ({
           type="button"
           variant="secondary"
           ref={rules.length === 0 ? field.ref : undefined}
-          autoFocus={rules.length === 0}
+          autoFocus={rules.length === 0 && prefersFinePointer()}
           aria-describedby={describedBy}
           onBlur={() => field.onBlur()}
           data-sort-focus="add"
