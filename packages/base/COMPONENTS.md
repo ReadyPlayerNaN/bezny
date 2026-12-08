@@ -179,20 +179,20 @@ Skeletons pulse using `--bezny-control-skeleton-duration` and `opacity-min`; `pr
 
 ### Retained-content indicators
 
-While data is already rendered, choose the indicator that matches the loading phase; the intensity ladder is defined by the specification: staleness check (quiet pulsing dot) < background reload (top-edge activity strip) < explicit user-invoked load (translucent veil with spinner). Every indicator is an absolute overlay with `pointer-events: none` — the host provides the `position: relative` region and places the indicator as a direct child. None of them owns fetching, timing, or retry logic.
+While data is already rendered, choose the indicator that matches the loading phase; the intensity ladder is defined by the specification: background phases share one pulsing brand dot (small while checking, one step bigger while reloading) < explicit user-invoked load (translucent veil with spinner). Every indicator is an absolute overlay with `pointer-events: none` — the host provides the `position: relative` region and places the indicator as a direct child. None of them owns fetching, timing, or retry logic.
 
 ```tsx
 <section className={relativeRegion} aria-busy={refreshing || undefined}>
-  {checking && <StalenessCheckIndicator />}
-  {refreshing && !explicit && (
-    <BackgroundReloadIndicator label={t("refreshing")} showLabel />
-  )}
+  <BackgroundActivityIndicator
+    state={checking ? "checking" : refreshing ? "reloading" : null}
+    label={t("refreshing")}
+  />
   {refreshing && explicit && <ExplicitLoadIndicator label={t("loading")} />}
   {children}
 </section>
 ```
 
-`BackgroundReloadIndicator` and `ExplicitLoadIndicator` require a localized `label` announced exactly once through an `output`; `showLabel` renders that same text visibly (as a quiet chip for the reload strip, inside the veil for explicit loads) without a second announcement. `StalenessCheckIndicator` is fully decorative: a check that settles without reloading needs no announcement, and an escalation announces through its reload. All three respect reduced motion and forced colors; override `--bezny-control-background-reload-*`, `--bezny-control-staleness-check-*`, or `--bezny-control-explicit-load-*` on the indicator, or the shared `--bezny-structural-loading-*` aliases on a theme boundary.
+`BackgroundActivityIndicator` stays mounted across flips: pass `state: "checking" | "reloading" | null` and CSS transitions carry the entry, exit, and check→reload escalation (reduced motion renders hard switches and no pulse). While reloading, the localized `label` is announced politely exactly once; a check that settles needs no announcement. `ExplicitLoadIndicator` requires a localized `label` announced exactly once through an `output`; `showLabel` renders that same text inside the veil without a second announcement. Both respect reduced motion and forced colors; override `--bezny-control-background-activity-*` or `--bezny-control-explicit-load-*` on the indicator, or the shared `--bezny-structural-loading-*` aliases on a theme boundary.
 
 ## Filters
 

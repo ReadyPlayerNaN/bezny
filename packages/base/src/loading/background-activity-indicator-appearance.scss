@@ -3,10 +3,13 @@
 
 $-definitions: (
   "dot-size": structural.token("loading-check-dot-size"),
+  "reload-dot-size": structural.token("loading-reload-dot-size"),
   "dot-radius": structural.token("loading-check-dot-radius"),
   "dot-color": structural.token("loading-check-dot-color"),
-  "duration": structural.token("loading-check-dot-duration"),
-  "opacity-min": structural.token("loading-check-dot-opacity-min"),
+  "pulse-duration": structural.token("loading-check-dot-duration"),
+  "pulse-opacity-min": structural.token("loading-check-dot-opacity-min"),
+  "transition-duration": structural.token("loading-activity-transition"),
+  "offset": structural.token("loading-activity-offset"),
   "outline-width": structural.token("loading-status-border-width"),
 );
 
@@ -14,13 +17,13 @@ $-definitions: (
   @return css-properties.reference(
     $-definitions,
     $name,
-    "control-staleness-check"
+    "control-background-activity"
   );
 }
 
 @mixin declarations {
   @include css-properties.declarations(
     $-definitions,
-    "control-staleness-check"
+    "control-background-activity"
   );
 }

@@ -148,8 +148,9 @@ $-definitions: (
   "spacing-normal": foundational.size(16),
   "spacing-large": foundational.size(24),
   "spacing-roomy": foundational.size(32),
-  "activity-strip-height": foundational.size(2),
   "check-dot-size": foundational.size(8),
+  "reload-dot-size": foundational.size(12),
+  "activity-transition-duration": foundational.token("duration-interaction"),
   "color-loading-veil":
     color-mix(
       in srgb,

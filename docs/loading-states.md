@@ -6,10 +6,12 @@ Bezny distinguishes four loading states for data-backed regions. Each state has 
 
 Retained-content states form an intensity ladder. A quieter state never uses a stronger treatment than a louder one:
 
-1. **Background data check** (quietest) — a small pulsing dot.
-2. **Background reload** — an indeterminate activity strip along the region's top edge plus a quiet status.
+1. **Background data check** (quietest) — a small pulsing brand dot.
+2. **Background reload** — the same dot, grown one step and still pulsing.
 3. **Explicit user-invoked load** (loudest retained-content state) — a translucent veil with a spinner over the retained content, plus the initiating control's own spinner.
 4. **Initial loading** stands outside the ladder: it replaces the content with geometry-matched skeletons, because there is nothing to retain yet.
+
+Both background phases share one persistent dot element, so every transition between settled, checking, and reloading is pure CSS: the dot scales in on entry, grows when a check escalates to a reload, and fades away on exit.
 
 ### 1. Initial loading
 
@@ -22,14 +24,14 @@ A component is coming from a zero state while a background process loads data: f
 
 The component has rendered data and a background process is fetching updates. The reload **was not initiated by explicit user action**: realtime change notifications, and the automatic post-mutation refresh performed by the data session.
 
-- **Visual:** `BackgroundReloadIndicator` — an indeterminate brand-colored strip sweeps along the region's top edge (direction-aware in RTL), with the localized status announced politely and optionally shown as a quiet status chip. The retained content stays readable, unobscured, and interactive: the on-screen data is still the best known truth while newer data travels.
-- **Semantics:** region `aria-busy`; one polite (`role="status"`) announcement. The strip is decorative. Mutation freshness gates stay closed while the reload runs (`isAdminDataFresh` is false), exactly as before this specification existed.
+- **Visual:** `BackgroundActivityIndicator` in its `"reloading"` state — the checking dot grows one step and keeps pulsing in the brand color. The retained content stays readable, unobscured, and interactive: the on-screen data is still the best known truth while newer data travels.
+- **Semantics:** region `aria-busy`; one polite (`role="status"`) announcement of the localized reload status. Mutation freshness gates stay closed while the reload runs (`isAdminDataFresh` is false), exactly as before this specification existed.
 
 ### 3. Background data check
 
 The component has rendered data and a background process is **checking the staleness** of that data. This is deliberately different from fetching updates: a check verifies currency (a cheap adapter probe) and **may** initiate a background reload when it reports the rendered data as stale. Admin triggers the check from realtime change notifications when the adapter provides `check`; without `check`, notifications escalate directly to a background reload.
 
-- **Visual:** `StalenessCheckIndicator` — a single small pulsing dot, placed by the host near the region's heading or status corner. No strip, no veil, no dimming: the check is expected to be brief and may conclude "still fresh".
+- **Visual:** `BackgroundActivityIndicator` in its `"checking"` state — a single small pulsing brand dot in the region's top corner. No veil, no dimming: the check is expected to be brief and may conclude "still fresh".
 - **Semantics:** purely decorative (`aria-hidden`), with **no announcement** while checking. A check that settles without reloading has no user-visible consequence; an escalation announces through its background reload. Rendered data remains fresh for mutation gating during the check.
 
 ### 4. Explicit user-invoked data load
@@ -69,12 +71,11 @@ Resolve `true` when the entity's backend data may differ from what this connecti
 
 All three retained-content indicators are overlays. The **host provides the `position: relative` region**; the indicators position themselves inside it and are `pointer-events: none`. Hosts must not nest an indicator inside interactive content; place it as a direct child of the positioned region.
 
-- `BackgroundReloadIndicator({ label, showLabel? })` — top-edge strip plus one polite `output` status; `showLabel` renders the same status as a quiet chip without a second announcement.
-- `StalenessCheckIndicator()` — decorative pulsing dot, no announcement, no children, not focusable.
+- `BackgroundActivityIndicator({ state, label? })` — the background phases' shared dot. Render it permanently inside the region and pass `state: "checking" | "reloading" | null`: the element persists across flips so entry, exit, and check→reload escalation animate as CSS transitions (reduced-motion renders hard switches and no pulse). While `state` is `"reloading"`, the localized `label` is announced politely exactly once; a check needs no announcement.
 - `ExplicitLoadIndicator({ label, showLabel? = true })` — veil + spinner; one polite `output` status, visible label inside the `aria-hidden` veil when `showLabel`.
 
 Announce exactly one status per region regardless of how many signals are visible. Never combine the check dot with an announcement. Initial-loading skeleton rules are unchanged; see [the component guide](../packages/base/COMPONENTS.md#loading-states).
 
 ## Tokens
 
-Loading presentations consume the four token layers in dependency order. Foundational primitives (`color-brand` bases, `duration-spinner`, `duration-pulse`, sizes) feed logical aliases, including the theme-aware translucent veil derived with `color-mix` and rebound for dark mode. Structural tokens give the system loading-purpose values (`loading-strip-*`, `loading-check-dot-*`, `loading-veil-*`, `loading-status-*`). Components bind `--bezny-control-background-reload-*`, `--bezny-control-staleness-check-*`, and `--bezny-control-explicit-load-*` in their own scopes. The skeleton's existing `--bezny-control-skeleton-*` aliases are unchanged. All animation respects `prefers-reduced-motion: reduce` and forced-colors mode.
+Loading presentations consume the four token layers in dependency order. Foundational primitives (`color-brand` bases, `duration-spinner`, `duration-pulse`, `duration-interaction`, sizes) feed logical aliases, including the theme-aware translucent veil derived with `color-mix` and rebound for dark mode. Structural tokens give the system loading-purpose values (`loading-check-dot-*`, `loading-reload-dot-*`, `loading-activity-*`, `loading-veil-*`, `loading-status-*`). Components bind `--bezny-control-background-activity-*` and `--bezny-control-explicit-load-*` in their own scopes. The skeleton's existing `--bezny-control-skeleton-*` aliases are unchanged. All animation respects `prefers-reduced-motion: reduce` and forced-colors mode.

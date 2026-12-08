@@ -305,13 +305,10 @@ export {
   type LoadingSkeletonProps,
 } from "./loading/skeleton.js";
 export {
-  BackgroundReloadIndicator,
-  type BackgroundReloadIndicatorProps,
-} from "./loading/background-reload-indicator.js";
-export {
-  StalenessCheckIndicator,
-  type StalenessCheckIndicatorProps,
-} from "./loading/staleness-check-indicator.js";
+  BackgroundActivityIndicator,
+  type BackgroundActivityState,
+  type BackgroundActivityIndicatorProps,
+} from "./loading/background-activity-indicator.js";
 export {
   ExplicitLoadIndicator,
   type ExplicitLoadIndicatorProps,

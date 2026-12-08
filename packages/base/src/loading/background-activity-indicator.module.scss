@@ -1,0 +1,91 @@
+@use "./background-activity-indicator-appearance" as appearance;
+
+// Corner overlay of the host region; the host provides the relative
+// positioning context. Pointer events pass through to the retained content.
+// The element stays mounted so settled/active flips animate as transitions.
+.indicator {
+  @include appearance.declarations;
+  position: absolute;
+  inset-block-start: appearance.token("offset");
+  inset-inline-end: appearance.token("offset");
+  pointer-events: none;
+}
+
+.dot {
+  display: block;
+  box-sizing: border-box;
+  inline-size: appearance.token("dot-size");
+  block-size: appearance.token("dot-size");
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity appearance.token("transition-duration") ease,
+    transform appearance.token("transition-duration") ease,
+    inline-size appearance.token("transition-duration") ease,
+    block-size appearance.token("transition-duration") ease;
+}
+
+.indicator[data-active] .dot {
+  opacity: 1;
+  transform: none;
+}
+
+// The pulse lives on the inner layer so it never fights the entry, exit, and
+// escalation transitions carried by the outer dot.
+.dot::after {
+  content: "";
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: appearance.token("dot-radius");
+  background: appearance.token("dot-color");
+}
+
+.indicator[data-active] .dot::after {
+  animation: background-activity-pulse appearance.token("pulse-duration")
+    ease-in-out infinite;
+}
+
+.indicator[data-state="reloading"] .dot {
+  inline-size: appearance.token("reload-dot-size");
+  block-size: appearance.token("reload-dot-size");
+}
+
+@keyframes background-activity-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: appearance.token("pulse-opacity-min");
+  }
+}
+
+.status {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    transition: none;
+  }
+
+  .indicator[data-active] .dot::after {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .dot::after {
+    background: CanvasText;
+  }
+
+  .indicator[data-active] .dot::after {
+    animation: none;
+  }
+}

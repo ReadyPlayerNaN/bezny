@@ -4,11 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import {
-  BackgroundReloadIndicator,
-  ExplicitLoadIndicator,
-  StalenessCheckIndicator,
-} from "@bezny/base";
+import { BackgroundActivityIndicator } from "@bezny/base";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { compileString } from "sass";
@@ -21,68 +17,66 @@ const sourceDirectory = fileURLToPath(new URL("../src", import.meta.url));
 const compile = (source) =>
   compileString(source, { loadPaths: [sourceDirectory] }).css;
 
-test("published loading indicators render their retained-content signals", () => {
-  const reload = renderToStaticMarkup(
-    createElement(BackgroundReloadIndicator, { label: "Refreshing records…" })
+test("published background activity indicator renders both states", () => {
+  const settled = renderToStaticMarkup(
+    createElement(BackgroundActivityIndicator, { state: null })
   );
-  assert.ok(reload.includes("<output"));
-  assert.ok(reload.includes("Refreshing records…"));
-  assert.ok(reload.includes("aria-hidden"));
+  assert.ok(settled.includes("data-active") === false);
+  assert.ok(settled.includes("aria-hidden"));
 
-  const check = renderToStaticMarkup(createElement(StalenessCheckIndicator));
-  assert.ok(check.includes('aria-hidden="true"'));
-
-  const explicit = renderToStaticMarkup(
-    createElement(ExplicitLoadIndicator, { label: "Loading page 2…" })
+  const checking = renderToStaticMarkup(
+    createElement(BackgroundActivityIndicator, { state: "checking" })
   );
-  assert.ok(explicit.includes("<output"));
-  assert.ok(explicit.includes("Loading page 2…"));
+  assert.ok(checking.includes('data-state="checking"'));
+
+  const reloading = renderToStaticMarkup(
+    createElement(BackgroundActivityIndicator, {
+      label: "Refreshing records…",
+      state: "reloading",
+    })
+  );
+  assert.ok(reloading.includes('data-state="reloading"'));
+  assert.ok(reloading.includes("Refreshing records…"));
 });
 
-test("loading indicator motion respects reduced motion and adjacent token layers", () => {
+test("background activity motion respects reduced motion and adjacent token layers", () => {
   assert.match(css, /prefers-reduced-motion:reduce[^}]*animation:none/u);
-  for (const control of [
-    "background-reload",
-    "staleness-check",
-    "explicit-load",
-  ]) {
-    assert.match(
-      css,
-      new RegExp(
-        `--bezny-control-${control}-[\\w-]+:var\\(--bezny-structural-`,
-        "u"
-      )
-    );
-  }
   assert.match(
     css,
-    /--bezny-structural-loading-strip-color:var\(--bezny-logical-color-brand\)/u
+    /--bezny-control-background-activity-dot-size:var\(--bezny-structural-loading-check-dot-size\)/u
   );
   assert.match(
     css,
-    /--bezny-logical-color-loading-veil:color-mix\(in srgb, var\(--bezny-foundation-color-white\)/u
+    /--bezny-control-background-activity-reload-dot-size:var\(--bezny-structural-loading-reload-dot-size\)/u
+  );
+  assert.match(
+    css,
+    /--bezny-structural-loading-reload-dot-size:var\(--bezny-logical-reload-dot-size\)/u
+  );
+  assert.match(
+    css,
+    /--bezny-control-background-activity-dot-color:var\(--bezny-structural-loading-check-dot-color\)/u
+  );
+  assert.match(
+    css,
+    /\[data-state=reloading\] \._dot[^{]*\{inline-size:var\(--bezny-control-background-activity-reload-dot-size\)/u
   );
 });
 
-test("loading appearance imports are pure, emit locally, and reject unknown keys", () => {
-  for (const appearance of [
-    "loading/background-reload-indicator-appearance",
-    "loading/staleness-check-indicator-appearance",
-    "loading/explicit-load-indicator-appearance",
-  ]) {
-    assert.equal(compile(`@use "${appearance}";`), "");
-    assert.throws(
-      () =>
-        compile(
-          `@use "${appearance}" as appearance; .probe { color: appearance.token("missing"); }`
-        ),
-      /Unknown/u
-    );
-  }
+test("background activity appearance imports are pure, emit locally, and reject unknown keys", () => {
+  const appearance = "loading/background-activity-indicator-appearance";
+  assert.equal(compile(`@use "${appearance}";`), "");
   assert.match(
     compile(
-      '@use "loading/background-reload-indicator-appearance" as appearance; .probe { @include appearance.declarations; }'
+      `@use "${appearance}" as appearance; .probe { @include appearance.declarations; }`
     ),
-    /--bezny-control-background-reload-strip-color:/u
+    /--bezny-control-background-activity-dot-color:/u
+  );
+  assert.throws(
+    () =>
+      compile(
+        `@use "${appearance}" as appearance; .probe { color: appearance.token("missing"); }`
+      ),
+    /Unknown/u
   );
 });
