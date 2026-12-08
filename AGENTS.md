@@ -43,6 +43,16 @@ Bezny is a UI framework for building admin interfaces, using React and TypeScrip
 
 > Structure cannot stand without its foundations. Logic is a foundation of function. Function is the essence of control
 
+## Design skills
+
+Project-local design skills live in `.agents/skills/`. Load the one matching the task before doing the work:
+
+- [reviewing-interface-design](.agents/skills/reviewing-interface-design/SKILL.md) — before committing any slice that changes what users see; the UI review checklist.
+- [auditing-accessibility](.agents/skills/auditing-accessibility/SKILL.md) — a11y workflow and Bezny's non-negotiable contracts.
+- [designing-for-mobile-and-touch](.agents/skills/designing-for-mobile-and-touch/SKILL.md) — responsive, coarse-pointer, and compact-viewport behavior.
+- [respecting-the-platform](.agents/skills/respecting-the-platform/SKILL.md) — the platform-respect philosophy for visual and interaction decisions.
+- [styling-with-scss](.agents/skills/styling-with-scss/SKILL.md) — the styling stack boundary: SCSS modules and tokens only; no Tailwind, no CSS-in-JS.
+
 ## Functional slices and commits
 
 - All work must be divided into functional slices. Each slice must deliver a complete, independently usable functional improvement to the source code—not a partial implementation or an arbitrary batch of files.
