@@ -13,8 +13,11 @@ interface SubscriptionLease {
   unsubscribe?: () => void;
   timer?: ReturnType<typeof setTimeout>;
   dirty: boolean;
+  checking: boolean;
   refreshing: boolean;
   failed: boolean;
+  /** Frozen at lease creation: whether this entity's adapter can probe. */
+  probe: boolean;
   dataFailure?: { error: unknown };
 }
 interface RealtimeSessionCallbacks {
@@ -24,6 +27,12 @@ interface RealtimeSessionCallbacks {
   canRefresh: () => boolean;
   publish: (snapshot: AdminRealtimeSnapshot) => void;
   unavailable: (entity: string, error: unknown) => void;
+  /** Whether the active entity's adapter provides a staleness probe. */
+  supportsCheck: () => boolean;
+  /** Probe the active entity; resolve true when data may have changed. */
+  check: (signal: AbortSignal) => Promise<boolean>;
+  /** Publish the check phase for the active request's rendered data. */
+  setChecking: (checking: boolean) => void;
 }
 
 /** One active entity/locale lease; notifications never retain backend payloads. */
@@ -90,11 +99,51 @@ export const createAdminRealtimeSubscription = (
       publishError(lease.entity.key, error);
     }
   };
+  const reload = async (lease: SubscriptionLease) => {
+    lease.refreshing = true;
+    try {
+      await callbacks.refresh();
+    } catch (error) {
+      fail(lease, error);
+    } finally {
+      lease.refreshing = false;
+      // oxlint-disable-next-line no-use-before-define -- Reload and verification schedules are mutually recursive by design.
+      schedule(lease);
+    }
+  };
+
+  /** Verify staleness cheaply; a fresh answer spares cache and reload. */
+  const verify = async (lease: SubscriptionLease) => {
+    lease.checking = true;
+    callbacks.setChecking(true);
+    let stale = true;
+    try {
+      stale = await callbacks.check(lease.controller.signal);
+    } catch {
+      // An unusable probe must never block updates: verify with a full reload.
+      stale = true;
+    } finally {
+      lease.checking = false;
+      callbacks.setChecking(false);
+    }
+    if (
+      current !== lease ||
+      !stale ||
+      callbacks.isReading() ||
+      !callbacks.canRefresh()
+    ) {
+      return;
+    }
+    callbacks.invalidate(lease.entity.key);
+    await reload(lease);
+  };
+
   const schedule = (lease: SubscriptionLease) => {
     if (
       current !== lease ||
       !lease.dirty ||
       lease.timer !== undefined ||
+      lease.checking ||
       lease.refreshing ||
       callbacks.isReading() ||
       !callbacks.canRefresh()
@@ -111,15 +160,11 @@ export const createAdminRealtimeSubscription = (
         return;
       }
       lease.dirty = false;
-      lease.refreshing = true;
-      try {
-        await callbacks.refresh();
-      } catch (error) {
-        fail(lease, error);
-      } finally {
-        lease.refreshing = false;
-        schedule(lease);
+      if (!lease.probe) {
+        await reload(lease);
+        return;
       }
+      await verify(lease);
     }, 0);
   };
   const stop = () => {
@@ -139,11 +184,13 @@ export const createAdminRealtimeSubscription = (
       return;
     }
     const lease: SubscriptionLease = {
+      checking: false,
       controller: new AbortController(),
       dirty: false,
       entity,
       failed: false,
       locale,
+      probe: callbacks.supportsCheck(),
       refreshing: false,
     };
     current = lease;
@@ -161,7 +208,10 @@ export const createAdminRealtimeSubscription = (
             }
             revision += 1;
             lease.dirty = true;
-            callbacks.invalidate(entity.key);
+            // Without a probe, the notification itself is the staleness signal.
+            if (!lease.probe) {
+              callbacks.invalidate(entity.key);
+            }
             schedule(lease);
           },
           onError: (error, options) => fail(lease, error, options),
@@ -187,6 +237,7 @@ export const createAdminRealtimeSubscription = (
     activate,
     dataFailure: () => current?.dataFailure ?? null,
     diagnostics: () => ({
+      realtimeCheckRunning: current?.checking === true,
       realtimeRefreshScheduled: current?.timer !== undefined,
       realtimeSubscriptions: Number(current !== null && !current.failed),
     }),

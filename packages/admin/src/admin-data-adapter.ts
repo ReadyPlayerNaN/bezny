@@ -88,6 +88,17 @@ export type AdminEntitySubscription = (
   request: AdminAdapterRequest
 ) => () => void;
 
+/**
+ * Cheap staleness probe for already rendered data. Resolve `true` when the
+ * backend may differ from what this connection recently delivered (or when in
+ * doubt), `false` when the rendered data is still current. The session runs
+ * the probe only for the active entity/locale lease in response to change
+ * notifications; a "fresh" result leaves cached pages untouched.
+ */
+export type AdminStalenessCheck = (
+  request: AdminAdapterRequest
+) => Promise<boolean>;
+
 /** Data belongs to an adapter/backend, not a permanently registered collection atom. */
 export interface AdminCollectionAdapter<TRecord, TValues> {
   list: (
@@ -109,6 +120,8 @@ export interface AdminCollectionAdapter<TRecord, TValues> {
   ) => Promise<void>;
   /** Optional entity-wide stream. Return an idempotent synchronous unsubscribe. */
   subscribe?: AdminEntitySubscription;
+  /** Optional cheap staleness probe enabling the background data check state. */
+  check?: AdminStalenessCheck;
   dispose?: () => void;
 }
 /** Detail-capable adapter; retains its original required get contract. */
@@ -149,6 +162,7 @@ export interface AdminEntityAdapter {
   ) => Promise<AdminRecordEnvelope | undefined>;
   remove?: AdminDataAdapter<unknown, unknown>["remove"];
   subscribe?: AdminEntitySubscription;
+  check?: AdminStalenessCheck;
   dispose?: () => void;
 }
 export interface AdminFilterDefinition {
@@ -236,6 +250,7 @@ export const defineAdminEntity = <TRecord, TValues>(
   const remove = adapter.remove?.bind(adapter);
   const dispose = adapter.dispose?.bind(adapter);
   const subscribe = adapter.subscribe?.bind(adapter);
+  const check = adapter.check?.bind(adapter);
   const normalized: AdminEntityAdapter = {
     ...(hasDetail
       ? {
@@ -302,6 +317,7 @@ export const defineAdminEntity = <TRecord, TValues>(
       : {}),
     ...(remove ? { remove } : {}),
     ...(subscribe ? { subscribe } : {}),
+    ...(check ? { check } : {}),
     ...(dispose ? { dispose } : {}),
   };
   if (definition.screens?.create && !normalized.create) {

@@ -9,6 +9,7 @@ export const adminLanguages = ["en", "cs", "ar"] as const;
 export const adminTranslations = {
   ar: {
     beznyAdmin: {
+      checking: "جارٍ التحقق من التحديثات…",
       chrome: adminChromeTranslations.ar,
       clearFilters: "مسح عوامل التصفية",
       clearSelection: "مسح التحديد",
@@ -35,6 +36,7 @@ export const adminTranslations = {
       recordsPerPage: "سجلات لكل صفحة",
       referenceFilter: adminReferenceFilterTranslations.ar,
       refresh: "تحديث السجلات",
+      refreshing: "جارٍ تحديث السجلات…",
       retry: "إعادة محاولة التحميل",
       select: "تحديد {{record}}",
       sorting: adminSortingTranslations.ar,
@@ -44,6 +46,7 @@ export const adminTranslations = {
   },
   cs: {
     beznyAdmin: {
+      checking: "Ověřování aktualizací…",
       chrome: adminChromeTranslations.cs,
       clearFilters: "Zrušit filtry",
       clearSelection: "Zrušit výběr",
@@ -70,6 +73,7 @@ export const adminTranslations = {
       recordsPerPage: "Záznamů na stránce",
       referenceFilter: adminReferenceFilterTranslations.cs,
       refresh: "Obnovit záznamy",
+      refreshing: "Aktualizování záznamů…",
       retry: "Zkusit načíst znovu",
       select: "Vybrat {{record}}",
       sorting: adminSortingTranslations.cs,
@@ -79,6 +83,7 @@ export const adminTranslations = {
   },
   en: {
     beznyAdmin: {
+      checking: "Checking for updates…",
       chrome: adminChromeTranslations.en,
       clearFilters: "Clear filters",
       clearSelection: "Clear selection",
@@ -105,6 +110,7 @@ export const adminTranslations = {
       recordsPerPage: "Records per page",
       referenceFilter: adminReferenceFilterTranslations.en,
       refresh: "Refresh records",
+      refreshing: "Refreshing records…",
       retry: "Retry loading records",
       select: "Select {{record}}",
       sorting: adminSortingTranslations.en,

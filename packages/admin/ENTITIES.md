@@ -52,8 +52,19 @@ No realtime transport or backend SDK is bundled. SSE, WebSocket, GraphQL subscri
 - Bursts in one event-loop turn coalesce. While a read is pending, changes queue one follow-up instead of repeatedly aborting/restarting it. A response invalidated during its read cannot overwrite newer state or repopulate the cache. No backend event payload/history is retained.
 - Newly attached streams invalidate old entity cache entries before reading, covering changes missed while that entity was inactive. The backend must emit `onChange` after an internal reconnect/resynchronization too.
 - Displayed create/update forms are **not automatically refetched**, so realtime events cannot discard drafts. Their cached data is still invalidated; initial edit loading catches up before displaying the form. Explicit refresh/navigation uses fresh data. Conflict detection and optimistic concurrency remain backend/domain responsibilities.
+- With an adapter `check` probe (below), notifications first run the cheaper background **data check** described in [the loading-states specification](../../docs/loading-states.md); a fresh answer spares the cache and the reload.
 
 Adapters without `subscribe` retain ordinary request/response behavior. To suppress supported streams globally, pass `realtime: false` to either `createAdminApplication` or `createAdminRuntime`. Direct sessions accept it as a fourth argument: `createAdminDataSession(registry, store, cache, { realtime: false })`.
+
+#### Optional staleness probe
+
+Adapters may add `check(request): Promise<boolean>` next to `subscribe`. The request supplies the same lifetime signal shape (per-lease signal and locale). Resolve `true` when the entity's backend data may differ from what this connection recently delivered — or when in doubt; resolve `false` only when the rendered data is still current. The session invokes the probe only for the active entity/locale lease and only in response to `onChange`, never for speculative preloads:
+
+- While the probe runs, the snapshot reports `checking: true` and `adminDataActivityPhase` returns `"staleness-check"`; rendered data stays fresh for mutation gating.
+- A fresh answer leaves cached pages/details intact and performs no reload.
+- A stale answer (or a rejected probe) invalidates the entity's cache and runs the normal background reload. A probe rejection never fails the lease by itself; the reload's own failure contract applies.
+
+Adapters without `check` keep the direct notification → invalidate → background reload behavior.
 
 ### Failure and reconnect contract
 
@@ -130,7 +141,7 @@ Admitted list loaders decode URL search into entity-keyed Jotai query state befo
 
 ### Retained data and read freshness
 
-For a same-key reload, `snapshotAtom` retains existing `items`, `references`, `total` and renderable `status: "ready"`, with `refreshing: true`. Ordinary read failure keeps these last-known values and sets `error`; this is **not** fresh mutation authority. `isAdminDataFresh(snapshot)` from `@bezny/admin/data` requires ready data, no active reload and no read error. `adminDataReadStatus(snapshot)` returns the effective loading/error/ready state for recovery controls. Custom mutation controls must use freshness rather than `status === "ready"` alone. Initial loads, resource/query/locale changes, pause and disposal retain their clearing/cancellation semantics. A successful empty/missing response replaces old content normally.
+For a same-key reload, `snapshotAtom` retains existing `items`, `references`, `total` and renderable `status: "ready"`, with `refreshing: true` and a `reloadOrigin` of `"explicit"` for operator-initiated `session.refresh()` calls or `"background"` for realtime leases and post-mutation refreshes. While an adapter probe verifies currency, the ready snapshot instead carries `checking: true` with data still fresh. Ordinary read failure keeps these last-known values and sets `error`; this is **not** fresh mutation authority. `isAdminDataFresh(snapshot)` from `@bezny/admin/data` requires ready data, no active reload and no read error. `adminDataReadStatus(snapshot)` returns the effective loading/error/ready state for recovery controls, and `adminDataActivityPhase(snapshot)` collapses a snapshot into exactly one of the four loading states (`"initial"`, `"staleness-check"`, `"background-reload"`, `"explicit-load"`, or null) — derive loading presentations from it rather than re-deriving boolean combinations; see [the loading-states specification](../../docs/loading-states.md). Custom mutation controls must use freshness rather than `status === "ready"` alone. Initial loads, resource/query/locale changes, pause and disposal retain their clearing/cancellation semantics. A successful empty/missing response replaces old content normally.
 
 Adapters must explicitly identify authority loss: throw `AdminDataUnavailableError` from `@bezny/admin/adapters` when the loaded data must no longer be presented (for example a permission-denied response). The framework discards retained content instead of treating this as an ordinary retryable transport interruption. Hosts must still pause the runtime immediately on logout or principal/client replacement; this error does not replace that boundary or backend authorization. Authoritative subscription failures retain their existing `dataUnavailable: true` contract. Neither error path caches retained stale values as a successful read.
 

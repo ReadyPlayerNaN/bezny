@@ -51,9 +51,11 @@ export interface AdminDataRequest {
 }
 export type { AdminDataSnapshot } from "./admin-data-snapshot.js";
 export {
+  adminDataActivityPhase,
   isAdminDataFresh,
   adminDataReadStatus,
 } from "./admin-data-snapshot.js";
+export type { AdminDataActivityPhase } from "./admin-data-snapshot.js";
 
 export const defaultAdminListQuery: AdminListQuery = {
   filters: {},
@@ -336,15 +338,53 @@ export const createAdminDataSession = (
       active?.view === "detail" ||
       (active?.view === "update" &&
         adminDataReadStatus(store.get(snapshotAtom)) === "loading"),
+    check: (signal) => {
+      const current = active;
+      const probe = disposed
+        ? undefined
+        : registry.get(current?.entity ?? "")?.adapter.check;
+      if (!current || !probe) {
+        // Unreachable for probing leases; treat as stale so nothing is skipped.
+        return Promise.resolve(true);
+      }
+      return probe({ locale: current.query.locale, signal });
+    },
     invalidate,
     isReading: () => controller !== null,
     publish: (snapshot) => store.set(realtimeAtom, snapshot),
     refresh: async () => {
       if (active) {
         // oxlint-disable-next-line no-use-before-define -- Lazy callback runs after construction; refresh must reuse normal activation without replacing the lease.
-        await activateRequest(active, true);
+        await activateRequest(active, true, "background");
       }
     },
+    setChecking: (checking) => {
+      const snapshot = store.get(snapshotAtom);
+      if (!checking) {
+        if (snapshot.checking) {
+          store.set(
+            snapshotAtom,
+            Object.freeze({ ...snapshot, checking: false })
+          );
+        }
+        return;
+      }
+      if (
+        disposed ||
+        !active ||
+        snapshot.status !== "ready" ||
+        snapshot.entity !== active.entity ||
+        snapshot.refreshing ||
+        snapshot.checking
+      ) {
+        return;
+      }
+      store.set(snapshotAtom, Object.freeze({ ...snapshot, checking: true }));
+    },
+    supportsCheck: () =>
+      Boolean(
+        !disposed && active && registry.get(active.entity)?.adapter.check
+      ),
     unavailable: publishUnavailableData,
   });
   const isCurrent = (pending: AbortController, requestGeneration: number) =>
@@ -353,14 +393,22 @@ export const createAdminDataSession = (
     entity: AdminEntity,
     request: AdminDataRequest,
     key: string,
-    retainedPage?: AdminDataSnapshot
+    retainedPage: AdminDataSnapshot | undefined,
+    reloadOrigin: NonNullable<AdminDataSnapshot["reloadOrigin"]>
   ) => {
     const { query } = request;
     realtime.reading();
     const previous = store.get(snapshotAtom);
     const retained = previous.key === key && previous.status === "ready";
     if (retained) {
-      publish(Object.freeze({ ...previous, refreshing: true }));
+      publish(
+        Object.freeze({
+          ...previous,
+          checking: false,
+          refreshing: true,
+          reloadOrigin,
+        })
+      );
     } else {
       publish({
         ...emptySnapshot(),
@@ -408,9 +456,13 @@ export const createAdminDataSession = (
       const message =
         error instanceof Error ? error.message : "Unable to load records.";
       if (retained && !(error instanceof AdminDataUnavailableError)) {
-        publish(
-          Object.freeze({ ...previous, error: message, refreshing: false })
-        );
+        const retainedResult: AdminDataSnapshot = {
+          ...previous,
+          error: message,
+          refreshing: false,
+        };
+        delete retainedResult.reloadOrigin;
+        publish(Object.freeze(retainedResult));
       } else {
         publish({
           ...emptySnapshot(),
@@ -443,7 +495,8 @@ export const createAdminDataSession = (
     entity: AdminEntity,
     request: AdminDataRequest,
     force: boolean,
-    retainedPage?: AdminDataSnapshot
+    retainedPage: AdminDataSnapshot | undefined,
+    reloadOrigin: NonNullable<AdminDataSnapshot["reloadOrigin"]>
   ) => {
     const key = adminDataRequestKey(request);
     const { query } = request;
@@ -471,11 +524,12 @@ export const createAdminDataSession = (
       return;
     }
     cache.delete(key);
-    await fetchSnapshot(entity, request, key, retainedPage);
+    await fetchSnapshot(entity, request, key, retainedPage, reloadOrigin);
   };
   const activateRequest = async (
     request: AdminDataRequest | null,
-    force: boolean
+    force: boolean,
+    reloadOrigin: NonNullable<AdminDataSnapshot["reloadOrigin"]> = "background"
   ): Promise<void> => {
     if (disposed) {
       return;
@@ -519,7 +573,13 @@ export const createAdminDataSession = (
       });
       return;
     }
-    await activateValidatedRequest(entity, request, force, retainedPage);
+    await activateValidatedRequest(
+      entity,
+      request,
+      force,
+      retainedPage,
+      reloadOrigin
+    );
   };
   const activate = async (request: AdminDataRequest | null, force = false) => {
     await activateRequest(request, force);
@@ -689,7 +749,8 @@ export const createAdminDataSession = (
     refresh: async () => {
       realtime.retry();
       if (active) {
-        await activate(active, true);
+        // A public refresh is always operator-initiated recovery or reload.
+        await activateRequest(active, true, "explicit");
       }
     },
     remove: async (key: string, ids: readonly string[]) => {
