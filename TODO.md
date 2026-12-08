@@ -6,6 +6,10 @@
 
 The entries below are historical implementation and verification snapshots, not a current test report or active backlog. Test counts describe the suite at the time each slice was completed and should not be read as today's totals. For current checks, use the [workspace commands](README.md#getting-started) and the separate [browser regression checks](packages/base/README.md#browser-regression-checks).
 
+- [x] Specify and implement the four loading states across base, admin, and demo.
+  - Implemented: the [loading-states specification](docs/loading-states.md) defining initial loading, background reload, background data check, and explicit user-invoked load with distinct visual treatments and accessibility contracts; base retained-content indicators (activity strip, staleness-check dot, explicit-load veil) with four-layer tokens; admin snapshot `reloadOrigin`/`checking` phases collapsed by `adminDataActivityPhase`; an optional adapter `check` staleness probe that spares the cache when data is fresh and escalates stale data to the background reload; entity-screen wiring where the header refresh control spins only for operator-initiated loads; demo adapters with revision-backed probes.
+  - Verified: 328 base tests (39 files), 634 admin tests (42 files) including full-application loading-state UI tests, 88+ demo tests, workspace build/typecheck/tests, and Ultracite checks.
+
 - [x] Resolve memory leaks and unbounded data retention while keeping Jotai.
   - Implemented: application-owned Jotai snapshots, paginated adapters, bounded entry/byte/TTL cache, immutable detached JSON payloads, cancellation/late-response guards, subscription cleanup, and idempotent disposal. Demo uses a capped adapter-backed repository and HMR disposal; field lengths are bounded independently of frontend validation.
   - Separate long-lived entity definitions from record-data lifetimes.
