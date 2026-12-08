@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef } from "react";
 
-import { Skeleton } from "./skeleton.js";
+import { Skeleton } from "../loading/skeleton.js";
 
 import styles from "./table.module.scss";
 

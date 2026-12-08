@@ -148,6 +148,16 @@ $-definitions: (
   "spacing-normal": foundational.size(16),
   "spacing-large": foundational.size(24),
   "spacing-roomy": foundational.size(32),
+  "activity-strip-height": foundational.size(2),
+  "check-dot-size": foundational.size(8),
+  "loading-veil-background":
+    color-mix(
+      in srgb,
+      foundational.token("color-white") foundational.token("mix-weight-80"),
+      transparent
+    ),
+  "veil-spinner-size": foundational.size(28),
+  "veil-spinner-border-width": foundational.size(4),
 );
 
 $-dark-colors: (
@@ -179,6 +189,12 @@ $-dark-colors: (
   "color-surface-disabled": foundational.token("color-ink-dark"),
   "color-danger-text": foundational.token("color-red-light"),
   "focus-ring": foundational.token("shadow-focus-strong"),
+  "loading-veil-background":
+    color-mix(
+      in srgb,
+      foundational.token("color-ink-normal") foundational.token("mix-weight-80"),
+      transparent
+    ),
 );
 
 @function token($token-name) {

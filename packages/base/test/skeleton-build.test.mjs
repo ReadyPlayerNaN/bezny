@@ -50,17 +50,17 @@ test("skeleton motion respects reduced motion and uses adjacent token layers", (
 });
 
 test("skeleton token imports are pure, emit locally, and reject unknown keys", () => {
-  assert.equal(compile('@use "content/skeleton-appearance";'), "");
+  assert.equal(compile('@use "loading/skeleton-appearance";'), "");
   assert.match(
     compile(
-      '@use "content/skeleton-appearance"; .placeholder { @include skeleton-appearance.declarations; }'
+      '@use "loading/skeleton-appearance"; .placeholder { @include skeleton-appearance.declarations; }'
     ),
     /\.placeholder\s*\{/u
   );
   assert.throws(
     () =>
       compile(
-        '@use "content/skeleton-appearance"; .placeholder { color: skeleton-appearance.token("missing"); }'
+        '@use "loading/skeleton-appearance"; .placeholder { color: skeleton-appearance.token("missing"); }'
       ),
     /Unknown/u
   );

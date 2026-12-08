@@ -1,0 +1,27 @@
+@use "../tokens/css-properties";
+@use "../tokens/structural";
+
+$-definitions: (
+  "veil-background": structural.token("loading-veil-background"),
+  "veil-color": structural.token("loading-veil-color"),
+  "veil-text": structural.token("loading-veil-text"),
+  "spinner-size": structural.token("loading-veil-spinner-size"),
+  "spinner-border-width": structural.token("loading-veil-spinner-border-width"),
+  "spinner-radius": structural.token("loading-veil-spinner-radius"),
+  "duration": structural.token("loading-veil-duration"),
+  "gap": structural.token("loading-veil-gap"),
+  "label-font-size": structural.token("loading-status-font-size"),
+  "label-line-height": structural.token("loading-status-line-height"),
+);
+
+@function token($name) {
+  @return css-properties.reference(
+    $-definitions,
+    $name,
+    "control-explicit-load"
+  );
+}
+
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-explicit-load");
+}

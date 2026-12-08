@@ -1,0 +1,74 @@
+@use "./explicit-load-indicator-appearance" as appearance;
+
+// Full-region overlay; the host provides the relative positioning context.
+// Pointer events pass through so host-owned interaction policies apply.
+.overlay {
+  @include appearance.declarations;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: appearance.token("gap");
+  background: appearance.token("veil-background");
+}
+
+.spinner {
+  inline-size: appearance.token("spinner-size");
+  block-size: appearance.token("spinner-size");
+  border: appearance.token("spinner-border-width") solid
+    appearance.token("veil-color");
+  border-inline-end-color: transparent;
+  border-radius: appearance.token("spinner-radius");
+  animation: explicit-load-spin appearance.token("duration") linear infinite;
+}
+
+@keyframes explicit-load-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.visibleLabel {
+  max-inline-size: 100%;
+  padding-inline: appearance.token("gap");
+  color: appearance.token("veil-text");
+  font-size: appearance.token("label-font-size");
+  line-height: appearance.token("label-line-height");
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+    border-inline-end-color: appearance.token("veil-color");
+    opacity: 0.5;
+  }
+}
+
+@media (forced-colors: active) {
+  .veil {
+    background: Canvas;
+  }
+
+  .spinner {
+    border-color: CanvasText;
+    border-inline-end-color: transparent;
+  }
+}

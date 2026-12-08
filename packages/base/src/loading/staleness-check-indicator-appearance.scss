@@ -1,0 +1,26 @@
+@use "../tokens/css-properties";
+@use "../tokens/structural";
+
+$-definitions: (
+  "dot-size": structural.token("loading-check-dot-size"),
+  "dot-radius": structural.token("loading-check-dot-radius"),
+  "dot-color": structural.token("loading-check-dot-color"),
+  "duration": structural.token("loading-check-dot-duration"),
+  "opacity-min": structural.token("loading-check-dot-opacity-min"),
+  "outline-width": structural.token("loading-status-border-width"),
+);
+
+@function token($name) {
+  @return css-properties.reference(
+    $-definitions,
+    $name,
+    "control-staleness-check"
+  );
+}
+
+@mixin declarations {
+  @include css-properties.declarations(
+    $-definitions,
+    "control-staleness-check"
+  );
+}

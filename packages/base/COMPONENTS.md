@@ -155,7 +155,9 @@ For initial loading, retain headers, set `aria-busy` on the table, and render `T
 
 Control tokens use `--bezny-control-table-*`: background, text, muted, border, border-width, padding, padding-small, font-family, font-size, line-height, font-weight, and focus-ring. They bind shared structural surface purposes and follow explicit/nested light and dark themes. No new data, state, or grid tokens are introduced.
 
-## Skeletons
+## Loading states
+
+Base presents the four loading states specified in [the loading-states specification](../../docs/loading-states.md). Initial loading replaces content with skeletons; the three retained-content states layer quiet signals over already rendered data.
 
 `Skeleton` is a decorative, non-focusable span with `text` (default), `heading`, `circle`, and `block` variants. It forwards native props/classes/React 19 refs, forces `aria-hidden`, and accepts no children. Use a class or style to customize geometry when the defaults do not match the eventual content.
 
@@ -174,6 +176,23 @@ Control tokens use `--bezny-control-table-*`: background, text, muted, border, b
 `EntityRowListSkeleton` combines a positive integer `rows` count (default 3) with one localized loading status. `LoadingSkeleton` provides the same status for custom compositions. Set `showLabel` on either component to display that same status visibly, without adding a second announcement. Its children are hidden from assistive technology and inert: only put placeholders there, never real content or controls. Replace the loading composition when data, empty results, or an error arrives. Keep existing data visible during refresh where appropriate; these components do not own fetching.
 
 Skeletons pulse using `--bezny-control-skeleton-duration` and `opacity-min`; `prefers-reduced-motion: reduce` disables animation. Their control aliases also cover background, radius, text-height, heading-height, circle-size, circle-radius, block-height, and gap. Background follows light/dark semantic neutral surfaces. Override shared `--bezny-structural-skeleton-*` aliases on a theme boundary or the control aliases on the skeleton itself. All design values follow the four token layers; screen-reader-only clipping is layout mechanics, not theme styling.
+
+### Retained-content indicators
+
+While data is already rendered, choose the indicator that matches the loading phase; the intensity ladder is defined by the specification: staleness check (quiet pulsing dot) < background reload (top-edge activity strip) < explicit user-invoked load (translucent veil with spinner). Every indicator is an absolute overlay with `pointer-events: none` — the host provides the `position: relative` region and places the indicator as a direct child. None of them owns fetching, timing, or retry logic.
+
+```tsx
+<section className={relativeRegion} aria-busy={refreshing || undefined}>
+  {checking && <StalenessCheckIndicator />}
+  {refreshing && !explicit && (
+    <BackgroundReloadIndicator label={t("refreshing")} showLabel />
+  )}
+  {refreshing && explicit && <ExplicitLoadIndicator label={t("loading")} />}
+  {children}
+</section>
+```
+
+`BackgroundReloadIndicator` and `ExplicitLoadIndicator` require a localized `label` announced exactly once through an `output`; `showLabel` renders that same text visibly (as a quiet chip for the reload strip, inside the veil for explicit loads) without a second announcement. `StalenessCheckIndicator` is fully decorative: a check that settles without reloading needs no announcement, and an escalation announces through its reload. All three respect reduced motion and forced colors; override `--bezny-control-background-reload-*`, `--bezny-control-staleness-check-*`, or `--bezny-control-explicit-load-*` on the indicator, or the shared `--bezny-structural-loading-*` aliases on a theme boundary.
 
 ## Filters
 

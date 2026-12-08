@@ -303,7 +303,19 @@ export {
   LoadingSkeleton,
   type SkeletonProps,
   type LoadingSkeletonProps,
-} from "./content/skeleton.js";
+} from "./loading/skeleton.js";
+export {
+  BackgroundReloadIndicator,
+  type BackgroundReloadIndicatorProps,
+} from "./loading/background-reload-indicator.js";
+export {
+  StalenessCheckIndicator,
+  type StalenessCheckIndicatorProps,
+} from "./loading/staleness-check-indicator.js";
+export {
+  ExplicitLoadIndicator,
+  type ExplicitLoadIndicatorProps,
+} from "./loading/explicit-load-indicator.js";
 export {
   EntityRowSkeleton,
   EntityRowListSkeleton,

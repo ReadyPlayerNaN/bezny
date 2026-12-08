@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef } from "react";
 
+import { LoadingSkeleton, Skeleton } from "../loading/skeleton.js";
 import type { EntityRowVariant } from "./entity-row-title.js";
-import { LoadingSkeleton, Skeleton } from "./skeleton.js";
 
 import styles from "./entity-row.module.scss";
 

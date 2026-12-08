@@ -1,0 +1,83 @@
+@use "./background-reload-indicator-appearance" as appearance;
+
+// Overlay along the host region's top edge; the host provides the relative
+// positioning context. Pointer events pass through to the retained content.
+.indicator {
+  @include appearance.declarations;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+}
+
+.strip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: appearance.token("strip-height");
+  overflow: hidden;
+}
+
+.strip::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 32%;
+  background: appearance.token("strip-color");
+  animation: background-reload-sweep appearance.token("strip-duration") linear
+    infinite;
+}
+
+@keyframes background-reload-sweep {
+  from {
+    inset-inline-start: -32%;
+  }
+  to {
+    inset-inline-start: 100%;
+  }
+}
+
+// Follows the reading direction: logical offsets flip the sweep in RTL.
+.visibleStatus {
+  position: absolute;
+  inset-block-start: calc(
+    appearance.token("strip-height") + appearance.token("status-offset")
+  );
+  inset-inline-end: appearance.token("status-offset");
+  max-inline-size: calc(100% - 2 * appearance.token("status-offset"));
+  padding: appearance.token("status-padding");
+  background: appearance.token("status-background");
+  color: appearance.token("status-text");
+  border: appearance.token("status-border-width") solid
+    appearance.token("status-border");
+  border-radius: appearance.token("status-radius");
+  font-size: appearance.token("status-font-size");
+  line-height: appearance.token("status-line-height");
+  overflow-wrap: anywhere;
+}
+
+.status {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip::after {
+    animation: none;
+    inset-inline: 0;
+    opacity: appearance.token("strip-opacity-reduced");
+  }
+}
+
+@media (forced-colors: active) {
+  .strip::after {
+    background: CanvasText;
+    animation: none;
+    inset-inline: 0;
+  }
+}
