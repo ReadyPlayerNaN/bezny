@@ -139,6 +139,11 @@ export const createEditorialRepository = () => {
     pages: pageSeeds,
     sections: sectionSeeds,
   };
+  // Monotonic per-entity revisions power the adapter's staleness probe.
+  const revisions = new Map<string, number>();
+  const bumpRevision = (key: string) => {
+    revisions.set(key, (revisions.get(key) ?? 0) + 1);
+  };
   const datasets = new Map(
     Object.entries(seeds).map(([key, rows]) => [
       key,
@@ -219,6 +224,7 @@ export const createEditorialRepository = () => {
     disposed = true;
     datasets.clear();
     nextIds.clear();
+    revisions.clear();
   };
   const adapter = (
     key: string
@@ -253,6 +259,7 @@ export const createEditorialRepository = () => {
       };
       dataset(key).set(record.id, record);
       nextIds.set(key, nextId + 1);
+      bumpRevision(key);
       return record;
     },
     dispose,
@@ -299,6 +306,7 @@ export const createEditorialRepository = () => {
       for (const id of ids) {
         dataset(key).delete(id);
       }
+      bumpRevision(key);
     },
     update: async (id, values, { signal }) => {
       await Promise.resolve();
@@ -330,6 +338,7 @@ export const createEditorialRepository = () => {
           : {}),
       };
       dataset(key).set(id, record);
+      bumpRevision(key);
       return record;
     },
   });
@@ -345,6 +354,7 @@ export const createEditorialRepository = () => {
     }),
     dispose,
     inspect: (key: string) => [...dataset(key).values()],
+    revision: (entity: string) => revisions.get(entity) ?? 0,
   };
 };
 export type EditorialRepository = ReturnType<typeof createEditorialRepository>;

@@ -71,6 +71,10 @@ The demo owns only its domain adapter, bounded data, validation/projection callb
 
 Mock editorial records are deliberately **in memory and bounded**: the worker seeds three articles and eight pages and retains at most 200 records with bounded field lengths. Jotai does not hold entire datasets: each tab's admin session owns one active page/detail and an entry/byte/TTL-bounded cache, aborts stale requests, and clears data/timers/subscriptions on unmount. Permanent application disposal closes only that client's connection; Vite HMR unmounts and disposes the old application without clearing another tab's data. Collection controls use shared `ValueFilter`/`ChoiceFilter` chips above the list and one integrated pagination navigation below it (numbered TanStack hyperlinks, Previous/Next icons, summary, and records-per-page selector); the palette offers the same filters, previous/next, arbitrary page navigation, and page-size changes. Page, page size, search, and filters are shareable URL search parameters (`page`, `pageSize`, JSON `filters`), synchronized with Jotai after route guards. Numbered-page links preserve the complete query for copying/new tabs; reload and Back/Forward restore it. Palette and ordinary controls use the same URL updates. Filters/page sizes reset pagination and selection consistently; out-of-range pages use replacement history when clamped. There is no production backend, authentication, permissions service, or unsaved-change blocker. This demo proves shared entity infrastructure; it does not pretend to be a production content system.
 
+## Loading states
+
+The demo exercises [the four Bezny loading states](../../docs/loading-states.md) against the simulated backend: route-level skeletons for initial loads, a translucent veil while an explicit action replaces rendered data (header refresh, page navigation), an activity strip when another tab's changes trigger a background reload, and the quiet check dot while the adapter's `check` probe verifies staleness before escalating to that reload.
+
 ## Shared simulated backend
 
 - `editorial-backend.worker.ts` creates **one repository and session store per worker**, not per connection. Same-origin tabs using the same worker URL/name share data within the browser's storage partition; different browsers/profiles/origins do not.
@@ -98,7 +102,7 @@ Record content is separate from UI resources. The first article has English/Czec
 - `src/editorial-backend-repository.ts`, `src/editorial-backend-sessions.ts`: worker-owned bounded records and simulated sessions.
 - `src/editorial-backend-protocol.ts`: wire contracts and request validation.
 - `src/editorial-backend-connection.ts`, `src/editorial-backend-client.ts`: Vite worker construction, RPC, cancellation, and connection cleanup.
-- `src/editorial-repository-client.ts`: admin adapters and realtime subscriptions over RPC.
+- `src/editorial-repository-client.ts`: admin adapters, staleness probes, and realtime subscriptions over RPC.
 - `src/editorial-notices.ts`: application-local mutation feedback.
 - `src/editorial-content.ts`: localized-content contracts and standard i18next fallback.
 - `src/editorial-translations.ts`: UI resource bundles; no record data.

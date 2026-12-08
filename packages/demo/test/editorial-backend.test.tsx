@@ -40,6 +40,28 @@ describe("shared editorial backend transport", () => {
     vi.useRealTimers();
   });
 
+  it("reports staleness only for changes the connection has not delivered", async () => {
+    const backend = client();
+    const repository = createEditorialRepositoryClient(backend, vi.fn());
+    const adapter = repository.adapter("articles");
+    const { signal } = new AbortController();
+    const initial = await adapter.list(query, { signal });
+    expect(initial.items.length).toBeGreaterThan(0);
+    await expect(adapter.check?.({ signal })).resolves.toBeFalsy();
+    const created = await backend.request("create", {
+      entity: "articles",
+      values,
+    });
+    await expect(adapter.check?.({ signal })).resolves.toBeTruthy();
+    await adapter.list(query, { signal });
+    await expect(adapter.check?.({ signal })).resolves.toBeFalsy();
+    await backend.request("remove", {
+      entity: "articles",
+      ids: [String(created.id)],
+    });
+    await expect(adapter.check?.({ signal })).resolves.toBeTruthy();
+  });
+
   it("shares CRUD between clients, clones results, and survives a client disconnect", async () => {
     const first = client();
     const second = client();

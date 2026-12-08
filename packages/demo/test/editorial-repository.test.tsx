@@ -40,6 +40,24 @@ describe("editorial adapter lifecycle", () => {
     });
   });
 
+  it("tracks per-entity revisions that reset on disposal", async () => {
+    const repository = createEditorialRepository();
+    const adapter = repository.adapter("articles");
+    const request = { signal: new AbortController().signal };
+    const before = repository.revision("articles");
+    if (!adapter.create) {
+      throw new Error("Expected writable demo adapter.");
+    }
+    await adapter.create(
+      { body: "Example", published: false, title: "Revisioned" },
+      request
+    );
+    expect(repository.revision("articles")).toBe(before + 1);
+    expect(repository.revision("contributors")).toBe(0);
+    repository.dispose();
+    expect(repository.revision("articles")).toBe(0);
+  });
+
   it("bounds field lengths independently of frontend form validation", async () => {
     const repository = createEditorialRepository();
     const adapter = repository.adapter("articles");

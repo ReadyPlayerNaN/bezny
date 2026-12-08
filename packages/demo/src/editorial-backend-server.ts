@@ -47,6 +47,9 @@ export const createEditorialBackendServer = (
         case "list": {
           return await adapter.list(command.input.query, { signal });
         }
+        case "revision": {
+          return repository.revision(input.entity);
+        }
         case "get": {
           return await adapter.get(command.input.id, {
             locale: command.input.locale,

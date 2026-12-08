@@ -33,6 +33,10 @@ export interface EditorialBackendOperations {
     input: { entity: string; ids: readonly string[] };
     output: undefined;
   };
+  revision: {
+    input: { entity: string };
+    output: number;
+  };
   signIn: {
     input: { email: string; password: string; token: string | null };
     output: EditorialSession;
@@ -129,6 +133,12 @@ export const parseBackendCommand = (
           query: listQuery(input.query),
         },
         operation: "list",
+      };
+    }
+    case "revision": {
+      return {
+        input: { entity: entityValue(input.entity) },
+        operation: "revision",
       };
     }
     case "get": {
