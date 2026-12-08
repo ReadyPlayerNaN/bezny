@@ -28,7 +28,7 @@ const tokenPattern = /(?<name>--bezny-[\w-]+)\s*:\s*(?<value>[^;}]+)/gu;
 const referencePattern = /^var\((?<name>--bezny-[\w-]+)\)$/u;
 const tokenValueReferencePattern = /var\((?<name>--bezny-[\w-]+)\)/gu;
 const derivedColorPattern =
-  /^color-mix\(in srgb,\s*var\(--bezny-foundation-color-[\w-]+\) var\(--bezny-foundation-mix-weight-\d+\),\s*var\(--bezny-foundation-color-[\w-]+\)\)$/u;
+  /^color-mix\(in srgb,\s*var\(--bezny-foundation-color-[\w-]+\) var\(--bezny-foundation-mix-weight-\d+\),\s*(?:transparent|var\(--bezny-foundation-color-[\w-]+\))\)$/u;
 const cssReferencePattern = /var\((?<name>--bezny-[\w-]+)/gu;
 const pixelPattern = /(?:\d*\.)?\d+px\b/u;
 const layerPattern =

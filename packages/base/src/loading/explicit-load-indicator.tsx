@@ -28,7 +28,9 @@ export const ExplicitLoadIndicator = ({
     {...props}
     className={[styles.overlay, className].filter(Boolean).join(" ")}
   >
-    <output className={styles.status}>{label}</output>
+    <output aria-label={label} className={styles.status}>
+      {label}
+    </output>
     <div aria-hidden="true" className={styles.veil}>
       <span className={styles.spinner} />
       {showLabel && <span className={styles.visibleLabel}>{label}</span>}

@@ -150,7 +150,7 @@ $-definitions: (
   "spacing-roomy": foundational.size(32),
   "activity-strip-height": foundational.size(2),
   "check-dot-size": foundational.size(8),
-  "loading-veil-background":
+  "color-loading-veil":
     color-mix(
       in srgb,
       foundational.token("color-white") foundational.token("mix-weight-80"),
@@ -189,7 +189,7 @@ $-dark-colors: (
   "color-surface-disabled": foundational.token("color-ink-dark"),
   "color-danger-text": foundational.token("color-red-light"),
   "focus-ring": foundational.token("shadow-focus-strong"),
-  "loading-veil-background":
+  "color-loading-veil":
     color-mix(
       in srgb,
       foundational.token("color-ink-normal") foundational.token("mix-weight-80"),

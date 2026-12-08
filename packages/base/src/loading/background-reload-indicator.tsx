@@ -27,7 +27,10 @@ export const BackgroundReloadIndicator = ({
     {...props}
     className={[styles.indicator, className].filter(Boolean).join(" ")}
   >
-    <output className={showLabel ? styles.visibleStatus : styles.status}>
+    <output
+      aria-label={label}
+      className={showLabel ? styles.visibleStatus : styles.status}
+    >
       {label}
     </output>
     <span aria-hidden="true" className={styles.strip} />

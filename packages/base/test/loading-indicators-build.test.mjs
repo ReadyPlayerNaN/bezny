@@ -60,7 +60,7 @@ test("loading indicator motion respects reduced motion and adjacent token layers
   );
   assert.match(
     css,
-    /--bezny-logical-loading-veil-background:var\(--bezny-foundation-color-white\)|--bezny-logical-loading-veil-background:color-mix/u
+    /--bezny-logical-color-loading-veil:color-mix\(in srgb, var\(--bezny-foundation-color-white\)/u
   );
 });
 
