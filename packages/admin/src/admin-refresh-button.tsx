@@ -69,10 +69,14 @@ export const AdminRefreshButton = ({
 export const ConnectedAdminRefreshButton = () => {
   const { refresh } = useAdminEntityCommands();
   const { kind, data } = useAdminEntityContext();
+  // Background reloads and staleness checks present themselves on the data
+  // region; this control only reflects its own explicit reloads.
+  const explicitReload =
+    data?.refreshing === true && data.reloadOrigin === "explicit";
   return refresh ? (
     <AdminRefreshButton
       command={refresh}
-      loading={kind === "loading" || data?.refreshing === true}
+      loading={kind === "loading" || explicitReload}
     />
   ) : null;
 };

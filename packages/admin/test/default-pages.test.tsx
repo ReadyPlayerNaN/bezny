@@ -896,7 +896,7 @@ describe("registration-driven default pages", () => {
       .setup()
       .click(screen.getByRole("button", { name: "Refresh records" }));
     await expect(
-      screen.findByLabelText("Loading records…")
+      screen.findByLabelText("Refreshing records…")
     ).resolves.toBeTruthy();
     expect(screen.getByRole("button", { name: "Search: All" })).toBeTruthy();
     const refresh = screen.getByRole("button", { name: "Refresh records" });

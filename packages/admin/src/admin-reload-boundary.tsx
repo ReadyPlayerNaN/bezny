@@ -1,13 +1,21 @@
-import { Button } from "@bezny/base";
+import {
+  BackgroundReloadIndicator,
+  Button,
+  ExplicitLoadIndicator,
+  StalenessCheckIndicator,
+} from "@bezny/base";
 import { createContext, useContext, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { adminDataActivityPhase } from "./admin-data-session.js";
 import {
   useAdminDataSession,
   useAdminEntityContext,
 } from "./admin-entity-context.js";
 import { useAdminFormTransition } from "./admin-form-transition.js";
+
+import styles from "./admin-chrome.module.scss";
 
 const ReloadPresentationContext = createContext(false);
 
@@ -34,6 +42,9 @@ export const AdminReloadBoundary = ({ children }: { children: ReactNode }) => {
     return children;
   }
   const retained = data?.status === "ready";
+  // Retained-page navigation presents its own veil on the records region;
+  // this boundary covers same-key reloads and staleness checks.
+  const activity = retained ? adminDataActivityPhase(data) : null;
   return (
     <ReloadPresentationContext.Provider value>
       <section
@@ -41,9 +52,18 @@ export const AdminReloadBoundary = ({ children }: { children: ReactNode }) => {
         tabIndex={-1}
         aria-label={entity?.label ?? t("refresh")}
         aria-busy={data?.refreshing || undefined}
+        className={styles.reloadBoundary}
       >
-        {retained && data.refreshing && (
-          <output aria-label={t("loading")}>{t("loading")}</output>
+        {activity === "staleness-check" && (
+          <span className={styles.stalenessCheckCorner}>
+            <StalenessCheckIndicator />
+          </span>
+        )}
+        {activity === "background-reload" && (
+          <BackgroundReloadIndicator label={t("refreshing")} showLabel />
+        )}
+        {activity === "explicit-load" && (
+          <ExplicitLoadIndicator label={t("refreshing")} />
         )}
         {retained && data.error !== null && (
           <div>

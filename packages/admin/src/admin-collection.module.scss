@@ -8,6 +8,9 @@
   border-radius: appearance.token("panel-radius");
   background: appearance.token("background");
 }
+.recordsRegion {
+  position: relative;
+}
 .collectionRecords {
   @include appearance.declarations;
   --entity-row-selection-alignment: flex-start;

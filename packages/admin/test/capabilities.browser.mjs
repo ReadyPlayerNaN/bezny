@@ -51,7 +51,7 @@ test("pagination retains the committed page through failure, retry and supersedi
   await expect.poll(() => isPending(2)).toBe(true);
   await expect(alpha).toBeVisible();
   await expect(pageLink(1)).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Loading page 2…")).toBeVisible();
+  await expect(page.getByText("Loading page 2…").last()).toBeVisible();
   await finish(2, false);
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(alpha).toBeVisible();

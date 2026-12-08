@@ -504,7 +504,7 @@ describe("stock mutation availability and edit origins", () => {
       refreshing = app.session.refresh();
     });
     await expect(
-      screen.findByLabelText("Loading records…")
+      screen.findByLabelText("Refreshing records…")
     ).resolves.toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Unavailable" })).toBeNull();
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveProperty(
@@ -614,7 +614,7 @@ describe("stock mutation availability and edit origins", () => {
     const gate = Promise.withResolvers<Awaited<ReturnType<typeof get>>>();
     get.mockReturnValueOnce(gate.promise);
     await userEvent.setup().click(screen.getByRole("button", { name: "Save" }));
-    await screen.findByLabelText("Loading records…");
+    await screen.findByLabelText("Refreshing records…");
     expect(update).toHaveBeenCalledOnce();
     expect(
       screen.getByRole("textbox", { name: "Title" }).matches(":disabled")
@@ -644,7 +644,7 @@ describe("stock mutation availability and edit origins", () => {
     act(() => {
       saving = saveCommand().execute();
     });
-    await screen.findByLabelText("Loading records…");
+    await screen.findByLabelText("Refreshing records…");
     await act(async () => {
       await app.router.navigate({ to: "/records" });
     });

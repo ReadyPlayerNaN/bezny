@@ -1,4 +1,9 @@
-import { Button, EntityRowList, Submit } from "@bezny/base";
+import {
+  Button,
+  EntityRowList,
+  ExplicitLoadIndicator,
+  Submit,
+} from "@bezny/base";
 import { Link } from "@tanstack/react-router";
 import { atom, useAtomValue, useStore } from "jotai";
 import { Plus } from "lucide-react";
@@ -225,94 +230,99 @@ export const AdminDefaultListPage = () => {
       {kind === "loading" && !retained && (
         <AdminDefaultLoadingPage collection />
       )}
-      <AdminProgressStatus>
-        {retained &&
-          kind === "loading" &&
-          t("defaults.loadingPage", { page: requestData?.query.page })}
-      </AdminProgressStatus>
       {kind === "error" && <AdminDefaultErrorPage />}
       <AdminSelectionBar />
-      <div
-        data-admin-collection-records=""
-        className={collectionStyles.collectionRecords}
-        aria-busy={kind === "loading" || undefined}
-        inert={Boolean(retained)}
-      >
-        {data?.status === "ready" &&
-          (data.items.length === 0 ? (
-            <p className={collectionStyles.empty}>
-              {t("defaults.empty", { defaultValue: "No records found." })}
-            </p>
-          ) : (
-            <EntityRowList
-              selectable
-              selectedIds={selectedIds}
-              onSelectedIdsChange={(ids) =>
-                store.set(adminSelectionAtom, { entity: entity.key, ids })
-              }
-              groupLabel={(row) => t("defaults.item", { id: row.id })}
-              menuLabel={(row) =>
-                t("defaults.actions", {
-                  record:
-                    data.items.find((item) => item.id === row.id)?.label ??
-                    row.id,
-                })
-              }
-              selectLabel={(row) => commands.forSelection(row.id).label}
-              selectionActions={commands.selectionCommands.map((command) => ({
-                key: command.id,
-                label: command.menuLabel ?? command.label,
-                onSelect: command.execute,
-                tone: command.destructive ? "critical" : "secondary",
-              }))}
-              rows={data.items.map((record) => ({
-                ...rowOrigin(record.id),
-                actions: commands.forRecord(record.id).map((command) => ({
-                  bulkable: false,
+      <div className={collectionStyles.recordsRegion}>
+        <div
+          data-admin-collection-records=""
+          className={collectionStyles.collectionRecords}
+          aria-busy={kind === "loading" || undefined}
+          inert={Boolean(retained)}
+        >
+          {data?.status === "ready" &&
+            (data.items.length === 0 ? (
+              <p className={collectionStyles.empty}>
+                {t("defaults.empty", { defaultValue: "No records found." })}
+              </p>
+            ) : (
+              <EntityRowList
+                selectable
+                selectedIds={selectedIds}
+                onSelectedIdsChange={(ids) =>
+                  store.set(adminSelectionAtom, { entity: entity.key, ids })
+                }
+                groupLabel={(row) => t("defaults.item", { id: row.id })}
+                menuLabel={(row) =>
+                  t("defaults.actions", {
+                    record:
+                      data.items.find((item) => item.id === row.id)?.label ??
+                      row.id,
+                  })
+                }
+                selectLabel={(row) => commands.forSelection(row.id).label}
+                selectionActions={commands.selectionCommands.map((command) => ({
                   key: command.id,
                   label: command.menuLabel ?? command.label,
                   onSelect: command.execute,
                   tone: command.destructive ? "critical" : "secondary",
-                })),
-                description: entity.columns?.length ? (
-                  <dl
-                    className={collectionStyles.recordSummary}
-                    data-admin-record-summary=""
-                  >
-                    {entity.columns.map((column) => {
-                      const value = column.render(record.data, "list");
-                      if (value === null || value === undefined) {
-                        return null;
-                      }
-                      return (
-                        <div key={column.key} data-admin-column={column.key}>
-                          <dt>
-                            {t(column.labelKey ?? column.label, {
-                              defaultValue: column.label,
-                            })}
-                            :
-                          </dt>
-                          <dd>{value}</dd>
-                        </div>
-                      );
-                    })}
-                  </dl>
-                ) : undefined,
-                id: record.id,
-                title: entity.screens.detail ? (
-                  <Link
-                    className={collectionStyles.recordTitle}
-                    to={bindings.detail.path}
-                    params={{ entity: entity.key, recordId: record.id }}
-                  >
-                    {record.label}
-                  </Link>
-                ) : (
-                  record.label
-                ),
-              }))}
-            />
-          ))}
+                }))}
+                rows={data.items.map((record) => ({
+                  ...rowOrigin(record.id),
+                  actions: commands.forRecord(record.id).map((command) => ({
+                    bulkable: false,
+                    key: command.id,
+                    label: command.menuLabel ?? command.label,
+                    onSelect: command.execute,
+                    tone: command.destructive ? "critical" : "secondary",
+                  })),
+                  description: entity.columns?.length ? (
+                    <dl
+                      className={collectionStyles.recordSummary}
+                      data-admin-record-summary=""
+                    >
+                      {entity.columns.map((column) => {
+                        const value = column.render(record.data, "list");
+                        if (value === null || value === undefined) {
+                          return null;
+                        }
+                        return (
+                          <div key={column.key} data-admin-column={column.key}>
+                            <dt>
+                              {t(column.labelKey ?? column.label, {
+                                defaultValue: column.label,
+                              })}
+                              :
+                            </dt>
+                            <dd>{value}</dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  ) : undefined,
+                  id: record.id,
+                  title: entity.screens.detail ? (
+                    <Link
+                      className={collectionStyles.recordTitle}
+                      to={bindings.detail.path}
+                      params={{ entity: entity.key, recordId: record.id }}
+                    >
+                      {record.label}
+                    </Link>
+                  ) : (
+                    record.label
+                  ),
+                }))}
+              />
+            ))}
+        </div>
+        {retained && kind === "loading" && (
+          <ExplicitLoadIndicator
+            label={t("defaults.loadingPage", {
+              defaultValue: "Loading page {{page}}…",
+              page: requestData?.query.page,
+            })}
+          />
+        )}
       </div>
       <AdminCollectionPagination />
     </AdminPage>
