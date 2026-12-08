@@ -180,6 +180,32 @@
     }
   }
 }
+.skipLink {
+  position: fixed;
+  inset-block-start: appearance.token("padding-small");
+  inset-inline-start: appearance.token("padding-small");
+  z-index: 10;
+  padding: appearance.token("padding-small") appearance.token("padding");
+  border-radius: appearance.token("radius");
+  background: appearance.token("background");
+  color: appearance.token("text");
+  font-family: appearance.token("font-family");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+  font-weight: appearance.token("font-weight");
+  text-decoration: none;
+  transform: translateY(calc(-100% - appearance.token("padding-small")));
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    transition: transform appearance.token("duration-enter")
+      appearance.token("easing-enter");
+  }
+  &:focus-visible {
+    transform: none;
+    outline: none;
+    box-shadow: appearance.token("focus-ring");
+    @include forced-colors-focus.visible;
+  }
+}
 .navigationHeader {
   display: flex;
   align-items: center;

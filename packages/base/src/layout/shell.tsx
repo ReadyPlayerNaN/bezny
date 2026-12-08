@@ -12,6 +12,8 @@ export type ShellProps = ComponentPropsWithRef<"div"> & {
   navigationLabel?: string;
   openNavigationLabel?: string;
   closeNavigationLabel?: string;
+  /** Localized "Skip to content"; omit to render no skip link. */
+  skipLinkLabel?: string;
   footer?: ReactNode;
 };
 
@@ -48,12 +50,14 @@ export const Shell = ({
   navigationLabel = "Entities",
   openNavigationLabel = "Open navigation",
   closeNavigationLabel = "Close navigation",
+  skipLinkLabel,
   footer,
   children,
   className,
   ...props
 }: ShellProps) => {
   const navigationId = useId();
+  const mainId = useId();
   const hasNavigation =
     navigation !== null && navigation !== undefined && navigation !== false;
   const hasHeader = header !== null && header !== undefined && header !== false;
@@ -63,6 +67,11 @@ export const Shell = ({
       className={[styles.shell, className].filter(Boolean).join(" ")}
       data-navigation={hasNavigation}
     >
+      {skipLinkLabel ? (
+        <a className={styles.skipLink} href={`#${mainId}`}>
+          {skipLinkLabel}
+        </a>
+      ) : null}
       {(hasNavigation || hasHeader) && (
         <header ref={hasNavigation ? observeHeaderBlockSize : undefined}>
           <div className={styles.toolbar}>
@@ -109,7 +118,9 @@ export const Shell = ({
       )}
       <div className={styles.mainSlot}>
         <div className={styles.mainScrollport}>
-          <Main>{children}</Main>
+          <Main id={mainId} tabIndex={-1}>
+            {children}
+          </Main>
         </div>
       </div>
       {footer !== null && footer !== undefined && footer !== false && (

@@ -99,4 +99,22 @@ describe(Shell, () => {
     expect(screen.queryByRole("banner")).toBeNull();
     expect(screen.queryByRole("contentinfo")).toBeNull();
   });
+
+  it("renders a localized skip link that targets the main region", () => {
+    render(
+      <Shell skipLinkLabel="Skip to content" navigation={<nav />}>
+        <h1>Content</h1>
+      </Shell>
+    );
+    const link = screen.getByRole("link", { name: "Skip to content" });
+    const main = document.querySelector("main");
+    expect(main?.id).toBeTruthy();
+    expect(link.getAttribute("href")).toBe(`#${main?.id}`);
+    expect(main?.hasAttribute("tabindex")).toBeTruthy();
+    expect(
+      render(<Shell><h1>Content</h1></Shell>).container.querySelector(
+        ".skipLink, [class*=skip]"
+      )
+    ).toBeNull();
+  });
 });
