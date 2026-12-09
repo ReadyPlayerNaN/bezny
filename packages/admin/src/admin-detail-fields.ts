@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createElement } from "react";
 
 import type { AdminEntityForm } from "./admin-entity-fields.js";

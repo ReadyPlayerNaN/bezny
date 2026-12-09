@@ -1,3 +1,4 @@
+import { Component, createElement } from "react";
 import { expectTypeOf } from "vitest";
 import { z } from "zod";
 
@@ -234,9 +235,12 @@ const detailFields: NonNullable<
 
 // Class components are rejected: the component slot is a strict function
 // signature owned by the framework's mounting seam.
-class LegacyBadge {
-  render(props: { value: "draft" | "published"; record: ArticleRecord }) {
-    return props.value;
+class LegacyBadge extends Component<{
+  value: "draft" | "published";
+  record: ArticleRecord;
+}> {
+  render() {
+    return createElement("strong", null, this.props.value);
   }
 }
 const classComponentDetail: NonNullable<
