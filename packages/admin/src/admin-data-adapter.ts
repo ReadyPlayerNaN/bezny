@@ -418,6 +418,27 @@ const validateAdminMutationScreens = (
  * validation happens exactly once per delivered record, for the entity's
  * whole lifetime.
  */
+/** Re-attach strictly typed registration members onto the erased definition. */
+const withAdminRegistrationMembers = <TRecord extends object>(
+  registered: AdminEntityDefinition,
+  members: {
+    form?: AdminEntityForm<TRecord> | undefined;
+    forms?: AdminEntityForms<TRecord> | undefined;
+    columns?: readonly AdminEntityColumn<TRecord>[] | undefined;
+    isMutationAvailable?:
+      | ((scope: AdminMutationScope<TRecord>) => boolean)
+      | undefined;
+  }
+): AdminEntityDefinition => ({
+  ...registered,
+  ...(members.form === undefined ? {} : { form: members.form }),
+  ...(members.forms === undefined ? {} : { forms: members.forms }),
+  ...(members.columns === undefined ? {} : { columns: members.columns }),
+  ...(members.isMutationAvailable === undefined
+    ? {}
+    : { isMutationAvailable: members.isMutationAvailable }),
+});
+
 const registerAdminEntityDefinition = <
   TAdapterRecord,
   TRecord extends object,
@@ -529,13 +550,12 @@ const registerAdminEntityDefinition = <
     ...(resolvedDetail === undefined ? {} : { detail: resolvedDetail }),
     adapter: normalized,
   };
-  return {
-    ...registered,
-    ...(form === undefined ? {} : { form }),
-    ...(forms === undefined ? {} : { forms }),
-    ...(columns === undefined ? {} : { columns }),
-    ...(isMutationAvailable === undefined ? {} : { isMutationAvailable }),
-  };
+  return withAdminRegistrationMembers(registered, {
+    columns,
+    form,
+    forms,
+    isMutationAvailable,
+  });
 };
 
 /**
