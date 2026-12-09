@@ -185,9 +185,6 @@ const invalidAdapter: ArticleConfiguration["adapter"] = {
 void [invalidReference, invalidColumns, invalidAdapter];
 
 type ArticleRecord = z.infer<typeof articleSchema>;
-interface ArticleValues {
-  title: string;
-}
 
 // Narrowing callback parameter types beyond the schema guarantee is
 // rejected: strict registration signatures, bivariance only on the erased
@@ -260,4 +257,10 @@ const unknownKeyDetail: NonNullable<
   sttatus: { render: (value) => value },
 };
 
-void [narrowedColumn, narrowedForm, detailFields];
+void [
+  narrowedColumn,
+  narrowedForm,
+  detailFields,
+  classComponentDetail,
+  unknownKeyDetail,
+];
