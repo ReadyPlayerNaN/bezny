@@ -20,10 +20,9 @@ import { AdminCommandMultiChoice } from "./admin-command-multi-choice.js";
 import { AdminCommandSorting } from "./admin-command-sorting.js";
 import type { AdminCommand } from "./admin-entity-model.js";
 import { decodeAdminFilterSelection } from "./admin-filter-values.js";
+import { prefersFinePointer } from "./admin-input-modality.js";
 import { isAdminNumberValue } from "./admin-number-value.js";
 import { AdminReferenceFilterInput } from "./admin-reference-filter-input.js";
-
-import { prefersFinePointer } from "./admin-input-modality.js";
 
 const CommandTextField = ({
   input,

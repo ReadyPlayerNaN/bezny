@@ -12,12 +12,11 @@ import { useController } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import type { AdminCommand } from "./admin-entity-model.js";
+import { prefersFinePointer } from "./admin-input-modality.js";
 import { readAdminSortInput } from "./admin-sort-model.js";
 import type { AdminSortRule } from "./admin-sort-model.js";
 
 import styles from "./admin-sorting.module.scss";
-
-import { prefersFinePointer } from "./admin-input-modality.js";
 
 /** RHF-bound sorting draft for command editors. */
 export const AdminCommandSorting = ({

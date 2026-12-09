@@ -4,16 +4,21 @@ import type { Resolver } from "react-hook-form";
 
 /** Flat form values are parsed into domain mutation values by parseValues. */
 export type AdminFormValues = Record<string, string | number | boolean>;
-export interface AdminFieldScope {
+
+/**
+ * Field evaluation scope. The record is the validated entity record when
+ * one exists; it is absent while creating.
+ */
+export interface AdminFieldScope<TRecord = unknown> {
   values: Readonly<AdminFormValues>;
-  record: unknown;
+  record: TRecord | undefined;
 }
 export interface AdminFieldComponentProps {
   field: AdminEntityField;
   disabled: boolean;
   onValueChange?: () => void | Promise<void>;
 }
-export interface AdminEntityField {
+export interface AdminEntityField<TRecord = unknown> {
   key: string;
   label: string;
   labelKey?: string;
@@ -29,6 +34,11 @@ export interface AdminEntityField {
     | "date";
   /** Component binds the registered key through the existing RHF FormProvider. */
   component?: ComponentType<AdminFieldComponentProps>;
+  /**
+   * Field-level predicates evaluate the erased scope; form-level
+   * `canSubmit` receives the typed record when the registration carries a
+   * record schema.
+   */
   disabled?: boolean | ((scope: AdminFieldScope) => boolean);
   /** Exclude from detail fallback, record projection and palette value editors. */
   sensitive?: boolean;
@@ -44,17 +54,21 @@ export interface AdminEntityField {
   help?: string;
   options?: readonly { value: string; label: string; labelKey?: string }[];
   /** Derive dependent values when this field changes, e.g. a content locale. */
-  deriveValues?: (
+  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure, see schema-validated entities docs
+  deriveValues?(
     values: AdminFormValues,
-    record: unknown
-  ) => Partial<AdminFormValues> | Promise<Partial<AdminFormValues>>;
+    record: TRecord | undefined
+  ): Partial<AdminFormValues> | Promise<Partial<AdminFormValues>>;
 }
-export interface AdminEntityForm {
-  fields: readonly AdminEntityField[];
+export interface AdminEntityForm<TRecord = unknown> {
+  fields: readonly AdminEntityField<TRecord>[];
   /** Transient submission readiness, not authorization. False retains RHF drafts. */
   ready?: Atom<boolean>;
   /** Submit-only eligibility. Fields stay editable; execution rechecks current values. */
-  canSubmit?: (scope: AdminFieldScope) => boolean;
+  // Method syntax keeps this callback bivariant, so schema-typed
+  // registrations erase into AdminEntityDefinition without unchecked casts.
+  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure
+  canSubmit?(scope: AdminFieldScope<TRecord>): boolean;
   /** Default detail (list fallback); stay is supported only for updates. */
   afterSave?: "detail" | "list" | "stay";
   /** Default detail for updates, list for creation. */
@@ -64,13 +78,16 @@ export interface AdminEntityForm {
   /** Map host validation/transport errors to registered keys; no raw errors are exposed. */
   errors?: (error: unknown) => Readonly<Record<string, string>>;
   defaultValues?: AdminFormValues | (() => AdminFormValues);
-  /** Project a complete adapter payload into the registered editable fields. */
-  readValues?: (data: unknown) => AdminFormValues;
+  /** Project a complete validated adapter payload into the registered editable fields. */
+  // Method syntax keeps this callback bivariant, so schema-typed
+  // registrations erase into AdminEntityDefinition without unchecked casts.
+  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure
+  readValues?(data: TRecord): AdminFormValues;
 }
 /** Complete per-view overrides; omitted views fall back to the shared form. */
-export interface AdminEntityForms {
-  create?: AdminEntityForm;
-  update?: AdminEntityForm;
+export interface AdminEntityForms<TRecord = unknown> {
+  create?: AdminEntityForm<TRecord>;
+  update?: AdminEntityForm<TRecord>;
 }
 export const resolveAdminEntityForm = (
   definition: { form?: AdminEntityForm; forms?: AdminEntityForms },
@@ -168,10 +185,13 @@ export const validateAdminEntityForms = (
   }
 };
 
-export interface AdminEntityColumn {
+export interface AdminEntityColumn<TRecord = unknown> {
   key: string;
   label: string;
   labelKey?: string;
   /** Default pages pass their view so list previews need not truncate detail content. */
-  render: (data: unknown, view?: "list" | "detail") => ReactNode;
+  // Method syntax keeps this callback bivariant, so schema-typed
+  // registrations erase into AdminEntityDefinition without unchecked casts.
+  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure
+  render(data: TRecord, view?: "list" | "detail"): ReactNode;
 }

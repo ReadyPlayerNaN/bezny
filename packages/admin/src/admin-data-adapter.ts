@@ -145,13 +145,16 @@ export interface AdminDataAdapter<
 > extends AdminCollectionAdapter<TRecord, TValues> {
   get: (id: string, request: AdminAdapterRequest) => Promise<TRecord | null>;
 }
-export interface AdminRecordEnvelope extends AdminRecordReference {
-  data: unknown;
+export interface AdminRecordEnvelope<
+  TRecord = unknown,
+> extends AdminRecordReference {
+  data: TRecord;
 }
 /** Opaque backend presentation hints; never an authorization grant. */
-export interface AdminMutationScope {
+export interface AdminMutationScope<TRecord = unknown> {
   view: "create" | "update";
-  record?: AdminRecordEnvelope;
+  /** The validated current record when updating; absent while creating. */
+  record?: AdminRecordEnvelope<TRecord>;
 }
 export interface AdminEntityAdapter {
   list: (
@@ -230,7 +233,8 @@ export interface AdminEntityDefinition {
     update?: ComponentType;
   };
   /** Pure presentation callback. Omission preserves stock mutation availability. */
-  isMutationAvailable?: (scope: AdminMutationScope) => boolean;
+  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure, see schema-validated entities docs
+  isMutationAvailable?(scope: AdminMutationScope): boolean;
   actions?: readonly AdminEntityAction[];
   filters?: readonly AdminFilterDefinition[];
   sorting?: AdminSortingDefinition;
@@ -243,12 +247,23 @@ export interface AdminEntityDefinition {
  */
 export type AdminEntityConfiguration<TRecord, TValues> = Omit<
   AdminEntityDefinition,
-  "adapter" | "recordSchema"
+  | "adapter"
+  | "recordSchema"
+  | "form"
+  | "forms"
+  | "columns"
+  | "isMutationAvailable"
 > & {
   recordSchema?: undefined;
   adapter: AdminCollectionAdapter<TRecord, TValues>;
   reference: (record: TRecord) => AdminRecordReference;
   parseValues: (values: unknown) => TValues;
+  form?: NoInfer<AdminEntityForm<TRecord>>;
+  forms?: NoInfer<AdminEntityForms<TRecord>>;
+  columns?: NoInfer<readonly AdminEntityColumn<TRecord>[]>;
+  isMutationAvailable?: NoInfer<
+    (scope: AdminMutationScope<TRecord>) => boolean
+  >;
 };
 
 /**
@@ -262,11 +277,25 @@ export type AdminEntityConfiguration<TRecord, TValues> = Omit<
 export type AdminSchemaBackedEntityConfiguration<
   S extends AdminRecordSchema,
   TValues,
-> = Omit<AdminEntityDefinition, "adapter" | "recordSchema"> & {
+> = Omit<
+  AdminEntityDefinition,
+  | "adapter"
+  | "recordSchema"
+  | "form"
+  | "forms"
+  | "columns"
+  | "isMutationAvailable"
+> & {
   recordSchema: S;
   adapter: AdminCollectionAdapter<AdminRecordSchemaInput<S>, TValues>;
   reference: (record: AdminRecordSchemaOutput<S>) => AdminRecordReference;
   parseValues: (values: unknown) => TValues;
+  form?: NoInfer<AdminEntityForm<AdminRecordSchemaOutput<S>>>;
+  forms?: NoInfer<AdminEntityForms<AdminRecordSchemaOutput<S>>>;
+  columns?: NoInfer<readonly AdminEntityColumn<AdminRecordSchemaOutput<S>>[]>;
+  isMutationAvailable?: NoInfer<
+    (scope: AdminMutationScope<AdminRecordSchemaOutput<S>>) => boolean
+  >;
 };
 
 /** Registration input after overload resolution, before schema inference. */
@@ -274,11 +303,25 @@ interface AdminEntityRegistration<
   TAdapterRecord,
   TRecord,
   TValues,
-> extends Omit<AdminEntityDefinition, "adapter" | "recordSchema"> {
+> extends Omit<
+  AdminEntityDefinition,
+  | "adapter"
+  | "recordSchema"
+  | "form"
+  | "forms"
+  | "columns"
+  | "isMutationAvailable"
+> {
   readonly recordSchema?: AdminRecordSchema<unknown, TRecord> | undefined;
   readonly adapter: AdminCollectionAdapter<TAdapterRecord, TValues>;
   readonly reference: (record: TRecord) => AdminRecordReference;
   readonly parseValues: (values: unknown) => TValues;
+  readonly form?: AdminEntityForm<TRecord>;
+  readonly forms?: AdminEntityForms<TRecord>;
+  readonly columns?: readonly AdminEntityColumn<TRecord>[];
+  readonly isMutationAvailable?: (
+    scope: AdminMutationScope<TRecord>
+  ) => boolean;
 }
 
 /** Wrap one validated record in its reference envelope, rejecting reserved IDs. */
