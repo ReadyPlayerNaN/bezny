@@ -232,4 +232,28 @@ const detailFields: NonNullable<
   },
 };
 
+// Class components are rejected: the component slot is a strict function
+// signature owned by the framework's mounting seam.
+class LegacyBadge {
+  render(props: { value: "draft" | "published"; record: ArticleRecord }) {
+    return props.value;
+  }
+}
+const classComponentDetail: NonNullable<
+  AdminEntityDetailConfiguration<ArticleRecord>["fields"]
+> = {
+  status: {
+    // @ts-expect-error class components are rejected
+    component: LegacyBadge,
+  },
+};
+
+// Unknown detail keys are compile errors.
+const unknownKeyDetail: NonNullable<
+  AdminEntityDetailConfiguration<ArticleRecord>["fields"]
+> = {
+  // @ts-expect-error unknown record properties are rejected
+  sttatus: { render: (value) => value },
+};
+
 void [narrowedColumn, narrowedForm, detailFields];

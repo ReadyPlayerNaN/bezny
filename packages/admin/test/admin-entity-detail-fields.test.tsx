@@ -346,6 +346,47 @@ describe("detail field overrides", () => {
     ).toThrow(/exactly one of component or render/u);
   });
 
+  it("falls back to render when component is malformed in a mixed configuration", () => {
+    const jsDetail = (
+      fields: object
+    ): AdminEntityDetailConfiguration<ArticleRecord> =>
+      fields as AdminEntityDetailConfiguration<ArticleRecord>;
+    const entity = defineAdminEntity({
+      adapter: articleAdapter,
+      detail: jsDetail({
+        fields: {
+          status: {
+            component: 123,
+            render: (value: unknown) =>
+              createElement("em", null, String(value)),
+          },
+        },
+      }),
+      form: {
+        fields: [{ key: "status", label: "Status" }],
+      },
+      key: "articles",
+      label: "Articles",
+      parseValues: (values) => z.object({ title: z.string() }).parse(values),
+      recordSchema: articleSchema,
+      reference: (article) => ({ id: article.id, label: article.title }),
+      singularLabel: "Article",
+    });
+    const markup = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        entity.detail?.fields?.status?.render({
+          id: "1",
+          status: "draft",
+          title: "First",
+        })
+      )
+    );
+    expect(markup).toContain("<em>draft</em>");
+    expect(markup).not.toContain("123");
+  });
+
   it("delivers undefined for absent schema-optional record properties", () => {
     const optionalSchema = articleSchema.extend({
       contributorId: z.string().optional(),

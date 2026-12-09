@@ -19,8 +19,14 @@ export interface AdminDetailFieldComponentProps<TRecord, TField> {
  * components mounted by the framework with these props.
  */
 export interface AdminDetailFieldOverride<TRecord = unknown, TField = unknown> {
-  /** Component reference; the framework mounts it with typed props. */
-  component?: ComponentType<AdminDetailFieldComponentProps<TRecord, TField>>;
+  /**
+   * Component reference; the framework mounts it with typed props. Plain
+   * function components only — class components are rejected by this
+   * signature, matching the framework-owned mounting seam.
+   */
+  component?: (
+    props: AdminDetailFieldComponentProps<TRecord, TField>
+  ) => ReactNode;
   render?: (value: TField, record: TRecord) => ReactNode;
 }
 
@@ -67,13 +73,16 @@ const adminDetailFieldRenderer = <TRecord, TField>(
   readValue: (record: TRecord) => TField
 ): AdminDetailFieldRenderer => {
   const { component, render } = override;
-  if (component !== undefined) {
+  // Selection uses the same callability criteria as the registration
+  // exactly-one validation, so mixed malformed configurations fall back to
+  // the valid renderer instead of producing an invalid element.
+  if (typeof component === "function") {
     const renderComponent = (record: TRecord): ReactNode =>
       createElement(component, { record, value: readValue(record) });
     return { render: renderComponent };
   }
-  if (render === undefined) {
-    throw new Error(
+  if (typeof render !== "function") {
+    throw new TypeError(
       "Detail field overrides must provide exactly one of component or render."
     );
   }
