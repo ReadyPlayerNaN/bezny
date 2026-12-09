@@ -9,6 +9,12 @@ import type {
   AdminEntityAction,
   AdminRecordReference,
 } from "./admin-entity-model.js";
+import { parseAdminRecord } from "./admin-record-schema.js";
+import type {
+  AdminRecordSchema,
+  AdminRecordSchemaInput,
+  AdminRecordSchemaOutput,
+} from "./admin-record-schema.js";
 import type { AdminReferenceFilterSource } from "./admin-reference-filter-model.js";
 import type {
   AdminSortingDefinition,
@@ -36,6 +42,14 @@ export type {
   AdminFieldScope,
   AdminFieldComponentProps,
 } from "./admin-entity-fields.js";
+
+export type {
+  AdminRecordSchema,
+  AdminRecordSchemaInput,
+  AdminRecordSchemaOutput,
+} from "./admin-record-schema.js";
+
+export { parseAdminRecord } from "./admin-record-schema.js";
 
 export {
   encodeAdminFilterSelection,
@@ -198,6 +212,12 @@ export interface AdminEntityDefinition {
   /** Sidebar category path, ordered from the outermost to the innermost group. */
   category?: readonly AdminEntityCategory[];
   adapter: AdminEntityAdapter;
+  /**
+   * Registered record schema. `defineAdminEntity` validates every adapter
+   * response against it at the normalization boundary; absent schemas leave
+   * the adapter as the sole record authority.
+   */
+  recordSchema?: AdminRecordSchema | undefined;
   /** Shared form, also used for detail fallback when columns are absent. */
   form?: AdminEntityForm;
   /** Complete create/update overrides, not shallow merges with form. */
@@ -216,33 +236,123 @@ export interface AdminEntityDefinition {
   sorting?: AdminSortingDefinition;
   pageSize?: number;
 }
+/**
+ * Schema-less registration: adapters keep delivering `TRecord` directly and
+ * remain the sole record authority. `recordSchema` stays unset so a schema
+ * can never be silently ignored by this overload.
+ */
 export type AdminEntityConfiguration<TRecord, TValues> = Omit<
   AdminEntityDefinition,
-  "adapter"
+  "adapter" | "recordSchema"
 > & {
+  recordSchema?: undefined;
   adapter: AdminCollectionAdapter<TRecord, TValues>;
   reference: (record: TRecord) => AdminRecordReference;
   parseValues: (values: unknown) => TValues;
 };
 
-/** Preserve adapter type safety at registration; erase payloads only at the UI boundary. */
-export const defineAdminEntity = <TRecord, TValues>(
-  configuration: AdminEntityConfiguration<TRecord, TValues>
+/**
+ * Schema-backed registration: the record schema is the source of truth for
+ * entity records. Adapters deliver the schema's input type; every adapter
+ * response is validated at the normalization boundary and registration
+ * callbacks receive the schema's output type. `parseValues` remains
+ * responsible for submitted mutation values, which need not share the
+ * record structure.
+ */
+export type AdminSchemaBackedEntityConfiguration<
+  S extends AdminRecordSchema,
+  TValues,
+> = Omit<AdminEntityDefinition, "adapter" | "recordSchema"> & {
+  recordSchema: S;
+  adapter: AdminCollectionAdapter<AdminRecordSchemaInput<S>, TValues>;
+  reference: (record: AdminRecordSchemaOutput<S>) => AdminRecordReference;
+  parseValues: (values: unknown) => TValues;
+};
+
+/** Registration input after overload resolution, before schema inference. */
+interface AdminEntityRegistration<
+  TAdapterRecord,
+  TRecord,
+  TValues,
+> extends Omit<AdminEntityDefinition, "adapter" | "recordSchema"> {
+  readonly recordSchema?: AdminRecordSchema<unknown, TRecord> | undefined;
+  readonly adapter: AdminCollectionAdapter<TAdapterRecord, TValues>;
+  readonly reference: (record: TRecord) => AdminRecordReference;
+  readonly parseValues: (values: unknown) => TValues;
+}
+
+/** Wrap one validated record in its reference envelope, rejecting reserved IDs. */
+const buildAdminRecordEnvelope = <TRecord>(
+  entityKey: string,
+  reference: (record: TRecord) => AdminRecordReference,
+  data: TRecord
+): AdminRecordEnvelope => {
+  const record = reference(data);
+  if (
+    typeof record.id !== "string" ||
+    !record.id ||
+    record.id.toLowerCase() === "create" ||
+    typeof record.label !== "string"
+  ) {
+    throw new Error(
+      `Invalid or reserved record ID for ${entityKey}: ${record.id}`
+    );
+  }
+  return { ...record, data };
+};
+
+/** Reject structurally impossible list results before validating records. */
+const validateAdminListResult = <TRecord>(
+  entityKey: string,
+  query: AdminListQuery,
+  result: AdminListResult<TRecord>
+): void => {
+  if (
+    !Number.isSafeInteger(result.total) ||
+    result.total < 0 ||
+    result.items.length > query.pageSize ||
+    result.items.length > result.total
+  ) {
+    throw new Error(`Invalid list result from ${entityKey} adapter`);
+  }
+};
+
+/** Custom screens need the matching mutation adapters. */
+const validateAdminMutationScreens = (
+  definition: Pick<AdminEntityDefinition, "key" | "screens">,
+  adapter: Pick<AdminEntityAdapter, "create" | "update">
+): void => {
+  if (definition.screens?.create && !adapter.create) {
+    throw new Error(
+      `Create screen requires a create adapter: ${definition.key}`
+    );
+  }
+  if (definition.screens?.update && !adapter.update) {
+    throw new Error(
+      `Update screen requires an update adapter: ${definition.key}`
+    );
+  }
+};
+
+/**
+ * Normalize one adapter behind the entity boundary. Every record leaving
+ * the adapter passes through `readRecord` before `envelope`, so schema
+ * validation happens exactly once per delivered record, for the entity's
+ * whole lifetime.
+ */
+const registerAdminEntityDefinition = <TAdapterRecord, TRecord, TValues>(
+  registration: AdminEntityRegistration<TAdapterRecord, TRecord, TValues>,
+  readRecord: (data: TAdapterRecord) => Promise<TRecord>
 ): AdminEntityDefinition => {
-  const { adapter, reference, parseValues, ...definition } = configuration;
-  const envelope = (data: TRecord): AdminRecordEnvelope => {
-    const record = reference(data);
-    if (
-      typeof record.id !== "string" ||
-      !record.id ||
-      record.id.toLowerCase() === "create" ||
-      typeof record.label !== "string"
-    ) {
-      throw new Error(
-        `Invalid or reserved record ID for ${definition.key}: ${record.id}`
-      );
-    }
-    return { ...record, data };
+  const { recordSchema, adapter, reference, parseValues, ...definition } =
+    registration;
+  const envelope = (data: TRecord): AdminRecordEnvelope =>
+    buildAdminRecordEnvelope(definition.key, reference, data);
+  const readEnvelope = async (
+    data: TAdapterRecord
+  ): Promise<AdminRecordEnvelope> => {
+    const record = await readRecord(data);
+    return envelope(record);
   };
   const hasDetail = typeof adapter.get === "function";
   const create = adapter.create?.bind(adapter);
@@ -262,7 +372,7 @@ export const defineAdminEntity = <TRecord, TValues>(
             if (record === null) {
               return null;
             }
-            const result = envelope(record);
+            const result = await readEnvelope(record);
             if (result.id !== id) {
               throw new Error(
                 `Adapter returned the wrong record for ${definition.key}/${id}`
@@ -274,15 +384,8 @@ export const defineAdminEntity = <TRecord, TValues>(
       : {}),
     list: async (query, request) => {
       const result = await adapter.list(query, request);
-      if (
-        !Number.isSafeInteger(result.total) ||
-        result.total < 0 ||
-        result.items.length > query.pageSize ||
-        result.items.length > result.total
-      ) {
-        throw new Error(`Invalid list result from ${definition.key} adapter`);
-      }
-      const items = result.items.map(envelope);
+      validateAdminListResult(definition.key, query, result);
+      const items = await Promise.all(result.items.map(readEnvelope));
       if (new Set(items.map((item) => item.id)).size !== items.length) {
         throw new Error(`Duplicate record ID for ${definition.key}`);
       }
@@ -291,7 +394,7 @@ export const defineAdminEntity = <TRecord, TValues>(
     ...(create
       ? {
           create: async (values: unknown, request: AdminAdapterRequest) =>
-            envelope(await create(parseValues(values), request)),
+            readEnvelope(await create(parseValues(values), request)),
         }
       : {}),
     ...(update
@@ -305,7 +408,7 @@ export const defineAdminEntity = <TRecord, TValues>(
             if (record === undefined) {
               return;
             }
-            const result = envelope(record);
+            const result = await readEnvelope(record);
             if (result.id !== id) {
               throw new Error(
                 `Adapter updated the wrong record for ${definition.key}/${id}`
@@ -320,15 +423,40 @@ export const defineAdminEntity = <TRecord, TValues>(
     ...(check ? { check } : {}),
     ...(dispose ? { dispose } : {}),
   };
-  if (definition.screens?.create && !normalized.create) {
-    throw new Error(
-      `Create screen requires a create adapter: ${definition.key}`
-    );
-  }
-  if (definition.screens?.update && !normalized.update) {
-    throw new Error(
-      `Update screen requires an update adapter: ${definition.key}`
-    );
-  }
-  return { ...definition, adapter: normalized };
+  validateAdminMutationScreens(definition, normalized);
+  return {
+    ...definition,
+    ...(recordSchema ? { recordSchema } : {}),
+    adapter: normalized,
+  };
 };
+
+/**
+ * Register an entity. With a `recordSchema`, the schema drives record
+ * typing and validates every adapter response; without one, the existing
+ * adapter-typed registration applies unchanged.
+ */
+export function defineAdminEntity<S extends AdminRecordSchema, TValues>(
+  configuration: AdminSchemaBackedEntityConfiguration<S, TValues>
+): AdminEntityDefinition;
+export function defineAdminEntity<TRecord, TValues>(
+  configuration: AdminEntityConfiguration<TRecord, TValues>
+): AdminEntityDefinition;
+export function defineAdminEntity<TRecord, TValues>(
+  configuration:
+    | AdminEntityConfiguration<TRecord, TValues>
+    | AdminSchemaBackedEntityConfiguration<
+        AdminRecordSchema<unknown, TRecord>,
+        TValues
+      >
+): AdminEntityDefinition {
+  if (configuration.recordSchema === undefined) {
+    return registerAdminEntityDefinition(configuration, (data) =>
+      Promise.resolve(data)
+    );
+  }
+  const { recordSchema, key } = configuration;
+  return registerAdminEntityDefinition(configuration, (data) =>
+    parseAdminRecord(recordSchema, data, key)
+  );
+}
