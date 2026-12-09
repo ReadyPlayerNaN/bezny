@@ -112,9 +112,11 @@ describe(Shell, () => {
     expect(link.getAttribute("href")).toBe(`#${main?.id}`);
     expect(main?.hasAttribute("tabindex")).toBeTruthy();
     expect(
-      render(<Shell><h1>Content</h1></Shell>).container.querySelector(
-        ".skipLink, [class*=skip]"
-      )
+      render(
+        <Shell>
+          <h1>Content</h1>
+        </Shell>
+      ).container.querySelector(".skipLink, [class*=skip]")
     ).toBeNull();
   });
 });
