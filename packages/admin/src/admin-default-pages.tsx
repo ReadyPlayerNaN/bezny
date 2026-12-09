@@ -22,6 +22,7 @@ import {
 } from "./admin-collection-controls.js";
 import { AdminCollectionSorting } from "./admin-collection-sorting.js";
 import { AdminDetailActions } from "./admin-detail-actions.js";
+import type { AdminEntityDetail } from "./admin-detail-fields.js";
 import {
   useAdminEntityCommands,
   useAdminEntityNavigate,
@@ -328,6 +329,28 @@ export const AdminDefaultListPage = () => {
     </AdminPage>
   );
 };
+/**
+ * One detail row value: a registered override renderer when present,
+ * otherwise the projected form value as a plain string.
+ */
+const DetailFieldValue = ({
+  detail,
+  fieldKey,
+  fallback,
+  recordData,
+}: {
+  detail: AdminEntityDetail | undefined;
+  fieldKey: string;
+  fallback: string;
+  recordData: unknown;
+}) => {
+  const override = detail?.fields?.[fieldKey];
+  if (override === undefined) {
+    return fallback;
+  }
+  return override.render(recordData);
+};
+
 export const AdminDefaultDetailPage = () => {
   const { entity, data, recordId } = useAdminEntityContext();
   const commands = useAdminEntityCommands();
@@ -382,7 +405,14 @@ export const AdminDefaultDetailPage = () => {
                         })}
                         :
                       </dt>
-                      <dd>{String(values?.[field.key] ?? "")}</dd>
+                      <dd>
+                        <DetailFieldValue
+                          detail={entity.detail}
+                          fieldKey={field.key}
+                          fallback={String(values?.[field.key] ?? "")}
+                          recordData={record.data}
+                        />
+                      </dd>
                     </div>,
                   ]
             )}

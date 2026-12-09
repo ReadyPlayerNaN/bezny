@@ -29,8 +29,14 @@ Status: authorized implementation; source slices only (no release batch).
 
 Before changing public contracts, the schema-less path was verified against the full pre-existing suites: after the registration-core change, all 634 then-existing admin tests and the demo suite passed unchanged, with no signature changes to `defineAdminEntity`, `AdminEntityConfiguration` or `AdminEntityDefinition` consumers (the configuration type only added optional members). Two existing tests surfaced an inference regression risk — erased form annotations feeding contravariant `unknown` candidates into `TRecord` — resolved with `NoInfer` rather than test edits.
 
+## Detail field overrides slice
+
+`detail.fields` restyles individual rows of the default detail page's form-field fallback. Keys are validated record properties (compile errors for unknown keys; runtime re-validation against the detail form). Each override provides exactly one of `component` (a function component mounted with `{ value, record }` typed from the schema) or `render(value, record)` — the component reference is desugared to a renderer closing over the typed record key, so no unchecked value extraction exists at the erased boundary. Registration rejects overrides that pair with `columns` (columns remain the authoritative detail view), target sensitive fields, lack a resolvable detail form (`form ?? forms.update`), or carry both/neither renderer forms.
+
+Typing note for maintainers: the overrides map is a homomorphic mapped type over `keyof TRecord`; the schema-backed overload wraps it in `NoInfer` and requires `| undefined` on the member because `exactOptionalPropertyTypes` rejects pre-typed variables carrying explicit `undefined`. The renderer's method-signature bivariance is what lets concrete components and render functions erase into `AdminEntityDetail` without casts; the identity between override keys and record properties is guaranteed at compile time and re-checked against the detail form at registration.
+
 ## Validation
 
-Per-slice root lint/format (ultracite), builds, `tsc --noEmit` typechecks (including the new type tests), admin 645 tests and demo 90 tests (two configurations) all pass at each commit. Zod 4.6.7; its vendored Standard Schema types required `AdminRecordSchemaValidation.types` to stay optional and the success discriminator to be `"value" in result`, since success results may carry `issues?: undefined`.
+Per-slice root lint/format (ultracite), builds, `tsc --noEmit` typechecks (including the type tests), admin 657 tests (633 schema-era plus the detail-override suite) and demo 90 tests (two configurations) all pass at each commit. Zod 4.6.7; its vendored Standard Schema types required `AdminRecordSchemaValidation.types` to stay optional and the success discriminator to be `"value" in result`, since success results may carry `issues?: undefined`.
 
-Outstanding by design: the motivating per-field detail override (`detail.fields.status.render`) is enabled by this architecture but not implemented — detail rendering remains a separate slice, as do publication and consumer adoption.
+Outstanding by design: publication and consumer adoption remain later, separately authorized steps. The detail override slice ships source-only like the preceding slices.

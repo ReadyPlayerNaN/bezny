@@ -1,5 +1,10 @@
 import type { ComponentType } from "react";
 
+import { resolveAdminEntityDetail } from "./admin-detail-fields.js";
+import type {
+  AdminEntityDetail,
+  AdminEntityDetailConfiguration,
+} from "./admin-detail-fields.js";
 import type {
   AdminEntityForm,
   AdminEntityForms,
@@ -48,6 +53,15 @@ export type {
   AdminRecordSchemaInput,
   AdminRecordSchemaOutput,
 } from "./admin-record-schema.js";
+
+export type {
+  AdminDetailFieldComponentProps,
+  AdminDetailFieldOverride,
+  AdminDetailFieldOverrides,
+  AdminDetailFieldRenderer,
+  AdminEntityDetail,
+  AdminEntityDetailConfiguration,
+} from "./admin-detail-fields.js";
 
 export { parseAdminRecord } from "./admin-record-schema.js";
 
@@ -223,6 +237,8 @@ export interface AdminEntityDefinition {
   recordSchema?: AdminRecordSchema | undefined;
   /** Shared form, also used for detail fallback when columns are absent. */
   form?: AdminEntityForm;
+  /** Per-field overrides for the default detail page's form-field rows. */
+  detail?: AdminEntityDetail | undefined;
   /** Complete create/update overrides, not shallow merges with form. */
   forms?: AdminEntityForms;
   columns?: readonly AdminEntityColumn[];
@@ -252,6 +268,7 @@ export type AdminEntityConfiguration<TRecord, TValues> = Omit<
   | "form"
   | "forms"
   | "columns"
+  | "detail"
   | "isMutationAvailable"
 > & {
   recordSchema?: undefined;
@@ -261,6 +278,7 @@ export type AdminEntityConfiguration<TRecord, TValues> = Omit<
   form?: NoInfer<AdminEntityForm<TRecord>>;
   forms?: NoInfer<AdminEntityForms<TRecord>>;
   columns?: NoInfer<readonly AdminEntityColumn<TRecord>[]>;
+  detail?: NoInfer<AdminEntityDetailConfiguration<TRecord>> | undefined;
   isMutationAvailable?: NoInfer<
     (scope: AdminMutationScope<TRecord>) => boolean
   >;
@@ -284,6 +302,7 @@ export type AdminSchemaBackedEntityConfiguration<
   | "form"
   | "forms"
   | "columns"
+  | "detail"
   | "isMutationAvailable"
 > & {
   recordSchema: S;
@@ -293,6 +312,9 @@ export type AdminSchemaBackedEntityConfiguration<
   form?: NoInfer<AdminEntityForm<AdminRecordSchemaOutput<S>>>;
   forms?: NoInfer<AdminEntityForms<AdminRecordSchemaOutput<S>>>;
   columns?: NoInfer<readonly AdminEntityColumn<AdminRecordSchemaOutput<S>>[]>;
+  detail?:
+    | NoInfer<AdminEntityDetailConfiguration<AdminRecordSchemaOutput<S>>>
+    | undefined;
   isMutationAvailable?: NoInfer<
     (scope: AdminMutationScope<AdminRecordSchemaOutput<S>>) => boolean
   >;
@@ -310,6 +332,7 @@ interface AdminEntityRegistration<
   | "form"
   | "forms"
   | "columns"
+  | "detail"
   | "isMutationAvailable"
 > {
   readonly recordSchema?: AdminRecordSchema<unknown, TRecord> | undefined;
@@ -319,6 +342,7 @@ interface AdminEntityRegistration<
   readonly form?: AdminEntityForm<TRecord>;
   readonly forms?: AdminEntityForms<TRecord>;
   readonly columns?: readonly AdminEntityColumn<TRecord>[];
+  readonly detail?: AdminEntityDetailConfiguration<TRecord> | undefined;
   readonly isMutationAvailable?: (
     scope: AdminMutationScope<TRecord>
   ) => boolean;
@@ -383,12 +407,22 @@ const validateAdminMutationScreens = (
  * validation happens exactly once per delivered record, for the entity's
  * whole lifetime.
  */
-const registerAdminEntityDefinition = <TAdapterRecord, TRecord, TValues>(
+const registerAdminEntityDefinition = <
+  TAdapterRecord,
+  TRecord extends object,
+  TValues,
+>(
   registration: AdminEntityRegistration<TAdapterRecord, TRecord, TValues>,
   readRecord: (data: TAdapterRecord) => Promise<TRecord>
 ): AdminEntityDefinition => {
-  const { recordSchema, adapter, reference, parseValues, ...definition } =
-    registration;
+  const {
+    recordSchema,
+    adapter,
+    reference,
+    parseValues,
+    detail,
+    ...definition
+  } = registration;
   const envelope = (data: TRecord): AdminRecordEnvelope =>
     buildAdminRecordEnvelope(definition.key, reference, data);
   const readEnvelope = async (
@@ -467,9 +501,17 @@ const registerAdminEntityDefinition = <TAdapterRecord, TRecord, TValues>(
     ...(dispose ? { dispose } : {}),
   };
   validateAdminMutationScreens(definition, normalized);
+  const resolvedDetail =
+    detail === undefined
+      ? undefined
+      : resolveAdminEntityDetail<TRecord>(definition.key, detail, {
+          columns: definition.columns,
+          detailForm: definition.form ?? definition.forms?.update,
+        });
   return {
     ...definition,
     ...(recordSchema ? { recordSchema } : {}),
+    ...(resolvedDetail === undefined ? {} : { detail: resolvedDetail }),
     adapter: normalized,
   };
 };
@@ -485,7 +527,7 @@ export function defineAdminEntity<S extends AdminRecordSchema, TValues>(
 export function defineAdminEntity<TRecord, TValues>(
   configuration: AdminEntityConfiguration<TRecord, TValues>
 ): AdminEntityDefinition;
-export function defineAdminEntity<TRecord, TValues>(
+export function defineAdminEntity<TRecord extends object, TValues>(
   configuration:
     | AdminEntityConfiguration<TRecord, TValues>
     | AdminSchemaBackedEntityConfiguration<

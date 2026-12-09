@@ -54,6 +54,28 @@ const articles = defineAdminEntity({
 - **Record versus mutation schemas.** `parseValues` remains the sole authority for submitted mutation values and still requires a checked implementation. Records and form values need not share structure: record-only data (relationships, localized content) and values-only data (form-only fields) coexist.
 - **Typed callbacks.** `reference`, `columns[].render`, `form.readValues`, `fields[].deriveValues`, form-level `canSubmit` scope records and `isMutationAvailable` scope records receive the schema's output type; unknown property names are compile errors. `screens` components and `AdminActionScope` (which carries references, not records) stay untyped.
 - **Reuse and erasure.** The schema is stored on the returned definition (`definition.recordSchema`) and every envelope holds validated output. The public `AdminEntityDefinition` stays erased — registration typing does not leak generics into routing, sessions or the command palette — and the erased boundary relies on method-signature bivariance plus the schema check, not unchecked casts. Field-level `disabled` predicates still evaluate the erased scope; use form-level `canSubmit` for typed record access.
+- **Detail field overrides.** Without `columns`, the default detail page renders the effective detail form's non-sensitive fields as plain strings. `detail.fields` restyles individual rows, keyed by validated record properties (unknown keys are compile errors; registration re-validates every key against the detail form and rejects sensitive fields, columns combinations and missing detail forms):
+
+```tsx
+defineAdminEntity({
+  recordSchema: articleSchema,
+  // ...
+  detail: {
+    fields: {
+      // Component reference: mounted with { value, record } props typed
+      // from the schema (function components only).
+      status: { component: StatusBadge },
+      // Arbitrary composition, still supported:
+      relationships: {
+        render: (value, record) =>
+          value.length === 0 ? null : createElement(RelationshipList, { items: value, record }),
+      },
+    },
+  },
+});
+```
+
+Each override provides exactly one of `component` or `render`; `render(value, record)` receives the same validated data. Overrides require a statically typed record and a resolvable detail form (`form ?? forms.update`); they compose with record schemas but never with `columns`, which remain the authoritative detail view for column-based registrations.
 
 Registrations without `recordSchema` behave exactly as before: the adapter's declared record type remains the sole authority and no validation is added.
 
