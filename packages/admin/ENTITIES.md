@@ -27,6 +27,36 @@ List and detail screens default to the package-owned pages. Default create/updat
 
 Optional `isMutationAvailable(scope)` is the generic stock create/update presentation hook. Its `AdminMutationScope` (exported from `@bezny/admin/adapters`) contains `view: "create" | "update"` and an optional detached `record` envelope. Consume validated backend capabilities; do not evaluate roles in the library or treat visible controls as authorization. Omission preserves existing consumers. The same hint gates stock commands/palette, direct mutation routes and default RHF invocation guards. See [backend-provided mutation presentation](DEFAULT-PAGES.md#backend-provided-mutation-presentation) for current-data, host invalidation and custom-handler responsibilities.
 
+## Record schemas
+
+Register a `recordSchema` to make a schema library the source of truth for entity records. Any Standard Schema v1 compatible library works — Zod, Valibot, ArkType — because `@bezny/admin` depends only on the structural contract, never on a schema package. Applications add their own schema dependency:
+
+```tsx
+import { z } from "zod";
+
+const articleSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  status: z.enum(["draft", "published"]),
+});
+
+const articles = defineAdminEntity({
+  recordSchema: articleSchema,
+  adapter: articleAdapter, // AdminCollectionAdapter<z.input<typeof articleSchema>, Values>
+  reference: (article) => ({ id: article.id, label: article.title }), // z.output
+  parseValues: parseArticleValues,
+  // ...
+});
+```
+
+- **Validation boundary.** `defineAdminEntity` validates every `list`, `get`, `create` and `update` response against the schema inside its existing normalization boundary, for the entity's whole lifetime. `subscribe` notifications carry no record payloads and staleness checks return booleans, so no other path delivers records. A rejected record is an adapter contract violation: a plain `Error` describing the failing paths — never `AdminDataUnavailableError`, so the data session keeps its existing retained/error semantics.
+- **Input and output types.** Adapters deliver the schema's input type; validated records carry the schema's output type, so transforms and defaults apply before any callback runs and after every refresh.
+- **Record versus mutation schemas.** `parseValues` remains the sole authority for submitted mutation values and still requires a checked implementation. Records and form values need not share structure: record-only data (relationships, localized content) and values-only data (form-only fields) coexist.
+- **Typed callbacks.** `reference`, `columns[].render`, `form.readValues`, `fields[].deriveValues`, form-level `canSubmit` scope records and `isMutationAvailable` scope records receive the schema's output type; unknown property names are compile errors. `screens` components and `AdminActionScope` (which carries references, not records) stay untyped.
+- **Reuse and erasure.** The schema is stored on the returned definition (`definition.recordSchema`) and every envelope holds validated output. The public `AdminEntityDefinition` stays erased — registration typing does not leak generics into routing, sessions or the command palette — and the erased boundary relies on method-signature bivariance plus the schema check, not unchecked casts. Field-level `disabled` predicates still evaluate the erased scope; use form-level `canSubmit` for typed record access.
+
+Registrations without `recordSchema` behave exactly as before: the adapter's declared record type remains the sole authority and no validation is added.
+
 ## Optional backend realtime subscriptions
 
 `AdminDataAdapter` optionally implements `subscribe: AdminEntitySubscription`; both this type and `AdminSubscriptionObserver` are exported from `@bezny/admin/adapters`.
