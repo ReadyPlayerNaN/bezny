@@ -201,11 +201,11 @@ const narrowedColumn: ArticleConfiguration["columns"] = [
 const narrowedForm: NonNullable<ArticleConfiguration["form"]> = {
   fields: [
     {
-      key: "status",
-      label: "Status",
       // @ts-expect-error derivation callbacks cannot require a record; it is
       // absent while creating
-      deriveValues: async (values, record: ArticleRecord) => ({}),
+      deriveValues: (_values, _record: ArticleRecord) => ({}),
+      key: "status",
+      label: "Status",
     },
   ],
   // @ts-expect-error narrowed projection parameters are rejected
@@ -223,7 +223,7 @@ const detailFields: NonNullable<
   },
   title: {
     // @ts-expect-error narrowed component props are rejected
-    component: (props: {
+    component: (_props: {
       value: string;
       record: ArticleRecord & { headline: string };
     }) => null,

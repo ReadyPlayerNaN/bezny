@@ -28,6 +28,12 @@ interface ArticleValues {
   title: string;
 }
 
+/** Simulates an untyped JavaScript caller bypassing the mapped detail keys. */
+const jsDetail = (
+  fields: object
+): AdminEntityDetailConfiguration<ArticleRecord> =>
+  fields as AdminEntityDetailConfiguration<ArticleRecord>;
+
 const StatusBadge = ({
   value,
 }: AdminDetailFieldComponentProps<ArticleRecord, ArticleRecord["status"]>) =>
@@ -302,10 +308,6 @@ describe("detail field overrides", () => {
 
   it("rejects malformed non-callable renderer values at registration", () => {
     /** Simulates an untyped JavaScript caller bypassing the mapped keys. */
-    const jsDetail = (
-      fields: object
-    ): AdminEntityDetailConfiguration<ArticleRecord> =>
-      fields as AdminEntityDetailConfiguration<ArticleRecord>;
     expect(() =>
       defineAdminEntity({
         adapter: articleAdapter,
@@ -347,18 +349,13 @@ describe("detail field overrides", () => {
   });
 
   it("falls back to render when component is malformed in a mixed configuration", () => {
-    const jsDetail = (
-      fields: object
-    ): AdminEntityDetailConfiguration<ArticleRecord> =>
-      fields as AdminEntityDetailConfiguration<ArticleRecord>;
     const entity = defineAdminEntity({
       adapter: articleAdapter,
       detail: jsDetail({
         fields: {
           status: {
             component: 123,
-            render: (value: unknown) =>
-              createElement("em", null, String(value)),
+            render: (value: unknown) => createElement("em", null, `${value}`),
           },
         },
       }),
@@ -432,8 +429,8 @@ describe("detail field overrides", () => {
     };
     const widened = Object.assign(overrides, {
       fields: Object.assign(Object.create(null), {
-        ghost: { render: (value: unknown) => String(value) },
-        status: { render: (value: unknown) => String(value) },
+        ghost: { render: (value: unknown) => `${value}` },
+        status: { render: (value: unknown) => `${value}` },
       }),
     });
     expect(() => defineArticleEntity(widened)).toThrow(
