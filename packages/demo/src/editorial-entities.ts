@@ -1,7 +1,11 @@
 import { defineAdminEntity } from "@bezny/admin/adapters";
 import type {
+  AdminEntityColumn,
   AdminEntityDefinition,
+  AdminEntityField,
   AdminFieldComponentProps,
+  AdminFormValues,
+  AdminRecordSchemaOutput,
 } from "@bezny/admin/adapters";
 import { Badge } from "@bezny/base";
 import { Link } from "@tanstack/react-router";
@@ -14,13 +18,20 @@ import {
   isEditorialContentLocale,
   readEditorialContent,
 } from "./editorial-content.js";
-import type { EditorialRelationship } from "./editorial-records.js";
 import {
   editorialAssignments,
+  editorialArticleRecordSchema,
+  editorialContributorRecordSchema,
+  editorialPageRecordSchema,
   editorialResources,
+  editorialSectionRecordSchema,
   editorialTextLimits,
-  parseEditorialRecord,
   parseEditorialValues,
+} from "./editorial-records.js";
+import type {
+  EditorialArticleRecord,
+  EditorialRecord,
+  editorialBaseRecordSchema,
 } from "./editorial-records.js";
 import type { EditorialRepositoryClient } from "./editorial-repository-client.js";
 
@@ -44,7 +55,15 @@ const siteCategory = {
   labelKey: "editorial:categories.site",
 };
 
-const editorialRecordLink = ({ entity, id, label }: EditorialRelationship) =>
+const editorialRecordLink = ({
+  entity,
+  id,
+  label,
+}: {
+  entity: string;
+  id: string;
+  label: string;
+}) =>
   createElement(
     Link,
     { to: `/${encodeURIComponent(entity)}/${encodeURIComponent(id)}` },
@@ -56,6 +75,20 @@ const narrativeLabels: Partial<Record<string, string>> = {
   sections: "editorial:deskDescription",
 };
 
+/** Article assignments project into editable form values with empty defaults. */
+const articleDefaultValues = (): Partial<AdminFormValues> => ({
+  contributorId: "",
+  relatedPageId: "",
+  sectionId: "",
+});
+const articleReadValues = (
+  record: EditorialArticleRecord
+): Partial<AdminFormValues> => ({
+  contributorId: record.contributorId ?? "",
+  relatedPageId: record.relatedPageId ?? "",
+  sectionId: record.sectionId ?? "",
+});
+
 /** All CRUD pages, fields, commands and confirmation UI come from registration. */
 export const createEditorialEntities = (
   repository: EditorialRepositoryClient,
@@ -65,8 +98,8 @@ export const createEditorialEntities = (
     isEditorialContentLocale(translations.resolvedLanguage)
       ? translations.resolvedLanguage
       : "en";
-  const assignmentFields = Object.entries(editorialAssignments).map(
-    ([key, entity]) => ({
+  const articleAssignmentFields: readonly AdminEntityField<EditorialArticleRecord>[] =
+    Object.entries(editorialAssignments).map(([key, entity]) => ({
       component: (props: AdminFieldComponentProps) =>
         createElement(EditorialAssignmentField, {
           ...props,
@@ -76,9 +109,68 @@ export const createEditorialEntities = (
       key,
       label: key,
       labelKey: `editorial:assignment.${key}`,
-    })
-  );
-  return editorialResources.map((resource) => {
+    }));
+  const articleAssignmentColumns: readonly AdminEntityColumn<EditorialArticleRecord>[] =
+    Object.entries(editorialAssignments).map(([key, target]) => ({
+      key,
+      label: key,
+      labelKey: `editorial:assignment.${key}`,
+      render: (record, view) => {
+        if (view !== "detail") {
+          return null;
+        }
+        const relation = record.relationships?.find(
+          ({ entity }) => entity === target
+        );
+        return relation
+          ? editorialRecordLink(relation)
+          : translations.t("editorial:unassigned");
+      },
+    }));
+  const relationshipsColumn: AdminEntityColumn<EditorialRecord> = {
+    key: "relationships",
+    label: "Articles",
+    labelKey: "editorial:entities.articles.plural",
+    render: (record, view) => {
+      if (view !== "detail") {
+        return null;
+      }
+      const relationships = record.relationships ?? [];
+      if (relationships.length === 0) {
+        return translations.t("editorial:noAssignedArticles");
+      }
+      return createElement(
+        "ul",
+        null,
+        relationships.map(({ entity, id, label }) =>
+          createElement(
+            "li",
+            { key: `${entity}:${id}` },
+            editorialRecordLink({ entity, id, label })
+          )
+        )
+      );
+    },
+  };
+
+  /**
+   * Register one editorial entity. The record schema drives validation at
+   * the adapter boundary and types every display callback; mutation values
+   * remain governed by parseEditorialValues, which need not mirror the
+   * record structure.
+   */
+  const createEditorialEntity = <S extends typeof editorialBaseRecordSchema>(
+    resource: (typeof editorialResources)[number],
+    recordSchema: S,
+    editorial: {
+      columns?: readonly AdminEntityColumn<AdminRecordSchemaOutput<S>>[];
+      defaultValues?: () => Partial<AdminFormValues>;
+      fields?: readonly AdminEntityField<AdminRecordSchemaOutput<S>>[];
+      readValues?: (
+        record: AdminRecordSchemaOutput<S>
+      ) => Partial<AdminFormValues>;
+    } = {}
+  ): AdminEntityDefinition => {
     const directory =
       resource.key === "contributors" || resource.key === "sections";
     const activeLabel = directory ? "editorial:active" : "editorial:published";
@@ -95,69 +187,21 @@ export const createEditorialEntities = (
           key: "body",
           label: "Summary",
           labelKey: narrativeLabel ?? "editorial:summary",
-          render: (data, view) => {
-            const { body } = parseEditorialRecord(data);
-            return view === "list" ? editorialSummary(body) : body;
-          },
+          render: (record, view) =>
+            view === "list" ? editorialSummary(record.body) : record.body,
         },
         {
           key: "published",
           label: "Status",
           labelKey: "editorial:status",
-          render: (data) => {
-            const { published } = parseEditorialRecord(data);
-            return createElement(
+          render: (record) =>
+            createElement(
               Badge,
-              { type: published ? "success" : "neutral" },
-              translations.t(published ? activeLabel : inactiveLabel)
-            );
-          },
+              { type: record.published ? "success" : "neutral" },
+              translations.t(record.published ? activeLabel : inactiveLabel)
+            ),
         },
-        ...(resource.key === "articles"
-          ? Object.entries(editorialAssignments).map(([key, target]) => ({
-              key,
-              label: key,
-              labelKey: `editorial:assignment.${key}`,
-              render: (data: unknown, view?: "list" | "detail") => {
-                if (view !== "detail") {
-                  return null;
-                }
-                const relation = parseEditorialRecord(data).relationships?.find(
-                  ({ entity }) => entity === target
-                );
-                return relation
-                  ? editorialRecordLink(relation)
-                  : translations.t("editorial:unassigned");
-              },
-            }))
-          : [
-              {
-                key: "relationships",
-                label: "Articles",
-                labelKey: "editorial:entities.articles.plural",
-                render: (data: unknown, view?: "list" | "detail") => {
-                  if (view !== "detail") {
-                    return null;
-                  }
-                  const relationships =
-                    parseEditorialRecord(data).relationships ?? [];
-                  if (relationships.length === 0) {
-                    return translations.t("editorial:noAssignedArticles");
-                  }
-                  return createElement(
-                    "ul",
-                    null,
-                    relationships.map(({ entity, id, label }) =>
-                      createElement(
-                        "li",
-                        { key: `${entity}:${id}` },
-                        editorialRecordLink({ entity, id, label })
-                      )
-                    )
-                  );
-                },
-              },
-            ]),
+        ...(editorial.columns ?? []),
       ],
       filters: [
         { key: "search", label: "Search", labelKey: "editorial:search" },
@@ -181,25 +225,18 @@ export const createEditorialEntities = (
           contentLocale: contentLocale(),
           published: false,
           title: "",
-          ...(resource.key === "articles" && {
-            contributorId: "",
-            relatedPageId: "",
-            sectionId: "",
-          }),
+          ...editorial.defaultValues?.(),
         }),
         fields: [
           {
-            deriveValues: async (values, data) => {
+            deriveValues: async (values, record) => {
               if (
-                data === undefined ||
+                record === undefined ||
                 !isEditorialContentLocale(values.contentLocale)
               ) {
                 return {};
               }
-              return await readEditorialContent(
-                parseEditorialRecord(data),
-                values.contentLocale
-              );
+              return await readEditorialContent(record, values.contentLocale);
             },
             key: "contentLocale",
             label: "Content language",
@@ -233,31 +270,53 @@ export const createEditorialEntities = (
             labelKey: activeLabel,
             type: "checkbox",
           },
-          ...(resource.key === "articles" ? assignmentFields : []),
+          ...(editorial.fields ?? []),
         ],
-        readValues: (data) => {
-          const record = parseEditorialRecord(data);
-          return {
-            body: record.body,
-            contentLocale: contentLocale(),
-            published: record.published,
-            title: record.title,
-            ...(resource.key === "articles" && {
-              contributorId: record.contributorId ?? "",
-              relatedPageId: record.relatedPageId ?? "",
-              sectionId: record.sectionId ?? "",
-            }),
-          };
-        },
+        readValues: (record) => ({
+          body: record.body,
+          contentLocale: contentLocale(),
+          published: record.published,
+          title: record.title,
+          ...editorial.readValues?.(record),
+        }),
       },
       key: resource.key,
       label: resource.label,
       labelKey: `editorial:entities.${resource.key}.plural`,
       pageSize: 3,
       parseValues: parseEditorialValues,
+      recordSchema,
       reference: (record) => ({ id: record.id, label: record.title }),
       singularLabel: resource.singularLabel,
       singularLabelKey: `editorial:entities.${resource.key}.singular`,
     });
-  });
+  };
+
+  const [
+    articlesResource,
+    pagesResource,
+    contributorsResource,
+    sectionsResource,
+  ] = editorialResources;
+  return [
+    createEditorialEntity(articlesResource, editorialArticleRecordSchema, {
+      columns: articleAssignmentColumns,
+      defaultValues: articleDefaultValues,
+      fields: articleAssignmentFields,
+      readValues: articleReadValues,
+    }),
+    createEditorialEntity(pagesResource, editorialPageRecordSchema, {
+      columns: [relationshipsColumn],
+    }),
+    createEditorialEntity(
+      contributorsResource,
+      editorialContributorRecordSchema,
+      {
+        columns: [relationshipsColumn],
+      }
+    ),
+    createEditorialEntity(sectionsResource, editorialSectionRecordSchema, {
+      columns: [relationshipsColumn],
+    }),
+  ];
 };

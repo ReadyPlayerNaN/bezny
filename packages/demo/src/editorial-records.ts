@@ -1,21 +1,12 @@
-import { isEditorialContentLocale } from "./editorial-content.js";
-import type {
-  EditorialContentLocale,
-  EditorialContentTranslations,
-} from "./editorial-content.js";
+import { z } from "zod";
 
-export interface EditorialRecord {
-  id: string;
-  title: string;
-  body: string;
-  published: boolean;
-  sourceLocale?: EditorialContentLocale;
-  content?: EditorialContentTranslations;
-  contributorId?: string;
-  sectionId?: string;
-  relatedPageId?: string;
-  relationships?: readonly EditorialRelationship[];
-}
+import {
+  isEditorialContentLocale,
+  editorialContentLocales,
+  editorialContentTranslationsSchema,
+} from "./editorial-content.js";
+import type { EditorialContentLocale } from "./editorial-content.js";
+
 export interface EditorialValues {
   title: string;
   body: string;
@@ -24,11 +15,6 @@ export interface EditorialValues {
   contributorId?: string;
   sectionId?: string;
   relatedPageId?: string;
-}
-export interface EditorialRelationship {
-  entity: string;
-  id: string;
-  label: string;
 }
 export const editorialAssignments = {
   contributorId: "contributors",
@@ -47,23 +33,62 @@ export const isEditorialResource = (
   value: unknown
 ): value is (typeof editorialResources)[number]["key"] =>
   editorialResources.some(({ key }) => key === value);
-export const isEditorialRecord = (value: unknown): value is EditorialRecord =>
-  typeof value === "object" &&
-  value !== null &&
-  "id" in value &&
-  typeof value.id === "string" &&
-  "title" in value &&
-  typeof value.title === "string" &&
-  "body" in value &&
-  typeof value.body === "string" &&
-  "published" in value &&
-  typeof value.published === "boolean";
-export const parseEditorialRecord = (value: unknown): EditorialRecord => {
-  if (!isEditorialRecord(value)) {
-    throw new Error("Invalid editorial record returned by the adapter.");
-  }
-  return value;
-};
+
+/** One back-reference from a record to a related editorial record. */
+export const editorialRelationshipSchema = z.object({
+  entity: z.string(),
+  id: z.string(),
+  label: z.string(),
+});
+export type EditorialRelationship = z.output<
+  typeof editorialRelationshipSchema
+>;
+
+/**
+ * Record schemas are the source of truth for entity records: the admin
+ * boundary validates every backend response against them, and registration
+ * callbacks receive the validated output types. The shared base models what
+ * every editorial resource delivers; articles extend it with their
+ * assignment fields. Records also carry localized content and
+ * relationships that never appear in mutation values.
+ */
+export const editorialBaseRecordSchema = z.object({
+  body: z.string(),
+  content: editorialContentTranslationsSchema.optional(),
+  id: z.string(),
+  published: z.boolean(),
+  relationships: z.array(editorialRelationshipSchema).optional(),
+  sourceLocale: z.enum(editorialContentLocales).optional(),
+  title: z.string(),
+});
+export type EditorialArticleRecord = z.output<
+  typeof editorialArticleRecordSchema
+>;
+
+/**
+ * What the editorial backend may deliver for any resource. The shared wire
+ * shape carries the base record plus the article assignment identifiers,
+ * which only articles actually populate.
+ */
+export type EditorialRecord = z.output<typeof editorialBaseRecordSchema> &
+  Partial<Pick<EditorialArticleRecord, EditorialAssignment>>;
+
+export const editorialArticleRecordSchema = editorialBaseRecordSchema.extend({
+  contributorId: z.string().optional(),
+  relatedPageId: z.string().optional(),
+  sectionId: z.string().optional(),
+});
+export const editorialPageRecordSchema = editorialBaseRecordSchema;
+export const editorialContributorRecordSchema = editorialBaseRecordSchema;
+export const editorialSectionRecordSchema = editorialBaseRecordSchema;
+
+export const editorialRecordSchemas = {
+  articles: editorialArticleRecordSchema,
+  contributors: editorialContributorRecordSchema,
+  pages: editorialPageRecordSchema,
+  sections: editorialSectionRecordSchema,
+} as const;
+
 const assignmentIdPattern = /^[1-9]\d{0,8}$/u;
 const readAssignmentFields = (value: object) => {
   const assignments: Partial<Pick<EditorialValues, EditorialAssignment>> = {};
