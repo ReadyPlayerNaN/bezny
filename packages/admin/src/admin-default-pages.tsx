@@ -344,7 +344,11 @@ const DetailFieldValue = ({
   fallback: string;
   recordData: unknown;
 }) => {
-  const override = detail?.fields?.[fieldKey];
+  const fields = detail?.fields;
+  const override =
+    fields !== undefined && Object.hasOwn(fields, fieldKey)
+      ? fields[fieldKey]
+      : undefined;
   if (override === undefined) {
     return fallback;
   }

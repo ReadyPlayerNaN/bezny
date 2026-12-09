@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { createElement } from "react";
 
 import type { AdminEntityForm } from "./admin-entity-fields.js";
@@ -19,15 +19,9 @@ export interface AdminDetailFieldComponentProps<TRecord, TField> {
  * components mounted by the framework with these props.
  */
 export interface AdminDetailFieldOverride<TRecord = unknown, TField = unknown> {
-  // Method syntax keeps this slot bivariant, so concrete function components
-  // and schema-typed registrations erase into AdminEntityDetail without
-  // unchecked casts. Class components are not supported here.
-  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure
-  component?(props: AdminDetailFieldComponentProps<TRecord, TField>): ReactNode;
-  // Method syntax keeps this callback bivariant, so schema-typed
-  // registrations erase into AdminEntityDetail without unchecked casts.
-  // eslint-disable-next-line typescript/method-signature-style -- bivariant erasure
-  render?(value: TField, record: TRecord): ReactNode;
+  /** Component reference; the framework mounts it with typed props. */
+  component?: ComponentType<AdminDetailFieldComponentProps<TRecord, TField>>;
+  render?: (value: TField, record: TRecord) => ReactNode;
 }
 
 /**
@@ -134,16 +128,18 @@ export const resolveAdminEntityDetail = <TRecord extends object>(
     }
     // Override keys are record properties at compile time
     // (AdminDetailFieldOverrides maps over keyof TRecord); the form-field
-    // membership check above is the runtime re-check.
+    // membership check above validates that the key has a rendered detail
+    // row. A record property absent from a delivered record (schema-optional
+    // fields) reads as undefined — override renderers receive the property
+    // type including that undefined.
     const recordKey = fieldKey as keyof TRecord & string;
     const override = fields?.[recordKey];
     if (override === undefined) {
       continue;
     }
-    if (
-      (override.component !== undefined) ===
-      (override.render !== undefined)
-    ) {
+    const usesComponent = typeof override.component === "function";
+    const usesRender = typeof override.render === "function";
+    if (usesComponent === usesRender) {
       throw new Error(
         `Detail field override ${fieldKey} for ${entityKey} must provide exactly one of component or render`
       );

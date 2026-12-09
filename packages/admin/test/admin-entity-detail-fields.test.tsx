@@ -299,6 +299,106 @@ describe("detail field overrides", () => {
     );
     expect(markup).toContain("<em>draft:1</em>");
   });
+
+  it("rejects malformed non-callable renderer values at registration", () => {
+    /** Simulates an untyped JavaScript caller bypassing the mapped keys. */
+    const jsDetail = (
+      fields: object
+    ): AdminEntityDetailConfiguration<ArticleRecord> =>
+      fields as AdminEntityDetailConfiguration<ArticleRecord>;
+    expect(() =>
+      defineAdminEntity({
+        adapter: articleAdapter,
+        detail: jsDetail({
+          fields: {
+            status: { render: null },
+          },
+        }),
+        form: {
+          fields: [{ key: "status", label: "Status" }],
+        },
+        key: "articles",
+        label: "Articles",
+        parseValues: (values) => z.object({ title: z.string() }).parse(values),
+        recordSchema: articleSchema,
+        reference: (article) => ({ id: article.id, label: article.title }),
+        singularLabel: "Article",
+      })
+    ).toThrow(/exactly one of component or render/u);
+    expect(() =>
+      defineAdminEntity({
+        adapter: articleAdapter,
+        detail: jsDetail({
+          fields: {
+            status: { component: 123 },
+          },
+        }),
+        form: {
+          fields: [{ key: "status", label: "Status" }],
+        },
+        key: "articles",
+        label: "Articles",
+        parseValues: (values) => z.object({ title: z.string() }).parse(values),
+        recordSchema: articleSchema,
+        reference: (article) => ({ id: article.id, label: article.title }),
+        singularLabel: "Article",
+      })
+    ).toThrow(/exactly one of component or render/u);
+  });
+
+  it("delivers undefined for absent schema-optional record properties", () => {
+    const optionalSchema = articleSchema.extend({
+      contributorId: z.string().optional(),
+    });
+    const entity = defineAdminEntity({
+      adapter: articleAdapter,
+      detail: {
+        fields: {
+          contributorId: {
+            render: (value) => createElement("em", null, value ?? "none"),
+          },
+        },
+      },
+      form: {
+        fields: [{ key: "contributorId", label: "Contributor" }],
+      },
+      key: "articles",
+      label: "Articles",
+      parseValues: (values) => z.object({ title: z.string() }).parse(values),
+      recordSchema: optionalSchema,
+      reference: (record) => ({ id: record.id, label: record.title }),
+      singularLabel: "Article",
+    });
+    const markup = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        entity.detail?.fields?.contributorId?.render({
+          id: "1",
+          status: "draft",
+          title: "First",
+        })
+      )
+    );
+    expect(markup).toContain("<em>none</em>");
+  });
+
+  it("rejects override keys that are not detail form fields even from variables", () => {
+    const overrides: AdminEntityDetailConfiguration<ArticleRecord> = {
+      fields: {
+        title: { render: (value) => createElement("em", null, value) },
+      },
+    };
+    const widened = Object.assign(overrides, {
+      fields: Object.assign(Object.create(null), {
+        ghost: { render: (value: unknown) => String(value) },
+        status: { render: (value: unknown) => String(value) },
+      }),
+    });
+    expect(() => defineArticleEntity(widened)).toThrow(
+      /Unknown detail field override ghost for articles/u
+    );
+  });
 });
 
 const Root = () => (
@@ -337,8 +437,32 @@ describe("default detail page field overrides", () => {
   });
 
   it("renders overridden rows with components and keeps stock rows", async () => {
-    const entity = defineArticleEntity({
-      fields: { status: { component: StatusBadge } },
+    const entity = defineAdminEntity({
+      adapter: articleAdapter,
+      detail: {
+        fields: { status: { component: StatusBadge } },
+      },
+      form: {
+        fields: [
+          { key: "toString", label: "Inherited name" },
+          { key: "title", label: "Title" },
+          {
+            key: "status",
+            label: "Status",
+            options: [
+              { label: "Draft", value: "draft" },
+              { label: "Published", value: "published" },
+            ],
+            type: "select",
+          },
+        ],
+      },
+      key: "articles",
+      label: "Articles",
+      parseValues: (values) => z.object({ title: z.string() }).parse(values),
+      recordSchema: articleSchema,
+      reference: (article) => ({ id: article.id, label: article.title }),
+      singularLabel: "Article",
     });
     const app = createAdminApplication({
       Root,
@@ -352,11 +476,20 @@ describe("default detail page field overrides", () => {
     render(<AdminApplicationProvider application={app} />);
     const details = document.querySelector("[data-admin-record-details]");
     expect(details).toBeTruthy();
+    // The "toString" field has no record property: the stock row renders the
+    // projected empty string, and the prototype lookup stays out of the way.
     expect(
       [...(details?.querySelectorAll("dt, dd") ?? [])].map(
         (element) => element.textContent
       )
-    ).toStrictEqual(["Title:", "First", "Status:", "DRAFT"]);
+    ).toStrictEqual([
+      "Inherited name:",
+      "",
+      "Title:",
+      "First",
+      "Status:",
+      "DRAFT",
+    ]);
     await expect(
       screen.findByRole("heading", { name: "First" })
     ).resolves.toBeTruthy();

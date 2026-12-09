@@ -66,16 +66,20 @@ defineAdminEntity({
       // from the schema (function components only).
       status: { component: StatusBadge },
       // Arbitrary composition, still supported:
-      relationships: {
+      title: {
         render: (value, record) =>
-          value.length === 0 ? null : createElement(RelationshipList, { items: value, record }),
+          value.length === 0
+            ? null
+            : createElement(HeadingLink, { title: value, record }),
       },
     },
   },
 });
 ```
 
-Each override provides exactly one of `component` or `render`; `render(value, record)` receives the same validated data. Overrides require a statically typed record and a resolvable detail form (`form ?? forms.update`); they compose with record schemas but never with `columns`, which remain the authoritative detail view for column-based registrations.
+Each override provides exactly one of `component` or `render`; `render(value, record)` receives the same validated data, and values read from schema-optional record properties may be `undefined` when a delivered record omits them. Overrides require a statically typed record and a resolvable detail form (`form ?? forms.update`); they compose with record schemas but never with `columns`, which remain the authoritative detail view for column-based registrations.
+
+**Input and output types across parsing seams.** Adapters deliver the schema input type and `defineAdminEntity` stores validated output on every envelope, so custom `screens` components and all detail rendering see output-shaped records. A schema that transforms its input must not be re-parsed downstream: parse `unknown` inputs once at the boundary and treat envelope data as final. Validated output remains plain JSON-compatible data (transforms may not introduce class instances, DOM nodes, cycles or subscriptions); the cache validates graph depth and node count as before.
 
 Registrations without `recordSchema` behave exactly as before: the adapter's declared record type remains the sole authority and no validation is added.
 

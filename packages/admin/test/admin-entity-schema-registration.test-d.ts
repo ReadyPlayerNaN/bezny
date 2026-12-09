@@ -4,6 +4,7 @@ import { z } from "zod";
 import { defineAdminEntity } from "../src/admin-data-adapter.js";
 import type {
   AdminCollectionAdapter,
+  AdminEntityDetailConfiguration,
   AdminEntityDefinition,
   AdminListResult,
   AdminRecordSchema,
@@ -181,3 +182,54 @@ const invalidAdapter: ArticleConfiguration["adapter"] = {
 };
 
 void [invalidReference, invalidColumns, invalidAdapter];
+
+type ArticleRecord = z.infer<typeof articleSchema>;
+interface ArticleValues {
+  title: string;
+}
+
+// Narrowing callback parameter types beyond the schema guarantee is
+// rejected: strict registration signatures, bivariance only on the erased
+// AdminEntityDefinition boundary.
+const narrowedColumn: ArticleConfiguration["columns"] = [
+  {
+    key: "status",
+    label: "Status",
+    // @ts-expect-error narrowed record parameters are rejected
+    render: (record: ArticleRecord & { headline: string }) => record.headline,
+  },
+];
+
+const narrowedForm: NonNullable<ArticleConfiguration["form"]> = {
+  fields: [
+    {
+      key: "status",
+      label: "Status",
+      // @ts-expect-error derivation callbacks cannot require a record; it is
+      // absent while creating
+      deriveValues: async (values, record: ArticleRecord) => ({}),
+    },
+  ],
+  // @ts-expect-error narrowed projection parameters are rejected
+  readValues: (record: ArticleRecord & { headline: string }) => ({
+    title: record.title,
+  }),
+};
+
+const detailFields: NonNullable<
+  AdminEntityDetailConfiguration<ArticleRecord>["fields"]
+> = {
+  status: {
+    // @ts-expect-error narrowed render parameters are rejected
+    render: (value: string & { tag: string }) => value,
+  },
+  title: {
+    // @ts-expect-error narrowed component props are rejected
+    component: (props: {
+      value: string;
+      record: ArticleRecord & { headline: string };
+    }) => null,
+  },
+};
+
+void [narrowedColumn, narrowedForm, detailFields];

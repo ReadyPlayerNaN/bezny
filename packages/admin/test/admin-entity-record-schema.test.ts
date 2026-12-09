@@ -161,6 +161,23 @@ describe("defineAdminEntity record schemas", () => {
     });
   });
 
+  it("rejects schema-invalid created records", async () => {
+    const entity = defineArticleEntity({
+      create: () =>
+        Promise.resolve(
+          deliveredRecord({ id: "a9", status: "archived", title: "Created" })
+        ),
+      list: () => Promise.resolve(delivered({ items: [], total: 0 })),
+    });
+    await expect(
+      entity.adapter.create?.({ title: "Created" }, adapterRequest)
+    ).rejects.toThrow(/articles.*status/u);
+    await expectContractViolation(
+      entity.adapter.create?.({ title: "Created" }, adapterRequest) ??
+        Promise.resolve()
+    );
+  });
+
   it("validates updated records and acknowledges undefined results", async () => {
     const entity = defineArticleEntity({
       list: () => Promise.resolve(delivered({ items: [], total: 0 })),
