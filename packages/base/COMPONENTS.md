@@ -386,6 +386,14 @@ Styles cover six heading levels, paragraphs, lists, links, quotes, inline/block 
 
 `--bezny-control-prose-*` covers body/heading typography, code family, surface colours, links/focus, spacing, borders and radii. Prose body size/line-height and six heading sizes reference explicit structural prose purposes, then the logical scale. Other tokens reuse structural surface purposes. Native heading semantics are unchanged by visual sizing; the host still owns document hierarchy.
 
+## Markdown
+
+```tsx
+<Markdown content={"# Notes\n\nRead the **editorial guide**."} />
+```
+
+`Markdown` renders CommonMark with `Prose` typography and skips raw HTML. Markdown links use the parser’s default URL filtering; the component does not add HTML or custom parser plugins. The current Bezny heading level determines where Markdown `#` starts (h1 by default); deeper headings stop at h6. Pass `className`, `lang`, or other native wrapper props as needed.
+
 ## Tabs
 
 ```tsx

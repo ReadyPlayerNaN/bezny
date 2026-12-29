@@ -22,7 +22,7 @@ const bundledPrimitives = new Set([
   "@radix-ui/react-use-size",
 ]);
 const externalDependencies =
-  /^(?:react|react-dom|react-hook-form|lucide-react|@radix-ui\/react-[\w-]+)(?:\/.*)?$/u;
+  /^(?:react|react-dom|react-hook-form|react-markdown|lucide-react|@radix-ui\/react-[\w-]+)(?:\/.*)?$/u;
 
 export default defineConfig({
   build: {

@@ -73,6 +73,7 @@
     "cronstrue": "3.38.0",
     "lucide-react": "1.54.0",
     "react-hook-form": "^7.89.0",
+    "react-markdown": "10.1.0",
     "react-remove-scroll": "2.7.2"
   },
   "devDependencies": {
