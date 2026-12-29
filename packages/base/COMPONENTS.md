@@ -99,6 +99,25 @@ Content owns a portal and modal overlay, a viewport-constrained scrollable panel
 
 `DialogContent` and `AlertDialogContent` manage portal presence. The deprecated `forceMount` prop is accepted but ignored: keeping a closed modal mounted can leave the page locked or hidden from assistive technology. Use the built-in CSS exit animation and keep persistent draft state outside the content.
 
+## Drawer
+
+```tsx
+<Drawer>
+  <DrawerTrigger asChild>
+    <Button>Open filters</Button>
+  </DrawerTrigger>
+  <DrawerContent side="right">
+    <DrawerTitle>Filters</DrawerTitle>
+    <DrawerDescription>Refine your results.</DrawerDescription>
+    <DrawerClose asChild>
+      <Button>Close</Button>
+    </DrawerClose>
+  </DrawerContent>
+</Drawer>
+```
+
+The modal drawer opens from `left`, `right` (default), `top`, or `bottom`. Set `open` and `onOpenChange` for controlled state, or `defaultOpen` for uncontrolled state. Keep a `DrawerTrigger` for focus restoration and provide a title and a visible close control. If no description is needed, pass `aria-describedby={undefined}` to `DrawerContent`. Escape, outside dismissal, focus trapping and portal placement follow Radix Dialog; pass `container` to portal into a specific theme scope. The panel scrolls within the viewport and slides only when reduced motion is not requested. Style overrides use the scoped `--bezny-control-drawer-*` tokens; the backdrop shares dialog styling.
+
 ## AlertDialog
 
 Compose `AlertDialog`, `AlertDialogTrigger`, `AlertDialogContent`, `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogCancel`, and `AlertDialogAction`. Content uses the same dialog presentation tokens/portal container contract. Provide both a title and description and an explicit cancel action. Use `asChild` with secondary `Button` for Cancel and critical `Button` for destructive Action. Radix focuses Cancel first, traps focus, and blocks outside dismissal; Escape still cancels. For asynchronous actions, prevent the action's default click, manage pending/error state in the application, and close the controlled root only on success.

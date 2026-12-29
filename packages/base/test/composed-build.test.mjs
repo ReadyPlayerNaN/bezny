@@ -9,6 +9,7 @@ import {
   Card,
   ContextMenu,
   Dialog,
+  Drawer,
   EntityRow,
   EntityRowTitle,
   Filters,
@@ -32,6 +33,7 @@ test("published entry exports every requested component family", () => {
     Tooltip,
     ContextMenu,
     Dialog,
+    Drawer,
     AlertDialog,
     EntityRow,
     Table,
@@ -43,6 +45,26 @@ test("published entry exports every requested component family", () => {
     assert.ok(isValidElement(createElement(component)));
   }
 });
+test("drawer CSS binds panel tokens and places all four edges", () => {
+  assert.match(
+    css,
+    /--bezny-control-drawer-background:\s*var\(--bezny-structural-surface-background\)/u
+  );
+  for (const side of ["left", "right", "top", "bottom"]) {
+    assert.match(
+      css,
+      new RegExp(
+        `\\[data-side=(?:"${side}"|${side})\\][^{]*\\{[^}]*${side}:0`,
+        "u"
+      )
+    );
+  }
+  assert.match(
+    css,
+    /prefers-reduced-motion:\s*no-preference[^}]*\{[^}]*animation:[\w-]*drawer-enter/u
+  );
+});
+
 test("standalone entity titles preserve semantic levels and independent title typography", () => {
   const html = renderToStaticMarkup(
     createElement(EntityRowTitle, { href: "/item", level: 3 }, "Item")

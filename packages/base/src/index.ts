@@ -217,6 +217,17 @@ export {
   type DialogContentProps,
 } from "./controls/dialog.js";
 export {
+  Drawer,
+  DrawerTrigger,
+  DrawerContent,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerClose,
+  type DrawerProps,
+  type DrawerContentProps,
+  type DrawerSide,
+} from "./controls/drawer.js";
+export {
   AlertDialog,
   AlertDialogTrigger,
   AlertDialogContent,

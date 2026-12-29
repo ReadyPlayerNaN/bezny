@@ -11,6 +11,8 @@ pnpm --filter @bezny/demo dev
 
 The dev script builds base/admin first, then starts Vite (normally `http://localhost:5173`). A browser supporting module SharedWorkers is required; unsupported browsers show an explicit startup error instead of silently using a per-tab backend. Data and authentication are simulated in a SharedWorker. Without a valid session, the application starts on the login screen; after signing in, `/` opens the first registered entity, Articles. Pages is a second independent entity with the same UI/data shape. Rebuild the library packages after editing their source; demo edits update through Vite.
 
+Open `/components.html` on the same Vite server for standalone base-component examples. No login or SharedWorker is needed on that page.
+
 ## Framework header and tools
 
 `AdminApplicationShell` supplies the header, entity navigation, command palette and route outlet. The demo passes a title and an account-menu wrapper through `tools`, and leaves the footer unset. The account wrapper binds the mock session, persistence callbacks and logout cleanup to the built-in account menu.

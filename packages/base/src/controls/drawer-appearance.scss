@@ -1,0 +1,30 @@
+@use "../tokens/css-properties";
+@use "../tokens/structural";
+@use "../tokens/surfaces";
+
+$-definitions: (
+  "background": surfaces.token("background"),
+  "text": surfaces.token("text"),
+  "border": surfaces.token("border"),
+  "border-width": surfaces.token("border-width"),
+  "width": surfaces.token("dialog-width"),
+  "padding": surfaces.token("padding-large"),
+  "gap": surfaces.token("gap"),
+  "shadow": surfaces.token("shadow"),
+  "font-family": surfaces.token("font-family"),
+  "font-size": surfaces.token("font-size"),
+  "line-height": surfaces.token("line-height"),
+  "z-index": surfaces.token("z-index"),
+  "duration-enter": structural.token("dialog-duration-enter"),
+  "duration-exit": structural.token("dialog-duration-exit"),
+  "easing-enter": structural.token("dialog-easing-enter"),
+  "easing-exit": structural.token("dialog-easing-exit"),
+);
+
+@function token($name) {
+  @return css-properties.reference($-definitions, $name, "control-drawer");
+}
+
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-drawer");
+}

@@ -1,0 +1,94 @@
+@use "./drawer-appearance" as appearance;
+// The drawer shares the dialog title and description, so their aliases must
+// also be available on the drawer panel.
+@use "./dialog-appearance" as dialog-appearance;
+
+.panel {
+  @include appearance.declarations;
+  @include dialog-appearance.declarations;
+  position: fixed;
+  z-index: appearance.token("z-index");
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: appearance.token("gap");
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  max-block-size: 100dvh;
+  padding: calc(appearance.token("padding") + env(safe-area-inset-top))
+    calc(appearance.token("padding") + env(safe-area-inset-right))
+    calc(appearance.token("padding") + env(safe-area-inset-bottom))
+    calc(appearance.token("padding") + env(safe-area-inset-left));
+  border: 0 solid appearance.token("border");
+  background: appearance.token("background");
+  color: appearance.token("text");
+  font-family: appearance.token("font-family");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+  box-shadow: appearance.token("shadow");
+
+  &[data-side="left"],
+  &[data-side="right"] {
+    inset-block: 0;
+    inline-size: min(100%, appearance.token("width"));
+  }
+  &[data-side="top"],
+  &[data-side="bottom"] {
+    inset-inline: 0;
+    max-block-size: 80dvh;
+  }
+  &[data-side="left"] {
+    left: 0;
+    border-right-width: appearance.token("border-width");
+    --drawer-offset: -100% 0;
+  }
+  &[data-side="right"] {
+    right: 0;
+    border-left-width: appearance.token("border-width");
+    --drawer-offset: 100% 0;
+  }
+  &[data-side="top"] {
+    top: 0;
+    border-bottom-width: appearance.token("border-width");
+    --drawer-offset: 0 -100%;
+  }
+  &[data-side="bottom"] {
+    bottom: 0;
+    border-top-width: appearance.token("border-width");
+    --drawer-offset: 0 100%;
+  }
+  &[data-state="closed"] {
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-state="open"] {
+      animation: drawer-enter appearance.token("duration-enter")
+        appearance.token("easing-enter") both;
+    }
+    &[data-state="closed"] {
+      animation: drawer-exit appearance.token("duration-exit")
+        appearance.token("easing-exit") both;
+    }
+  }
+}
+
+@keyframes drawer-enter {
+  from {
+    translate: var(--drawer-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+@keyframes drawer-exit {
+  from {
+    translate: 0;
+  }
+  to {
+    translate: var(--drawer-offset);
+  }
+}
