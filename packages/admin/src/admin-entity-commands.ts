@@ -10,7 +10,10 @@ import {
   defaultAdminListQuery,
   isAdminDataFresh,
 } from "./admin-data-session.js";
-import type { AdminDataSnapshot } from "./admin-data-session.js";
+import type {
+  AdminDataSession,
+  AdminDataSnapshot,
+} from "./admin-data-session.js";
 import {
   useAdminDiscoverableEntities,
   useAdminEntityContext,
@@ -201,6 +204,24 @@ const contextualCollection = (
     ? discoverable.find((target) => target.key === entity.key)
     : discoverable[0];
 
+const refreshCommand = (
+  context: ReturnType<typeof useAdminEntityContext>,
+  discoverable: readonly AdminEntity[],
+  session: AdminDataSession,
+  t: TFunction
+): AdminCommand | null =>
+  context.entity &&
+  discoverable.some((entity) => entity.key === context.entity?.key) &&
+  context.view &&
+  context.entity.screens[context.view] &&
+  context.view !== "create"
+    ? {
+        execute: session.refresh,
+        id: `${context.entity.key}.refresh`,
+        label: refreshLabel(context, t),
+      }
+    : null;
+
 /** A single command catalog serves navigation, records, selection, and palette. */
 export const useAdminEntityCommands = () => {
   const registry = useAdminEntityRegistry();
@@ -238,18 +259,7 @@ export const useAdminEntityCommands = () => {
   const listControls = useAdminListControls();
   const context = useAdminEntityContext();
   const session = useAdminDataSession();
-  const refresh: AdminCommand | null =
-    context.entity &&
-    discoverable.some((entity) => entity.key === context.entity?.key) &&
-    context.view &&
-    context.entity.screens[context.view] &&
-    context.view !== "create"
-      ? {
-          execute: session.refresh,
-          id: `${context.entity.key}.refresh`,
-          label: refreshLabel(context, t),
-        }
-      : null;
+  const refresh = refreshCommand(context, discoverable, session, t);
   const navigate = useAdminEntityNavigate();
   const store = useStore();
   const router = useRouter();
