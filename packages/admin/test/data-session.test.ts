@@ -380,7 +380,7 @@ describe("bounded adapter data sessions", () => {
     const { session, updateScopes } = fixture();
     await session.activate({ entity: "examples", query: query(), recordId: "1", routeScope: "project-a", view: "update" });
     await session.update("examples", "1", "Changed");
-    expect(updateScopes).toEqual(["project-a"]);
+    expect(updateScopes).toStrictEqual(["project-a"]);
   });
 
   it("invalidates cached list/detail results after create, update, and delete", async () => {

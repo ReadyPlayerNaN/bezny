@@ -302,10 +302,10 @@ describe("registered asynchronous reference filters", () => {
     expect(
       within(dialog).queryByRole("button", { name: "Apply command" })
     ).toBeNull();
-    expect(
-      (await within(dialog).findByRole("option", { name: "Filter by Category" }))
-        .getAttribute("data-value")
-    ).toBe("stories.filter.category");
+    const option = await within(dialog).findByRole("option", {
+      name: "Filter by Category",
+    });
+    expect(option.dataset.value).toBe("stories.filter.category");
     expect(application.router.state.location.pathname).toBe("/stories");
     expect(application.router.state.location.search).not.toHaveProperty(
       "filters"
