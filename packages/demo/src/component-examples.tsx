@@ -1,4 +1,6 @@
 import {
+  BreadcrumbItem,
+  Breadcrumbs,
   Button,
   Drawer,
   DrawerClose,
@@ -37,6 +39,12 @@ if (!root) {
 
 createRoot(root).render(
   <main>
+    <Breadcrumbs>
+      <BreadcrumbItem>
+        <a href="/">Editorial admin</a>
+      </BreadcrumbItem>
+      <BreadcrumbItem>Component examples</BreadcrumbItem>
+    </Breadcrumbs>
     <Heading>Component examples</Heading>
     <HeadingLevelProvider>
       <Markdown content={markdownExample} />

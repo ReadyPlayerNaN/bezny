@@ -405,6 +405,22 @@ Styles cover six heading levels, paragraphs, lists, links, quotes, inline/block 
 
 `--bezny-control-prose-*` covers body/heading typography, code family, surface colours, links/focus, spacing, borders and radii. Prose body size/line-height and six heading sizes reference explicit structural prose purposes, then the logical scale. Other tokens reuse structural surface purposes. Native heading semantics are unchanged by visual sizing; the host still owns document hierarchy.
 
+## Breadcrumbs
+
+```tsx
+<Breadcrumbs aria-label="Location">
+  <BreadcrumbItem>
+    <a href="/">Home</a>
+  </BreadcrumbItem>
+  <BreadcrumbItem>
+    <a href="/articles">Articles</a>
+  </BreadcrumbItem>
+  <BreadcrumbItem>Editorial notes</BreadcrumbItem>
+</Breadcrumbs>
+```
+
+`Breadcrumbs` renders a navigation landmark with an ordered list. Use direct `BreadcrumbItem` children, and use plain text for the last item, which is marked `aria-current="page"` by default. Previous items can contain normal links or host router links. Override `aria-label` to localize or distinguish the landmark. The trail wraps, separators are decorative, and `--bezny-control-breadcrumbs-*` aliases bind typography, spacing, links, focus and touch targets.
+
 ## Markdown
 
 ```tsx

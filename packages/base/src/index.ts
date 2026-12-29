@@ -369,6 +369,12 @@ export {
 export { TagFilter, type TagFilterProps } from "./filters/tag-filter.js";
 export type { FieldBindingProps } from "./fields/use-field-binding.js";
 export { Shell, type ShellProps } from "./layout/shell.js";
+export {
+  Breadcrumbs,
+  BreadcrumbItem,
+  type BreadcrumbsProps,
+  type BreadcrumbItemProps,
+} from "./layout/breadcrumbs.js";
 
 export {
   LoginScreen,

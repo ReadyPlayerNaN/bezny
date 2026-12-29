@@ -1,0 +1,62 @@
+@use "./breadcrumbs-appearance" as appearance;
+@use "../tokens/forced-colors-focus";
+
+.trail {
+  @include appearance.declarations;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: appearance.token("gap");
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: appearance.token("muted");
+  font-family: appearance.token("font-family");
+  font-size: appearance.token("font-size");
+  line-height: appearance.token("line-height");
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: appearance.token("gap");
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+
+  &[aria-current="page"] {
+    color: appearance.token("text");
+    font-weight: appearance.token("font-weight-current");
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: appearance.token("target");
+    min-block-size: appearance.token("target");
+    color: appearance.token("link");
+    text-decoration: underline;
+    touch-action: manipulation;
+
+    @media (pointer: coarse) {
+      min-inline-size: appearance.token("touch-target");
+      min-block-size: appearance.token("touch-target");
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: appearance.token("hover");
+      }
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: appearance.token("focus-ring");
+      @include forced-colors-focus.visible;
+    }
+  }
+}
+
+.item:first-child > .separator {
+  display: none;
+}

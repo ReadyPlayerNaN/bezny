@@ -1,0 +1,26 @@
+@use "../tokens/css-properties";
+@use "../tokens/structural";
+@use "../tokens/surfaces";
+
+$-definitions: (
+  "text": surfaces.token("text"),
+  "muted": surfaces.token("muted"),
+  "link": surfaces.token("accent-text"),
+  "hover": surfaces.token("hover"),
+  "focus-ring": surfaces.token("focus-ring"),
+  "gap": surfaces.token("gap"),
+  "font-family": surfaces.token("font-family"),
+  "font-size": surfaces.token("row-title-font-size"),
+  "line-height": surfaces.token("row-title-line-height"),
+  "font-weight-current": surfaces.token("font-weight"),
+  "target": surfaces.token("height"),
+  "touch-target": structural.token("breadcrumb-touch-target"),
+);
+
+@function token($name) {
+  @return css-properties.reference($-definitions, $name, "control-breadcrumbs");
+}
+
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-breadcrumbs");
+}
