@@ -22,7 +22,9 @@ try {
       for (const control of await controls.all()) {
         await control.focus();
         const state = await control.evaluate((element) => {
-          const frame = getComputedStyle(element.parentElement);
+          const frame = getComputedStyle(
+            element.id === "print-zone" ? element : element.parentElement
+          );
           const rect = element.getBoundingClientRect();
           return {
             background: frame.backgroundColor,
@@ -59,6 +61,17 @@ try {
       );
     }
     assert.equal(backgrounds.size, 2);
+    const zone = page.getByRole("combobox", { name: "Time zone" });
+    if (hasTouch) {
+      await zone.selectOption("UTC");
+      assert.equal(await zone.inputValue(), "UTC");
+    } else {
+      await zone.press("Enter");
+      await page
+        .getByRole("option", { exact: true, name: "UTC" })
+        .click({ timeout: 3000 });
+      assert.match(await zone.textContent(), /UTC/u);
+    }
     await slider.press("ArrowRight");
     assert.equal(await slider.getAttribute("aria-valuenow"), "76");
     await slider.press("End");

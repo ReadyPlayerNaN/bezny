@@ -1,5 +1,13 @@
-import type { ComponentPropsWithRef } from "react";
+import type { ComponentPropsWithRef, Ref } from "react";
 
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectItem,
+  SelectContent,
+} from "./select.js";
+import type { SelectProps } from "./select.js";
 import { TextInput } from "./text-input.js";
 import type { TextInputProps } from "./text-input.js";
 
@@ -32,37 +40,67 @@ export const DurationInput = (props: DurationInputProps) => (
 );
 
 const defaultZones = ["UTC", ...(Intl.supportedValuesOf?.("timeZone") ?? [])];
-export type TimezoneInputProps = Omit<
-  ComponentPropsWithRef<"select">,
-  "children" | "multiple"
-> & { timezones?: readonly string[] };
+export type TimezoneInputProps = Pick<
+  SelectProps,
+  | "value"
+  | "defaultValue"
+  | "onValueChange"
+  | "filterLabel"
+  | "emptyLabel"
+  | "dir"
+  | "name"
+  | "form"
+  | "required"
+  | "disabled"
+  | "autoComplete"
+> &
+  Pick<
+    ComponentPropsWithRef<typeof SelectTrigger>,
+    | "aria-label"
+    | "aria-labelledby"
+    | "aria-invalid"
+    | "aria-describedby"
+    | "id"
+    | "className"
+    | "onBlur"
+  > & {
+    timezones?: readonly string[];
+    placeholder?: string;
+    ref?: Ref<HTMLButtonElement | HTMLSelectElement>;
+  };
 export const TimezoneInput = ({
   timezones = defaultZones,
   className,
-  ...props
+  ref,
+  placeholder = "—",
+  id,
+  onBlur,
+  "aria-label": label,
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  ...select
 }: TimezoneInputProps) => (
-  <span
-    className={[
-      styles.control,
-      (props["aria-invalid"] === true || props["aria-invalid"] === "true") &&
-        styles.invalid,
-    ]
-      .filter(Boolean)
-      .join(" ")}
-    dir={props.dir}
-    data-disabled={props.disabled ? "" : undefined}
-  >
-    <select
-      {...props}
+  <Select {...select}>
+    <SelectTrigger
+      id={id}
+      onBlur={onBlur}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
+      ref={ref as ComponentPropsWithRef<typeof SelectTrigger>["ref"]}
       translate="no"
-      className={[styles.input, className].filter(Boolean).join(" ")}
+      className={[styles.timezone, className].filter(Boolean).join(" ")}
     >
-      <option value="">—</option>
+      <SelectValue placeholder={placeholder} />
+    </SelectTrigger>
+    <SelectContent>
       {timezones.map((zone) => (
-        <option key={zone} value={zone}>
+        <SelectItem key={zone} value={zone}>
           {zone}
-        </option>
+        </SelectItem>
       ))}
-    </select>
-  </span>
+    </SelectContent>
+  </Select>
 );

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   DateTimeInput,
@@ -11,7 +11,10 @@ import {
 } from "../src/index.js";
 
 describe("temporal inputs", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it("shows invalid and disabled states on the timezone frame", async () => {
     const user = userEvent.setup();
@@ -19,8 +22,7 @@ describe("temporal inputs", () => {
       <TimezoneInput aria-label="Zone" timezones={["UTC"]} />
     );
     const zone = screen.getByRole<HTMLSelectElement>("combobox");
-    const frame = zone.parentElement;
-    const initial = frame?.className;
+    expect(zone.tagName).toBe("BUTTON");
     view.rerender(
       <TimezoneInput
         aria-label="Zone"
@@ -29,13 +31,18 @@ describe("temporal inputs", () => {
         timezones={["UTC"]}
       />
     );
-    expect(frame?.className).not.toBe(initial);
-    expect(frame?.dataset.disabled).toBe("");
-    await user.selectOptions(zone, "UTC");
-    expect(zone.value).toBe("");
+    expect(zone.getAttribute("aria-invalid")).toBe("true");
+    expect(zone.disabled).toBeTruthy();
+    await user.click(zone);
+    expect(zone.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("submits local values and the selected IANA identifier unchanged", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      addEventListener: vi.fn<() => void>(),
+      matches: true,
+      removeEventListener: vi.fn<() => void>(),
+    }));
     const user = userEvent.setup();
     render(
       <form aria-label="Schedule">

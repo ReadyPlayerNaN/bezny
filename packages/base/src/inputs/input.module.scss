@@ -102,6 +102,19 @@
   cursor: pointer;
 }
 
+.timezone {
+  @include input-appearance.declarations;
+  @media (pointer: coarse) {
+    &:enabled,
+    &:disabled {
+      min-block-size: input-appearance.$touch-height;
+    }
+  }
+  &[aria-invalid="true"] {
+    border-color: input-appearance.$border-error;
+    border-style: dashed;
+  }
+}
 .slider {
   @include input-appearance.declarations;
   position: relative;

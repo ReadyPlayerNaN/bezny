@@ -995,7 +995,7 @@ Type an ISO 8601 designator duration: `<DurationInput aria-label="Retention peri
 
 ## TimezoneInput
 
-Select an IANA zone with the native keyboard or touch picker: `<TimezoneInput aria-label="Venue timezone" defaultValue="Europe/Prague" />`. No provider is required. Options default to UTC and the runtime’s supported zones; pass `timezones` to restrict the list. Use `TextInput` for a free-form timezone description.
+Select an IANA zone with Bezny’s searchable desktop Select or the native touch picker. Use `onValueChange` for the zone string; the ref targets a desktop button or touch select. Example: `<TimezoneInput aria-label="Venue timezone" defaultValue="Europe/Prague" />`. No provider is required. Options default to UTC and the runtime’s supported zones; pass `timezones` to restrict the list. Use `TextInput` for a free-form timezone description.
 
 ## TextInput
 
