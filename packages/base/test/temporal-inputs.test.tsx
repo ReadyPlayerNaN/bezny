@@ -13,6 +13,28 @@ import {
 describe("temporal inputs", () => {
   afterEach(cleanup);
 
+  it("shows invalid and disabled states on the timezone frame", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <TimezoneInput aria-label="Zone" timezones={["UTC"]} />
+    );
+    const zone = screen.getByRole<HTMLSelectElement>("combobox");
+    const frame = zone.parentElement;
+    const initial = frame?.className;
+    view.rerender(
+      <TimezoneInput
+        aria-label="Zone"
+        aria-invalid
+        disabled
+        timezones={["UTC"]}
+      />
+    );
+    expect(frame?.className).not.toBe(initial);
+    expect(frame?.dataset.disabled).toBe("");
+    await user.selectOptions(zone, "UTC");
+    expect(zone.value).toBe("");
+  });
+
   it("submits local values and the selected IANA identifier unchanged", async () => {
     const user = userEvent.setup();
     render(

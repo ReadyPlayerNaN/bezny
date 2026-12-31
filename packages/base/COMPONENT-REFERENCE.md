@@ -961,6 +961,10 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Typing changes the text. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`TextInput`](#textinput) outside RHF; use entity field metadata on a generated admin form.
 
+### Native value input appearance
+
+For the eight inputs below, override `--bezny-structural-input-touch-height` at the theme boundary for coarse pointers. `--bezny-structural-input-range-accent` sets the native slider accent and `--bezny-structural-input-swatch-border` sets the color swatch outline. For individual controls use the corresponding `--bezny-control-input-*` aliases on the input. The browser owns picker dialogs, steppers and slider geometry. Set `aria-invalid` and associate an error message with `aria-describedby` to communicate validation errors.
+
 ## WeekInput
 
 Choose an ISO week: `<WeekInput aria-label="Reporting week" defaultValue="2026-W34" />`. The browser provides a week picker where supported and a text input otherwise. No provider is required. Use `DateInput` when a specific day matters.

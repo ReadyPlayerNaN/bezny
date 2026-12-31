@@ -60,6 +60,70 @@
   }
 }
 
+.control:has(
+  > .input:is(
+    [type="range"],
+    [type="color"],
+    [type="time"],
+    [type="datetime-local"],
+    [type="week"],
+    [type="number"],
+    select,
+    [data-duration]
+  )
+) {
+  min-inline-size: 0;
+  @media (pointer: coarse) {
+    > .input {
+      min-block-size: input-appearance.$touch-height;
+    }
+  }
+  @media (hover: hover) {
+    &:hover:not(.invalid, [data-disabled]) {
+      border-color: input-appearance.$border-focus;
+    }
+  }
+  &.invalid {
+    border-style: dashed;
+  }
+}
+
+.input:is(
+  [type="number"],
+  [type="time"],
+  [type="datetime-local"],
+  [type="week"],
+  [data-duration]
+) {
+  font-variant-numeric: tabular-nums;
+}
+
+.input:is([type="range"], [type="color"], select):enabled {
+  cursor: pointer;
+}
+
+.input[type="range"] {
+  margin: 0;
+  accent-color: input-appearance.$range-accent;
+}
+
+@mixin color-swatch {
+  border: input-appearance.$border-width solid input-appearance.$swatch-border;
+  border-radius: input-appearance.$checkable-radius;
+}
+.input[type="color"] {
+  padding-block: input-appearance.$padding-block;
+  &::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  &::-webkit-color-swatch {
+    @include color-swatch;
+  }
+  &::-moz-color-swatch {
+    @include color-swatch;
+  }
+}
+
 .textarea {
   padding-block: input-appearance.$padding-block;
   resize: vertical;

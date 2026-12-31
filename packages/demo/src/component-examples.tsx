@@ -3,6 +3,10 @@ import {
   Breadcrumbs,
   Button,
   ColorInput,
+  DateTimeInput,
+  DurationInput,
+  TimeInput,
+  TimezoneInput,
   NumberInput,
   RangeInput,
   WeekInput,
@@ -54,6 +58,14 @@ createRoot(root).render(
       <Markdown content={markdownExample} />
       <section>
         <Heading>Print settings</Heading>
+        <label htmlFor="print-time">Daily cutoff</label>
+        <TimeInput id="print-time" defaultValue="09:30" />
+        <label htmlFor="print-start">First run</label>
+        <DateTimeInput id="print-start" defaultValue="2026-08-15T09:30" />
+        <label htmlFor="print-duration">Run duration (ISO 8601)</label>
+        <DurationInput id="print-duration" defaultValue="PT30M" />
+        <label htmlFor="print-zone">Time zone</label>
+        <TimezoneInput id="print-zone" defaultValue="Europe/Prague" />
         <label htmlFor="print-week">
           Publication week
           <WeekInput id="print-week" defaultValue="2026-W34" />

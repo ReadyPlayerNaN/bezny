@@ -21,6 +21,8 @@ const durationPattern = `P(?=\\d|T\\d)(?!.*[.,]\\d+[YMDHMS].)(?:${amount}W|(?:${
 export type DurationInputProps = Omit<TextInputProps, "type" | "pattern">;
 export const DurationInput = (props: DurationInputProps) => (
   <TextInput
+    data-duration=""
+    dir="ltr"
     spellCheck={false}
     placeholder="PT1H30M…"
     {...props}
@@ -40,12 +42,19 @@ export const TimezoneInput = ({
   ...props
 }: TimezoneInputProps) => (
   <span
-    className={styles.control}
+    className={[
+      styles.control,
+      (props["aria-invalid"] === true || props["aria-invalid"] === "true") &&
+        styles.invalid,
+    ]
+      .filter(Boolean)
+      .join(" ")}
+    dir={props.dir}
     data-disabled={props.disabled ? "" : undefined}
   >
     <select
       {...props}
-      aria-label={props["aria-label"]}
+      translate="no"
       className={[styles.input, className].filter(Boolean).join(" ")}
     >
       <option value="">—</option>

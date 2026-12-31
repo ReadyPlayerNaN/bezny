@@ -6,6 +6,9 @@ $-definitions: ();
 @each $property
     in (
       height,
+      touch-height,
+      range-accent,
+      swatch-border,
       padding-inline,
       padding-block,
       border-width,
@@ -37,6 +40,21 @@ $-definitions: ();
   );
 }
 
+$touch-height: css-properties.reference(
+  $-definitions,
+  "touch-height",
+  "control-input"
+);
+$range-accent: css-properties.reference(
+  $-definitions,
+  "range-accent",
+  "control-input"
+);
+$swatch-border: css-properties.reference(
+  $-definitions,
+  "swatch-border",
+  "control-input"
+);
 $height: css-properties.reference($-definitions, "height", "control-input");
 $padding-inline: css-properties.reference(
   $-definitions,

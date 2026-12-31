@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+
+import { startComponentBrowser } from "./component-browser-server.mjs";
+
+/* oxlint-disable no-await-in-loop -- Focus, emulation and keyboard state must change sequentially. */
+const app = await startComponentBrowser("value-inputs-browser");
+try {
+  for (const hasTouch of [false, true]) {
+    const page = await app.browser.newPage({
+      hasTouch,
+      reducedMotion: "reduce",
+      viewport: { height: 900, width: hasTouch ? 320 : 1024 },
+    });
+    await page.goto(app.url);
+    const controls = page.locator('[id^="print-"]');
+    await controls.first().waitFor({ timeout: 5000 });
+    assert.equal(await controls.count(), 8);
+    const slider = page.getByRole("slider", { name: "Ink intensity" });
+    const backgrounds = new Set();
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      for (const control of await controls.all()) {
+        await control.focus();
+        const state = await control.evaluate((element) => {
+          const frame = getComputedStyle(element.parentElement);
+          const rect = element.getBoundingClientRect();
+          return {
+            background: frame.backgroundColor,
+            focus: frame.boxShadow,
+            height: rect.height,
+            label: element.labels.length,
+            right: rect.right,
+          };
+        });
+        assert.ok(
+          state.label &&
+            state.height >= (hasTouch ? 48 : 24) &&
+            state.right <= page.viewportSize().width,
+          JSON.stringify(state)
+        );
+        assert.notEqual(state.focus, "none");
+        backgrounds.add(state.background);
+      }
+      assert.notEqual(
+        await slider.evaluate(
+          (element) => getComputedStyle(element).accentColor
+        ),
+        "auto"
+      );
+    }
+    assert.equal(backgrounds.size, 2);
+    await slider.press("ArrowRight");
+    assert.equal(await slider.inputValue(), "76");
+    await slider.press("End");
+    assert.equal(await slider.inputValue(), "100");
+    await slider.click();
+    assert.equal(await slider.inputValue(), "50");
+    await page.getByLabel("Copies").press("ArrowUp");
+    assert.equal(await page.getByLabel("Copies").inputValue(), "2");
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.keyboard.press("Tab");
+    assert.notEqual(
+      await slider.evaluate(
+        (element) => getComputedStyle(element.parentElement).outlineStyle
+      ),
+      "none"
+    );
+    const duration = page.getByLabel("Run duration");
+    await duration.fill("PT");
+    assert.equal(
+      await duration.evaluate((element) => element.checkValidity()),
+      false
+    );
+    await duration.fill("PT45M");
+    assert.equal(
+      await duration.evaluate((element) => element.checkValidity()),
+      true
+    );
+    await page.close();
+  }
+} finally {
+  await app.close();
+}
