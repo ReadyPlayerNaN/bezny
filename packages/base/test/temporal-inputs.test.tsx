@@ -85,31 +85,26 @@ describe("temporal inputs", () => {
     expect(change).toHaveBeenLastCalledWith(iso);
   });
 
-  it("limits localized units", async () => {
+  it("limits English units", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
     render(
-      <DurationInput
-        locale="de"
-        minUnit="minute"
-        maxUnit="hour"
-        onValueChange={change}
-      />
+      <DurationInput minUnit="minute" maxUnit="hour" onValueChange={change} />
     );
     const input = screen.getByRole<HTMLInputElement>("textbox");
-    await user.type(input, "2 Stunden 5 Minuten");
+    await user.type(input, "2 hours 5 minutes");
     expect(change).toHaveBeenLastCalledWith("PT2H5M");
     const reject = async (text: string) => {
       await user.clear(input);
       await user.type(input, text);
       expect(input.checkValidity()).toBeFalsy();
     };
-    await reject("2 Sekunden");
-    await reject("2 Tage");
+    await reject("2 seconds");
+    await reject("2 days");
     await reject("1:65");
   });
 
-  it("submits one ISO value from localized text", async () => {
+  it("submits one ISO value from English text", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
     render(
@@ -117,7 +112,6 @@ describe("temporal inputs", () => {
         <DurationInput
           name="duration"
           aria-label="Duration"
-          locale="en"
           defaultValue="P1MT30M"
           onValueChange={change}
         />
@@ -135,7 +129,7 @@ describe("temporal inputs", () => {
   it("keeps controlled values and distinguishes empty from zero", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
-    render(<DurationInput locale="en" value="PT0S" onValueChange={change} />);
+    render(<DurationInput value="PT0S" onValueChange={change} />);
     const seconds = screen.getByRole<HTMLInputElement>("textbox");
     await user.clear(seconds);
     expect(change).toHaveBeenCalledWith("");

@@ -9,7 +9,6 @@ const units = [
 ] as const;
 type Unit = (typeof units)[number];
 export interface DurationOptions {
-  locale?: string | undefined;
   minUnit?: Unit | undefined;
   maxUnit?: Unit | undefined;
   clockFormat?: "h:mm" | "m:ss" | undefined;
@@ -19,8 +18,20 @@ const isoPattern =
 const clock = /^\d+(?::[0-5]\d){1,2}$/u;
 const tokens = /^(?<number>\d+(?:[.,]\d+)?)\s*(?<unit>[^\d]+)/u;
 const symbols = ["Y", "M", "W", "D", "H", "M", "S"];
-const normalize = (text: string) =>
-  text.replaceAll(/[\s.\u200E\u200F\u061C]/gu, "").toLowerCase();
+const aliases = new Map<string, Unit>();
+for (const unit of units) {
+  aliases.set(unit, unit);
+  aliases.set(`${unit}s`, unit);
+  aliases.set(unit === "month" ? "mo" : unit.charAt(0), unit);
+}
+const readToken = (rest: string) => {
+  const match = tokens.exec(rest);
+  return {
+    amount: match?.groups?.number?.replace(",", "."),
+    match,
+    unit: aliases.get(match?.groups?.unit?.trim().toLowerCase() ?? ""),
+  };
+};
 const serialize = (values: Map<Unit, string>) => {
   if (values.has("week") && values.size > 1) {
     return null;
@@ -42,7 +53,6 @@ const serialize = (values: Map<Unit, string>) => {
   return `P${date}${time ? `T${time}` : ""}`;
 };
 export const durationCodec = ({
-  locale,
   minUnit = "second",
   maxUnit = "year",
   clockFormat,
@@ -53,34 +63,6 @@ export const durationCodec = ({
   const allowed = new Set(
     units.slice(units.indexOf(maxUnit), units.indexOf(minUnit) + 1)
   );
-  const aliases = new Map<string, Unit>();
-  const formats = new Map<Unit, Intl.NumberFormat>();
-  for (const unit of units) {
-    for (const unitDisplay of ["long", "short", "narrow"] as const) {
-      const formatter = new Intl.NumberFormat(locale, {
-        maximumFractionDigits: 20,
-        numberingSystem: "latn",
-        style: "unit",
-        unit,
-        unitDisplay,
-        useGrouping: false,
-      });
-      if (unitDisplay === "long") {
-        formats.set(unit, formatter);
-      }
-      for (const sample of [0, 1, 2, 3, 5, 11, 21, 1.5]) {
-        const label = formatter
-          .formatToParts(sample)
-          .find((part) => part.type === "unit")?.value;
-        if (label) {
-          aliases.set(normalize(label), unit);
-        }
-      }
-    }
-  }
-  aliases.set("m", "minute");
-  aliases.set("h", "hour");
-  aliases.set("s", "second");
   const display = (iso: string) => {
     const fields = isoPattern.exec(iso)?.groups;
     if (!fields) {
@@ -92,25 +74,11 @@ export const durationCodec = ({
         if (!amount) {
           return [];
         }
-        const formatter = formats.get(unit);
-        const text = formatter?.format(Number(amount));
-        return text && /\d/u.test(text)
-          ? [text]
-          : [
-              `${amount} ${formatter?.formatToParts(3).find((part) => part.type === "unit")?.value}`,
-            ];
+        return [`${amount} ${unit}${Number(amount) === 1 ? "" : "s"}`];
       })
       .join(" ");
   };
   const shortClock = clockFormat ?? (maxUnit === "minute" ? "m:ss" : "h:mm");
-  const readToken = (rest: string) => {
-    const match = tokens.exec(rest);
-    return {
-      amount: match?.groups?.number?.replace(",", "."),
-      match,
-      unit: aliases.get(normalize(match?.groups?.unit ?? "")),
-    };
-  };
   const parse = (input: string) => {
     let rest = input.trim();
     if (!rest) {

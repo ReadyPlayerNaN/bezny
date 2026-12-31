@@ -18,7 +18,6 @@ export const DurationInput = ({
   value,
   defaultValue = "",
   onValueChange,
-  locale,
   minUnit,
   maxUnit,
   clockFormat,
@@ -27,8 +26,8 @@ export const DurationInput = ({
   ...props
 }: DurationInputProps) => {
   const codec = useMemo(
-    () => durationCodec({ clockFormat, locale, maxUnit, minUnit }),
-    [locale, minUnit, maxUnit, clockFormat]
+    () => durationCodec({ clockFormat, maxUnit, minUnit }),
+    [minUnit, maxUnit, clockFormat]
   );
   const [local, setLocal] = useState(defaultValue);
   const [draft, setDraft] = useState<string | null>(null);

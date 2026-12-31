@@ -64,7 +64,6 @@ createRoot(root).render(
         <DateTimeInput id="print-start" defaultValue="2026-08-15T09:30" />
         <label htmlFor="print-duration">Run duration</label>
         <DurationInput
-          locale="en"
           clockFormat="h:mm"
           name="duration"
           id="print-duration"
