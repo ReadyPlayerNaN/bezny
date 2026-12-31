@@ -524,7 +524,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 
 - **Brief summary:** Record browser with shared selection.
 - **Intentions and usage:** Pass rows with unique ids and action keys. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/entity-row.test.tsx#L87).
-- **Interaction:** Select rows and invoke applicable actions; title links navigate. With uncontrolled selection, a successful built-in action deselects only its target rows. Rows selected separately while the action is pending stay selected; a rejected action does not change selection.
+- **Interaction:** Select rows and invoke applicable actions; title links navigate. A successful built-in action deselects only its target rows. With controlled selection, it requests removal from the host’s latest selection, not the selection from when it started. Rows selected separately while the action is pending stay selected; a rejected action does not change selection.
 - **Use something else when:** Use [`Table`](#table) to compare aligned metrics.
 
 ## EntityRowListSkeleton
@@ -960,6 +960,22 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Intentions and usage:** Provide name and label inside FormProvider, or pass control explicitly. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/accordion-browser.tsx#L41).
 - **Interaction:** Typing changes the text. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`TextInput`](#textinput) outside RHF; use entity field metadata on a generated admin form.
+
+## TimeInput
+
+Choose a wall-clock time with the platform picker: `<TimeInput aria-label="Opening time" defaultValue="09:30" />`. Read the native string from `event.currentTarget.value`; no provider is required. Use `DateTimeInput` when the date matters too.
+
+## DateTimeInput
+
+Enter a local date and time: `<DateTimeInput aria-label="Starts at" defaultValue="2026-08-15T09:30" />`. The native picker edits a local string without an offset or UTC conversion. No provider is required. Use `CalendarInput` for a date without a time.
+
+## DurationInput
+
+Type an ISO 8601 designator duration: `<DurationInput aria-label="Retention period" defaultValue="P1M" />`. The native input preserves the typed string and validates it on form submission; `P1M` denotes one month, `PT1M` one minute. No provider is required. Use `TimeInput` for a clock time rather than an interval.
+
+## TimezoneInput
+
+Select an IANA zone with the native keyboard or touch picker: `<TimezoneInput aria-label="Venue timezone" defaultValue="Europe/Prague" />`. No provider is required. Options default to UTC and the runtime’s supported zones; pass `timezones` to restrict the list. Use `TextInput` for a free-form timezone description.
 
 ## TextInput
 

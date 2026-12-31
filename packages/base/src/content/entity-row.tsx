@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch, ReactNode, Ref, SetStateAction } from "react";
 
 import type { ContextMenuContentProps } from "../controls/context-menu.js";
@@ -116,6 +116,22 @@ export const EntityRowList = ({
   menuSummary,
 }: EntityRowListProps) => {
   const [storedIds, setStoredIds] = useState<string[]>([]);
+  const hostSelection = useRef({ controlledIds, onSelectedIdsChange });
+  useLayoutEffect(() => {
+    hostSelection.current = { controlledIds, onSelectedIdsChange };
+  }, [controlledIds, onSelectedIdsChange]);
+  const clearCompleted = useCallback((contexts: readonly EntityRowData[]) => {
+    const completed = new Set(contexts.map(({ id }) => id));
+    const host = hostSelection.current;
+    if (host.controlledIds === undefined) {
+      setStoredIds((current) => current.filter((id) => !completed.has(id)));
+    } else {
+      const remaining = host.controlledIds.filter((id) => !completed.has(id));
+      if (remaining.length !== host.controlledIds.length) {
+        host.onSelectedIdsChange?.(remaining);
+      }
+    }
+  }, []);
   const eligibleIds = new Set<string>();
   for (const row of rows) {
     if (selectableOverride ?? hasSharedActions(row.actions)) {
@@ -142,6 +158,7 @@ export const EntityRowList = ({
   const selectionDrag = useRowSelectionDrag(selectedIds, updateSelection);
   return (
     <ul className={styles.list} {...selectionDrag}>
+      {/* oxlint-disable-next-line react/refs -- Mapping builds menu handlers; only their post-action callback reads the committed host selection. */}
       {rows.map((row) => {
         const selectable = eligibleIds.has(row.id);
         const selected = selectedSet.has(row.id);
@@ -180,16 +197,7 @@ export const EntityRowList = ({
                   ? selectionActions
                   : combineEntityRowActions(contexts, () => {
                       if (selectionMenu && selectionActions === undefined) {
-                        if (controlledIds === undefined) {
-                          const completed = new Set(
-                            contexts.map(({ id }) => id)
-                          );
-                          setStoredIds((current) =>
-                            current.filter((id) => !completed.has(id))
-                          );
-                        } else {
-                          updateSelection([]);
-                        }
+                        clearCompleted(contexts);
                       }
                     })
               }
