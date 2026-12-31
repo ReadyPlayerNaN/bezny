@@ -259,7 +259,8 @@ button.iconAction {
   gap: appearance.token("gap");
 }
 .palette[role="dialog"] {
-  --palette-top: 20dvh;
+  // Preserve room for the search field and a complete result at large text sizes.
+  --palette-top: clamp(0px, 100dvh - 10em, 20dvh);
   inset-block-start: var(--palette-top);
   max-block-size: calc(
     100dvh - var(--palette-top) - #{appearance.token("padding-small")}
