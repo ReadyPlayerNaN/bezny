@@ -221,29 +221,28 @@ test(
       clearTimeout(startupTimeout);
     }
     const first = await openPage(devtools);
-    const restoreDelay = await first.send(
+    // Observe the transient loading screen in-page. Holding the restore message
+    // until the driver polls would spend the real client's request deadline.
+    const restoreObserver = await first.send(
       "Page.addScriptToEvaluateOnNewDocument",
       {
         source: `(() => {
-        const postMessage = MessagePort.prototype.postMessage;
-        MessagePort.prototype.postMessage = function (request, ...args) {
-          if (request?.type === 'request' && request.operation === 'restore' && !window.releaseEditorialRestore) {
-            window.releaseEditorialRestore = () => postMessage.call(this, request, ...args);
-            return;
+        const observer = new MutationObserver(() => {
+          const status = document.querySelector('main output');
+          if (status?.textContent === 'Restoring session…' && status.getClientRects().length > 0 && !document.querySelector('form')) {
+            window.observedEditorialRestore = true;
+            observer.disconnect();
           }
-          return postMessage.call(this, request, ...args);
-        };
+        });
+        observer.observe(document, { childList: true, subtree: true, characterData: true });
       })()`,
       }
     );
     await first.send("Page.navigate", { url: `${origin}/articles` });
-    await first.waitFor(
-      `typeof window.releaseEditorialRestore === 'function' && document.querySelector('main output')?.textContent === 'Restoring session…' && document.querySelector('main output').getClientRects().length > 0 && !document.querySelector('form')`
-    );
+    await first.waitFor("window.observedEditorialRestore === true");
     await first.send("Page.removeScriptToEvaluateOnNewDocument", {
-      identifier: restoreDelay.identifier,
+      identifier: restoreObserver.identifier,
     });
-    await first.evaluate("window.releaseEditorialRestore()");
     await login(first);
     assert.equal(
       await first.evaluate(
