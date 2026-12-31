@@ -14,12 +14,13 @@ export interface EditorialSessionStorage {
   save: (snapshot: EditorialSessionSnapshot) => Promise<void>;
 }
 
+const databaseName = "bezny-demo-auth";
 const storeName = "sessions";
 const snapshotKey = "active";
 
 const openSessionDatabase = async () => {
   const { promise, resolve, reject } = Promise.withResolvers<IDBDatabase>();
-  const request = indexedDB.open("bezny-demo-auth", 1);
+  const request = indexedDB.open(databaseName, 1);
   request.addEventListener(
     "upgradeneeded",
     () => {
@@ -55,6 +56,14 @@ export const createEditorialSessionStorage = (): EditorialSessionStorage => {
   const open = () => (database ??= openSessionDatabase());
   return {
     load: async () => {
+      // open() creates the DB and starts a schema upgrade even for a read.
+      // A fresh profile cannot have a persisted session to load.
+      if (!database && typeof indexedDB.databases === "function") {
+        const databases = await indexedDB.databases();
+        if (!databases.some(({ name }) => name === databaseName)) {
+          return;
+        }
+      }
       const connection = await open();
       const transaction = connection.transaction(storeName);
       const request = transaction.objectStore(storeName).get(snapshotKey);

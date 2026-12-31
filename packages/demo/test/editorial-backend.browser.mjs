@@ -274,6 +274,16 @@ test(
     await first.send("Page.removeScriptToEvaluateOnNewDocument", {
       identifier: restoreObserver.identifier,
     });
+    await first.waitFor(
+      `document.querySelector('button[aria-label="Google"]') !== null`
+    );
+    // A first visit has no session to restore. Persist only after sign-in.
+    assert.equal(
+      await first.evaluate(
+        "(async () => (await indexedDB.databases()).some(db => db.name === 'bezny-demo-auth'))()"
+      ),
+      false
+    );
     await login(first);
     assert.equal(
       await first.evaluate(
