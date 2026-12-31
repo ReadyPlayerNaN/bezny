@@ -1,0 +1,53 @@
+// One issued request. Network delivery may occur after the timeout.
+struct State {
+    pending: Bool,
+    closed: Bool,
+    settlements: Nat,
+}
+
+impl State {
+    action init() -> State {
+        State { pending: true, closed: false, settlements: 0 }
+    }
+
+    action reply(self) -> State {
+        require self.pending;
+        Self {
+            ..self,
+            pending: false,
+            settlements: 1,
+        }
+    }
+
+    action timeout(self) -> State {
+        require self.pending;
+        State { pending: false, closed: true, settlements: self.settlements + 1 }
+    }
+
+    action late_reply(self) -> State {
+        require !self.pending;
+        self
+    }
+
+    action next(self) -> State {
+        any { self.reply(), self.timeout(), self.late_reply() }
+    }
+
+    fn single_settlement(self) -> Bool {
+        (self.pending && self.settlements == 0 && !self.closed)
+        || (!self.pending && self.settlements == 1)
+    }
+
+    fn stays_closed(self, next: State) -> Bool {
+        !self.closed || next.closed
+    }
+}
+
+model one_restore {
+    init = State::init;
+    next = State::next;
+    invariants = [State::single_settlement];
+    step_properties = [State::stays_closed];
+    deadlock = false;
+    expect = ok;
+}

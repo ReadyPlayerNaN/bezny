@@ -15,9 +15,24 @@ const connectDevtools = async (url) => {
   const socket = new WebSocket(url);
   await once(socket, "open");
   const pending = new Map();
+  const restoreTimeline = [];
+  const traceComplete = Promise.withResolvers();
   let nextId = 0;
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
+    if (message.method === "Tracing.dataCollected") {
+      for (const { name, ts, pid, tid } of message.params.value) {
+        if (
+          /^editorial\.restore\.\d+\.(?:send|receive|restored|reply|timeout)$/u.test(
+            name
+          )
+        ) {
+          restoreTimeline.push({ name, pid, tid, ts });
+        }
+      }
+    } else if (message.method === "Tracing.tracingComplete") {
+      traceComplete.resolve();
+    }
     const request = pending.get(message.id);
     if (!request) {
       return;
@@ -51,7 +66,17 @@ const connectDevtools = async (url) => {
       pending.clear();
       socket.close();
     },
+    finishRestoreTrace: async () => {
+      await send("Tracing.end");
+      await traceComplete.promise;
+      return restoreTimeline.toSorted((a, b) => a.ts - b.ts);
+    },
     send,
+    startRestoreTrace: () =>
+      send("Tracing.start", {
+        categories: "blink.user_timing",
+        transferMode: "ReportEvents",
+      }),
   };
 };
 
@@ -179,6 +204,9 @@ test(
     );
     let devtools;
     context.after(async () => {
+      if (devtools && process.env.VITE_EDITORIAL_RESTORE_TRACE === "1") {
+        context.diagnostic(JSON.stringify(await devtools.finishRestoreTrace()));
+      }
       devtools?.close();
       if (
         browser.pid &&
@@ -217,6 +245,9 @@ test(
     });
     try {
       devtools = await connectDevtools(await endpoint.promise);
+      if (process.env.VITE_EDITORIAL_RESTORE_TRACE === "1") {
+        await devtools.startRestoreTrace();
+      }
     } finally {
       clearTimeout(startupTimeout);
     }

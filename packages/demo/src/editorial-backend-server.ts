@@ -9,11 +9,13 @@ import type {
 } from "./editorial-backend-protocol.js";
 import { createEditorialRepository } from "./editorial-backend-repository.js";
 import { createBackendSessions } from "./editorial-backend-sessions.js";
+import { markEditorialRestore } from "./editorial-restore-trace.js";
 import type { EditorialSessionStorage } from "./editorial-session-storage.js";
 
 const maxConnections = 128;
 
 /** One instance per worker, not per port: every tab uses the same datasets and sessions. */
+
 export const createEditorialBackendServer = (
   sessionStorage?: EditorialSessionStorage
 ) => {
@@ -146,7 +148,13 @@ export const createEditorialBackendServer = (
       pending.set(id, controller);
       try {
         const command = parseBackendCommand(data);
+        if (command.operation === "restore") {
+          markEditorialRestore(id, "receive");
+        }
         const value = await execute(command, controller.signal, port);
+        if (command.operation === "restore") {
+          markEditorialRestore(id, "restored");
+        }
         if (!controller.signal.aborted) {
           send(port, { id, type: "result", value });
         }

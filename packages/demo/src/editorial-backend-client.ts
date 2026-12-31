@@ -9,8 +9,10 @@ import type {
   EditorialBackendOperations,
   EditorialBackendResponse,
 } from "./editorial-backend-protocol.js";
+import { markEditorialRestore } from "./editorial-restore-trace.js";
 
 interface PendingRequest {
+  restore: boolean;
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
   cleanup: () => void;
@@ -94,6 +96,9 @@ export const createEditorialBackendClient = (
     }
     switch (message.type) {
       case "result": {
+        if (pending.get(message.id)?.restore) {
+          markEditorialRestore(message.id, "reply");
+        }
         settle(message.id, null, message.value);
         break;
       }
@@ -160,6 +165,9 @@ export const createEditorialBackendClient = (
       }
     };
     const timeout = setTimeout(() => {
+      if (operation === "restore") {
+        markEditorialRestore(id, "timeout");
+      }
       close(
         new Error("The demo backend timed out. Reload to reconnect."),
         true
@@ -174,9 +182,13 @@ export const createEditorialBackendClient = (
       // The worker dispatches the matching operation; keep the wire cast at this boundary.
       resolve: (value) =>
         resolve(value as EditorialBackendOperations[Operation]["output"]),
+      restore: operation === "restore",
     });
     signal?.addEventListener("abort", abort, { once: true });
     try {
+      if (operation === "restore") {
+        markEditorialRestore(id, "send");
+      }
       port.postMessage({ id, input, operation, type: "request" });
     } catch {
       connectionError();
