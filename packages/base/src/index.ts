@@ -91,6 +91,16 @@ export {
   TimezoneInput,
   type TimezoneInputProps,
 } from "./inputs/temporal-inputs.js";
+export {
+  WeekInput,
+  type WeekInputProps,
+  NumberInput,
+  type NumberInputProps,
+  RangeInput,
+  type RangeInputProps,
+  ColorInput,
+  type ColorInputProps,
+} from "./inputs/native-value-inputs.js";
 export { TextInput, type TextInputProps } from "./inputs/text-input.js";
 export { ToggleInput, type ToggleInputProps } from "./inputs/toggle-input.js";
 export {

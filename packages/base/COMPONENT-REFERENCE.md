@@ -961,13 +961,29 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Typing changes the text. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`TextInput`](#textinput) outside RHF; use entity field metadata on a generated admin form.
 
+## WeekInput
+
+Choose an ISO week: `<WeekInput aria-label="Reporting week" defaultValue="2026-W34" />`. The browser provides a week picker where supported and a text input otherwise. No provider is required. Use `DateInput` when a specific day matters.
+
+## NumberInput
+
+Enter a numeric quantity: `<NumberInput aria-label="Copies" min={1} step={1} />`. Type or step through values; read `event.currentTarget.valueAsNumber` for a number (`NaN` when empty). No provider is required. Use `TextInput` for numeric identifiers with significant leading zeros.
+
+## RangeInput
+
+Adjust a bounded value: `<RangeInput aria-label="Volume" min={0} max={10} step={1} />`. Drag the native slider or use the arrow keys. No provider is required. Use `NumberInput` for precise typed values or when an empty value is meaningful.
+
+## ColorInput
+
+Choose a color: `<ColorInput aria-label="Accent color" defaultValue="#336699" />`. Activate the control to open the platform color picker. No provider is required. Use `TextInput` when users need to enter arbitrary CSS color expressions.
+
 ## TimeInput
 
 Choose a wall-clock time with the platform picker: `<TimeInput aria-label="Opening time" defaultValue="09:30" />`. Read the native string from `event.currentTarget.value`; no provider is required. Use `DateTimeInput` when the date matters too.
 
 ## DateTimeInput
 
-Enter a local date and time: `<DateTimeInput aria-label="Starts at" defaultValue="2026-08-15T09:30" />`. The native picker edits a local string without an offset or UTC conversion. No provider is required. Use `CalendarInput` for a date without a time.
+Enter a local date and time: `<DateTimeInput aria-label="Starts at" defaultValue="2026-08-15T09:30" />`. The native picker edits a local string without an offset or UTC conversion. No provider is required. Use `DateInput` for a date without a time.
 
 ## DurationInput
 

@@ -2,6 +2,10 @@ import {
   BreadcrumbItem,
   Breadcrumbs,
   Button,
+  ColorInput,
+  NumberInput,
+  RangeInput,
+  WeekInput,
   Drawer,
   DrawerClose,
   DrawerContent,
@@ -48,6 +52,25 @@ createRoot(root).render(
     <Heading>Component examples</Heading>
     <HeadingLevelProvider>
       <Markdown content={markdownExample} />
+      <section>
+        <Heading>Print settings</Heading>
+        <label htmlFor="print-week">
+          Publication week
+          <WeekInput id="print-week" defaultValue="2026-W34" />
+        </label>
+        <label htmlFor="print-copies">
+          Copies
+          <NumberInput id="print-copies" defaultValue={1} min={1} />
+        </label>
+        <label htmlFor="print-ink">
+          Ink intensity
+          <RangeInput id="print-ink" defaultValue={75} min={0} max={100} />
+        </label>
+        <label htmlFor="print-color">
+          Accent color
+          <ColorInput id="print-color" defaultValue="#336699" />
+        </label>
+      </section>
       <section>
         <Heading>Drawer</Heading>
         {drawerSides.map((side) => (
