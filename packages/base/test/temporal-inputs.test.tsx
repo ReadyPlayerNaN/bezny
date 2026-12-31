@@ -113,6 +113,22 @@ describe("temporal inputs", () => {
     }
   );
 
+  it.each([
+    ["999999999999999999999999:23", "PT999999999999999999999999H23M"],
+    ["9007199254740993:00:05", "PT9007199254740993H0M5S"],
+    ["000:00", "PT0H0M"],
+  ])("preserves exact clock digits for %s", async (clock, expected) => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
+    render(<DurationInput onValueChange={change} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    await user.click(input);
+    await user.paste(clock);
+    await user.tab();
+    expect(change).toHaveBeenLastCalledWith(expected);
+    expect(input.checkValidity()).toBeTruthy();
+  });
+
   it("limits English units", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();

@@ -15,6 +15,7 @@ export interface DurationOptions {
 }
 const isoPattern =
   /^P(?:(?<year>\d+)Y)?(?:(?<month>\d+)M)?(?:(?<week>\d+)W)?(?:(?<day>\d+)D)?(?:T(?:(?<hour>\d+)H)?(?:(?<minute>\d+)M)?(?:(?<second>\d+(?:[.,]\d+)?)S)?)?$/u;
+const leadingZeros = /^0+(?=\d)/u;
 const clock = /^\d+(?::[0-5]\d){1,2}$/u;
 const tokens = /^(?<number>\d+(?:[.,]\d+)?)\s*(?<unit>[^\d]+)/u;
 const symbols = ["Y", "M", "W", "D", "H", "M", "S"];
@@ -110,7 +111,7 @@ export const durationCodec = ({
         if (!unit || !allowed.has(unit)) {
           return null;
         }
-        values.set(unit, String(Number(field)));
+        values.set(unit, field.replace(leadingZeros, ""));
       }
     } else {
       while (rest) {
