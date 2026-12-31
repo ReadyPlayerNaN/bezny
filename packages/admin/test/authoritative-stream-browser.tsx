@@ -131,7 +131,7 @@ Object.assign(window, {
   authoritativeStream: {
     fail,
     labels: {
-      cancel: translations.t("beznyAdmin:chrome.cancel"),
+      done: translations.t("beznyAdmin:chrome.done"),
       error: translations.t("beznyAdmin:error"),
       retry: translations.t("beznyAdmin:retry"),
     },

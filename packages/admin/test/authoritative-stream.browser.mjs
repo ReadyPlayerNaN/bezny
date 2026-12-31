@@ -112,7 +112,7 @@ for (const theme of ["light", "dark"]) {
         if (outcome === "full") {
           await expect(submit).toHaveCount(0);
           await expect(
-            dialog.getByRole("button", { exact: true, name: labels.cancel })
+            dialog.getByRole("button", { exact: true, name: labels.done })
           ).toBeFocused();
           assert.equal(
             await page.evaluate(
