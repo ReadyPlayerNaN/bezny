@@ -74,10 +74,14 @@ createRoot(root).render(
           Copies
           <NumberInput id="print-copies" defaultValue={1} min={1} />
         </label>
-        <label htmlFor="print-ink">
-          Ink intensity
-          <RangeInput id="print-ink" defaultValue={75} min={0} max={100} />
-        </label>
+        <span id="ink-label">Ink intensity</span>
+        <RangeInput
+          aria-labelledby="ink-label"
+          id="print-ink"
+          defaultValue={75}
+          min={0}
+          max={100}
+        />
         <label htmlFor="print-color">
           Accent color
           <ColorInput id="print-color" defaultValue="#336699" />

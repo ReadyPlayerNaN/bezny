@@ -963,7 +963,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 
 ### Native value input appearance
 
-For the eight inputs below, override `--bezny-structural-input-touch-height` at the theme boundary for coarse pointers. `--bezny-structural-input-range-accent` sets the native slider accent and `--bezny-structural-input-swatch-border` sets the color swatch outline. For individual controls use the corresponding `--bezny-control-input-*` aliases on the input. The browser owns picker dialogs, steppers and slider geometry. Set `aria-invalid` and associate an error message with `aria-describedby` to communicate validation errors.
+For the eight inputs below, override `--bezny-structural-input-touch-height` at the theme boundary for coarse pointers. `--bezny-structural-input-range-accent` sets the Radix slider fill and thumb border and `--bezny-structural-input-swatch-border` sets the color swatch outline. For individual controls use the corresponding `--bezny-control-input-*` aliases on the input. The browser owns native picker dialogs and number steppers. Set `aria-invalid` and associate an error message with `aria-describedby` to communicate validation errors.
 
 ## WeekInput
 
@@ -975,7 +975,7 @@ Enter a numeric quantity: `<NumberInput aria-label="Copies" min={1} step={1} />`
 
 ## RangeInput
 
-Adjust a bounded value: `<RangeInput aria-label="Volume" min={0} max={10} step={1} />`. Drag the native slider or use the arrow keys. No provider is required. Use `NumberInput` for precise typed values or when an empty value is meaningful.
+Adjust a bounded value: `<RangeInput aria-label="Volume" min={0} max={10} step={1} />`. Drag the thumb or use arrow keys, Home and End. Pass numeric `value` and `onValueChange` for controlled use; `onValueCommit` reports completed edits. The ref focuses the thumb. Use `aria-label` or `aria-labelledby`, not a native label. No provider is required. Use `NumberInput` for precise typed values or when an empty value is meaningful.
 
 ## ColorInput
 

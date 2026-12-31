@@ -12,9 +12,9 @@ try {
       viewport: { height: 900, width: hasTouch ? 320 : 1024 },
     });
     await page.goto(app.url);
-    const controls = page.locator('[id^="print-"]');
+    const controls = page.locator('[id^="print-"]:not([role="slider"])');
     await controls.first().waitFor({ timeout: 5000 });
-    assert.equal(await controls.count(), 8);
+    assert.equal(await controls.count(), 7);
     const slider = page.getByRole("slider", { name: "Ink intensity" });
     const backgrounds = new Set();
     for (const colorScheme of ["light", "dark"]) {
@@ -41,27 +41,37 @@ try {
         assert.notEqual(state.focus, "none");
         backgrounds.add(state.background);
       }
+      await slider.focus();
       assert.notEqual(
+        await slider.evaluate((element) => getComputedStyle(element).boxShadow),
+        "none"
+      );
+      assert.equal(
         await slider.evaluate(
-          (element) => getComputedStyle(element).accentColor
+          (element) =>
+            getComputedStyle(element).borderColor ===
+            getComputedStyle(
+              element.parentElement.parentElement.firstElementChild
+                .firstElementChild
+            ).backgroundColor
         ),
-        "auto"
+        true
       );
     }
     assert.equal(backgrounds.size, 2);
     await slider.press("ArrowRight");
-    assert.equal(await slider.inputValue(), "76");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "76");
     await slider.press("End");
-    assert.equal(await slider.inputValue(), "100");
-    await slider.click();
-    assert.equal(await slider.inputValue(), "50");
+    assert.equal(await slider.getAttribute("aria-valuenow"), "100");
+    await slider.locator("../..").click();
+    assert.equal(await slider.getAttribute("aria-valuenow"), "50");
     await page.getByLabel("Copies").press("ArrowUp");
     assert.equal(await page.getByLabel("Copies").inputValue(), "2");
     await page.emulateMedia({ forcedColors: "active" });
     await page.keyboard.press("Tab");
     assert.notEqual(
       await slider.evaluate(
-        (element) => getComputedStyle(element.parentElement).outlineStyle
+        (element) => getComputedStyle(element).outlineStyle
       ),
       "none"
     );

@@ -14,10 +14,29 @@ import {
 describe("native value inputs", () => {
   afterEach(cleanup);
 
+  it("reports numeric slider changes and respects controlled values", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: number) => void>();
+    render(
+      <RangeInput
+        aria-label="Volume"
+        value={4}
+        step={2}
+        onValueChange={change}
+      />
+    );
+    await user.tab();
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    expect(document.activeElement).toBe(thumb);
+    await user.keyboard("{ArrowRight}");
+    expect(change).toHaveBeenCalledWith(6);
+    expect(thumb.getAttribute("aria-valuenow")).toBe("4");
+  });
+
   it.each([
     [WeekInput, "week", "2026-W34", "2026-W35"],
     [NumberInput, "number", "12", "14"],
-    [RangeInput, "range", "40", "50"],
+
     [ColorInput, "color", "#336699", "#ffffff"],
   ] as const)(
     "forwards native %o input state and focus",

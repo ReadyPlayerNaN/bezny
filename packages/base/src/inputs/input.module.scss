@@ -102,9 +102,73 @@
   cursor: pointer;
 }
 
-.input[type="range"] {
-  margin: 0;
-  accent-color: input-appearance.$range-accent;
+.slider {
+  @include input-appearance.declarations;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: input-appearance.$height;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  @media (pointer: coarse) {
+    min-block-size: input-appearance.$touch-height;
+  }
+  &[data-disabled] {
+    opacity: input-appearance.$opacity-disabled;
+    cursor: not-allowed;
+  }
+  &:not([data-disabled]):active .thumb {
+    background: input-appearance.$range-accent;
+  }
+  @media (hover: hover) {
+    &:not([data-disabled]):hover .thumb {
+      box-shadow: input-appearance.$focus-ring;
+    }
+  }
+}
+.track {
+  position: relative;
+  flex: 1;
+  block-size: input-appearance.$indicator-size;
+  background: input-appearance.$placeholder;
+  border-radius: input-appearance.$radius;
+  overflow: hidden;
+}
+.fill {
+  position: absolute;
+  block-size: 100%;
+  background: input-appearance.$range-accent;
+}
+.thumb {
+  display: block;
+  box-sizing: border-box;
+  inline-size: input-appearance.$checkable-size;
+  block-size: input-appearance.$checkable-size;
+  background: input-appearance.$background;
+  border: calc(input-appearance.$border-width * 2) solid
+    input-appearance.$range-accent;
+  border-radius: 50%;
+  &[aria-invalid="true"] {
+    border-color: input-appearance.$border-error;
+    border-style: dashed;
+  }
+  &:focus {
+    box-shadow: input-appearance.$focus-ring;
+    @include forced-colors-focus.visible;
+  }
+}
+@media (forced-colors: active) {
+  .track,
+  .fill {
+    forced-color-adjust: none;
+  }
+  .track {
+    background: CanvasText;
+  }
+  .fill {
+    background: Highlight;
+  }
 }
 
 @mixin color-swatch {
