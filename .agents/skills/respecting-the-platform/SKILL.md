@@ -21,9 +21,9 @@ This inverts Anthropic's `frontend-design` skill on purpose: we keep its craft â
 - **Forced colors:** every colour-carried signal has a non-colour fallback (outlines, text, state attributes); use the forced-colors tokens and focus rules.
 - **Text scaling:** everything is `rem` so platform text size works; never disable zoom, never set fixed root font size.
 
-## Native before custom
+## Platform behavior within Bezny
 
-- Semantic elements first (`button`, `a`, `label`, `select`, `table`); Radix only where the platform lacks the behavior â€” and then Radix owns it, unchanged.
+- Use suitable Radix primitives for interactive behavior, preserving their semantics and event handling. Use semantic HTML for straightforward elements or when no suitable primitive exists. A native input type alone is not a reason to bypass a suitable primitive.
 - Native pickers and inputs on touch platforms beat custom popovers unless the domain needs more.
 - Do not fight the browser: no rubber-band suppression without cause, no custom scrollbars on scrollable regions the platform already styles, no blocking paste, zoom, autofill, or password managers.
 

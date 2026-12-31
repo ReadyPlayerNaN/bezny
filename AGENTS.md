@@ -49,7 +49,9 @@ Every public React component in `@bezny/base` or `@bezny/admin`, including compo
 
 ## Design skills
 
-Project-local design skills live in `.agents/skills/`. Load the one matching the task before doing the work:
+Project-local design skills live in `.agents/skills/`. Load all matching skills before doing the work:
+
+- [implementing-components](.agents/skills/implementing-components/SKILL.md) — start here for every new or changed public component, including wrappers and variants with no stylesheet changes. Follow its verification steps before committing.
 
 - [reviewing-interface-design](.agents/skills/reviewing-interface-design/SKILL.md) — before committing any slice that changes what users see; the UI review checklist.
 - [auditing-accessibility](.agents/skills/auditing-accessibility/SKILL.md) — a11y workflow and Bezny's non-negotiable contracts.
