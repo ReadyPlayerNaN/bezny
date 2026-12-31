@@ -1,0 +1,87 @@
+// An explicit bulk command on two host-selected rows. The host does not
+// change selectedIds; requesting confirmation is not permission to clear it.
+struct State {
+    first: Bool,
+    second: Bool,
+    menu: Bool,
+    error: Bool,
+    confirmation: Bool,
+    requested_clear: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State {
+            first: true,
+            second: true,
+            menu: false,
+            error: false,
+            confirmation: false,
+            requested_clear: false,
+        }
+    }
+
+    action open(self) -> State {
+        require !self.menu && !self.confirmation;
+        Self {
+            ..self,
+            menu: true,
+        }
+    }
+
+    action cancel(self) -> State {
+        require self.menu;
+        Self {
+            ..self,
+            menu: false,
+            error: false,
+        }
+    }
+
+    action reject(self) -> State {
+        require self.menu;
+        Self {
+            ..self,
+            error: true,
+        }
+    }
+
+    action request_confirmation(self) -> State {
+        require self.menu;
+        Self {
+            ..self,
+            error: false,
+            confirmation: true,
+            menu: false,
+        }
+    }
+
+    action decline(self) -> State {
+        require self.confirmation;
+        Self {
+            ..self,
+            confirmation: false,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.open(),
+            self.cancel(),
+            self.reject(),
+            self.request_confirmation(),
+            self.decline(),
+        }
+    }
+
+    fn retained(self) -> Bool {
+        self.first && self.second && !self.requested_clear && (!self.error || self.menu)
+    }
+}
+
+model controlled_pair {
+    init = State::init;
+    next = State::next;
+    invariants = [State::retained];
+    expect = ok;
+}
