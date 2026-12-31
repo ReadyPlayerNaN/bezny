@@ -4,6 +4,10 @@
 
 Bezny is a UI framework for building admin interfaces, using React and TypeScript. Use this purpose to guide implementation and design decisions.
 
+## Component documentation
+
+Every public React component in `@bezny/base` or `@bezny/admin`, including compound parts and providers, needs an exact-export-name entry in its package’s `COMPONENT-REFERENCE.md`. Add or update it in the same commit as the API. Include a brief summary, intended use with an example and required context, interaction behavior (or explicitly no interaction), and a named alternative with the specific case where it is preferable.
+
 ## Component behavior
 
 - Build interactive components on top of Radix Primitives when a suitable primitive exists. Radix is the framework's behavioral foundation; do not independently recreate behavior already supplied by the primitive.

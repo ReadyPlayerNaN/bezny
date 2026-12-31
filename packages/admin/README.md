@@ -2,6 +2,8 @@
 
 Build an admin by registering your entities. Bezny supplies the responsive layout, entity navigation, command palette, routes and CRUD pages. Your project supplies the data adapters, field metadata and backend authorization.
 
+[Component reference by export name](COMPONENT-REFERENCE.md) — import paths, intended use, interaction and alternatives.
+
 ## Quickstart: register an entity
 
 In a browser app with React and React DOM 19 and bundler support for CSS imports (for example, Vite’s React TypeScript template):

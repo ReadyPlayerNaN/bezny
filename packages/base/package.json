@@ -4,6 +4,8 @@
   "private": false,
   "files": [
     "dist",
+    "COMPONENT-REFERENCE.md",
+    "COMPONENTS.md",
     "src/tokens/_viewports.scss",
     "src/tokens/_logical.scss",
     "src/tokens/_foundational.scss",

@@ -2,6 +2,8 @@
 
 Bezny builds a React admin from entity definitions. Register your data adapters and field metadata; Bezny provides the responsive layout, sidebar, routes, CRUD pages and command palette.
 
+Look up a component by export name: [base components](packages/base/COMPONENT-REFERENCE.md) · [admin components](packages/admin/COMPONENT-REFERENCE.md).
+
 ## Use Bezny in your app
 
 In an existing React 19 browser app, install `@bezny/admin` and `@bezny/base`, then follow the [entity quickstart](packages/admin/README.md#quickstart-register-an-entity). The normal entry point is `createAdminApplication({ entities })` rendered with `AdminApplicationProvider`. No custom router, layout, navigation or page components are needed. Keep the built-ins and override only what your project actually needs.

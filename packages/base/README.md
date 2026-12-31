@@ -2,6 +2,8 @@
 
 React UI primitives, built as an ESM library with Vite and SCSS modules.
 
+[Component reference by export name](COMPONENT-REFERENCE.md) — intended use, interaction and alternatives for every component and compound part.
+
 ## Usage
 
 Add `"@bezny/base": "workspace:*"` to your application's dependencies and install React 19. Import the stylesheet once in your application entry:
