@@ -1,0 +1,48 @@
+// Starts at the observed full-write acknowledgement plus terminal read error.
+// Neither a failed nor successful read retry is a new write authorization.
+struct State {
+    writes: Nat,
+    reads: Nat,
+    leases: Nat,
+    retry: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { writes: 1, reads: 1, leases: 1, retry: true }
+    }
+
+    action failed_retry(self) -> State {
+        require self.retry && self.leases == 1;
+        Self {
+            ..self,
+            leases: 2,
+        }
+    }
+
+    action recover(self) -> State {
+        require self.retry && self.leases == 2;
+        Self {
+            ..self,
+            leases: 3,
+            reads: 2,
+            retry: false,
+        }
+    }
+
+    action next(self) -> State {
+        any { self.failed_retry(), self.recover() }
+    }
+
+    fn no_replay(self) -> Bool {
+        self.writes == 1
+    }
+}
+
+model acknowledged_write {
+    init = State::init;
+    next = State::next;
+    invariants = [State::no_replay];
+    deadlock = false;
+    expect = ok;
+}

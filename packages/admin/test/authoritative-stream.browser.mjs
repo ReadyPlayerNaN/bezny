@@ -1,5 +1,6 @@
 /* oxlint-disable vitest/no-import-node-test, vitest/prefer-importing-vitest-globals, vitest/prefer-each -- Native built-public-entrypoint authoritative-stream browser matrix. */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -78,6 +79,15 @@ for (const theme of ["light", "dark"]) {
           exact: true,
           name: labels.retry,
         });
+        const observe = async () => ({
+          ...(await page.evaluate(() => ({
+            leases: window.authoritativeStream.leases().length,
+            reads: window.authoritativeStream.reads(),
+            writes: window.authoritativeStream.writes().length,
+          }))),
+          retry: await retry.isVisible(),
+        });
+        const trace = [JSON.stringify({ state: await observe() })];
         await retry.focus();
         await page.keyboard.press("Enter");
         await expect
@@ -102,6 +112,13 @@ for (const theme of ["light", "dark"]) {
             path: `${fixture.artifacts}/authority-${theme}-${direction}.png`,
           });
         }
+        trace.push(
+          JSON.stringify({
+            action: "failed_retry",
+            args: [],
+            state: await observe(),
+          })
+        );
         await page.evaluate(() => window.authoritativeStream.resolve());
         await page.keyboard.press("Enter");
         await expect(retry).toHaveCount(0);
@@ -110,6 +127,31 @@ for (const theme of ["light", "dark"]) {
           2
         );
         if (outcome === "full") {
+          trace.push(
+            JSON.stringify({
+              action: "recover",
+              args: [],
+              state: await observe(),
+            })
+          );
+          execFileSync(
+            "pnpm",
+            [
+              "exec",
+              "spock",
+              "trace",
+              "spec/full-action-recovery.spock",
+              "-",
+              "--max-hidden",
+              "0",
+              "--require-all-fields-every-state",
+              "--require-all-actions",
+            ],
+            {
+              cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+              input: trace.join("\n"),
+            }
+          );
           await expect(submit).toHaveCount(0);
           await expect(
             dialog.getByRole("button", { exact: true, name: labels.done })
