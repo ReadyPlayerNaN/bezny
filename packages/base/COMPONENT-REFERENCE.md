@@ -991,7 +991,9 @@ Enter a local date and time: `<DateTimeInput aria-label="Starts at" defaultValue
 
 ## DurationInput
 
-Edit a duration with labeled numeric inputs: `<DurationInput aria-label="Retention period" name="retention" defaultValue="PT30M" />`. Enter days, hours, minutes or seconds; expand the calendar section for years, months and weeks. `onValueChange` and form submission return ISO 8601 strings (`PT1H30M` for 1 hour 30 minutes), or an empty string when cleared. Only seconds accept fractions. Mixed weeks convert to days. Use `labels` to localize units and `calendar`. The ref targets hours. No provider is required. Use `TimeInput` for a clock time rather than an interval.
+Enter a duration in one field: `<DurationInput aria-label="Running time" name="duration" locale="en" clockFormat="m:ss" maxUnit="minute" minUnit="second" />`. Type `1:23` or `1m 23s` for `PT1M23S`. With `clockFormat="h:mm"`, `1:23` means `PT1H23M`. The default is `h:mm` unless `maxUnit` is `minute`. Three parts always mean hours, minutes and seconds. `locale` defaults to the runtime locale and supplies unit names, abbreviations and formatting on blur.
+
+`maxUnit` and `minUnit` bound the accepted units inclusively, from `year` through `month`, `week`, `day`, `hour`, `minute`, `second` by default. Weeks stand alone; only seconds allow fractions. Out-of-range units and malformed drafts block submission. `value`, `defaultValue`, `onValueChange` and form submission use ISO 8601 strings or an empty string when cleared. No provider is required. Use `TimeInput` for a clock time rather than an interval.
 
 ## TimezoneInput
 

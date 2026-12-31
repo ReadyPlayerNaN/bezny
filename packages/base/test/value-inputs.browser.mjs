@@ -88,17 +88,16 @@ try {
       ),
       "none"
     );
-    const duration = page.getByRole("group", { name: "Run duration" });
-    await duration.getByLabel("Hours").fill("1");
-    await duration.getByLabel("Minutes").fill("30");
+    const duration = page.getByRole("textbox", { name: "Run duration" });
+    await duration.fill("1:30");
+    await duration.blur();
     assert.equal(
-      await duration.locator('[name="duration"]').inputValue(),
+      await page.locator('[name="duration"]').inputValue(),
       "PT1H30M"
     );
-    await duration.locator("summary").click();
-    await duration.getByLabel("Months", { exact: true }).fill("2");
+    await duration.fill("2 months 1h 30m");
     assert.equal(
-      await duration.locator('[name="duration"]').inputValue(),
+      await page.locator('[name="duration"]').inputValue(),
       "P2MT1H30M"
     );
     await page.close();

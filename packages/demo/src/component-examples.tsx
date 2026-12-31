@@ -62,9 +62,10 @@ createRoot(root).render(
         <TimeInput id="print-time" defaultValue="09:30" />
         <label htmlFor="print-start">First run</label>
         <DateTimeInput id="print-start" defaultValue="2026-08-15T09:30" />
-        <span id="duration-label">Run duration</span>
+        <label htmlFor="print-duration">Run duration</label>
         <DurationInput
-          aria-labelledby="duration-label"
+          locale="en"
+          clockFormat="h:mm"
           name="duration"
           id="print-duration"
           defaultValue="PT30M"

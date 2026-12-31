@@ -74,7 +74,42 @@ describe("temporal inputs", () => {
     });
   });
 
-  it("submits one ISO value from labeled units", async () => {
+  it.each([
+    ["h:mm", "PT1H23M"],
+    ["m:ss", "PT1M23S"],
+  ] as const)("interprets %s", async (clockFormat, iso) => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
+    render(<DurationInput clockFormat={clockFormat} onValueChange={change} />);
+    await user.type(screen.getByRole("textbox"), "1:23");
+    expect(change).toHaveBeenLastCalledWith(iso);
+  });
+
+  it("limits localized units", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
+    render(
+      <DurationInput
+        locale="de"
+        minUnit="minute"
+        maxUnit="hour"
+        onValueChange={change}
+      />
+    );
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    await user.type(input, "2 Stunden 5 Minuten");
+    expect(change).toHaveBeenLastCalledWith("PT2H5M");
+    const reject = async (text: string) => {
+      await user.clear(input);
+      await user.type(input, text);
+      expect(input.checkValidity()).toBeFalsy();
+    };
+    await reject("2 Sekunden");
+    await reject("2 Tage");
+    await reject("1:65");
+  });
+
+  it("submits one ISO value from localized text", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
     render(
@@ -82,12 +117,15 @@ describe("temporal inputs", () => {
         <DurationInput
           name="duration"
           aria-label="Duration"
+          locale="en"
           defaultValue="P1MT30M"
           onValueChange={change}
         />
       </form>
     );
-    await user.type(screen.getByLabelText("Hours"), "1");
+    const field = screen.getByRole("textbox");
+    await user.clear(field);
+    await user.type(field, "1 month 1h 30m");
     expect(change).toHaveBeenLastCalledWith("P1MT1H30M");
     expect(
       new FormData(screen.getByRole<HTMLFormElement>("form")).get("duration")
@@ -97,10 +135,11 @@ describe("temporal inputs", () => {
   it("keeps controlled values and distinguishes empty from zero", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
-    render(<DurationInput value="PT0S" onValueChange={change} />);
-    const seconds = screen.getByLabelText<HTMLInputElement>("Seconds");
+    render(<DurationInput locale="en" value="PT0S" onValueChange={change} />);
+    const seconds = screen.getByRole<HTMLInputElement>("textbox");
     await user.clear(seconds);
     expect(change).toHaveBeenCalledWith("");
-    expect(seconds.value).toBe("0");
+    await user.tab();
+    expect(seconds.value).toBe("0 seconds");
   });
 });
