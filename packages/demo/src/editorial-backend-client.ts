@@ -1,6 +1,7 @@
 import { createEditorialWorker } from "./editorial-backend-connection.js";
 import {
   backendRequestTimeout,
+  backendRestoreTimeout,
   maxBackendRequests,
 } from "./editorial-backend-protocol.js";
 import type {
@@ -164,15 +165,18 @@ export const createEditorialBackendClient = (
         connectionError();
       }
     };
-    const timeout = setTimeout(() => {
-      if (operation === "restore") {
-        markEditorialRestore(id, "timeout");
-      }
-      close(
-        new Error("The demo backend timed out. Reload to reconnect."),
-        true
-      );
-    }, backendRequestTimeout);
+    const timeout = setTimeout(
+      () => {
+        if (operation === "restore") {
+          markEditorialRestore(id, "timeout");
+        }
+        close(
+          new Error("The demo backend timed out. Reload to reconnect."),
+          true
+        );
+      },
+      operation === "restore" ? backendRestoreTimeout : backendRequestTimeout
+    );
     pending.set(id, {
       cleanup: () => {
         clearTimeout(timeout);

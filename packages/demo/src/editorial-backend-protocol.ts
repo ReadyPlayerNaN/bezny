@@ -67,6 +67,8 @@ export type EditorialBackendResponse =
   | { type: "error"; id: number; message: string }
   | EditorialBackendEvent;
 export const backendRequestTimeout = 10_000;
+// Restore includes cold SharedWorker startup and the first IndexedDB open.
+export const backendRestoreTimeout = 30_000;
 export const maxBackendRequests = 64;
 
 const object = (value: unknown): Record<string, unknown> => {

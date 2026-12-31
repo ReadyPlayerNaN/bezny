@@ -279,6 +279,29 @@ describe("shared editorial backend transport", () => {
     });
   });
 
+  it("accepts a cold restore reply after the ordinary request deadline", async () => {
+    vi.useFakeTimers();
+    const { connection, serverPort } = dormantConnection();
+    const backend = createEditorialBackendClient(connection);
+    clients.push(backend);
+    try {
+      const restored = Promise.allSettled([
+        backend.request("restore", { token: null }),
+      ]);
+      await vi.advanceTimersByTimeAsync(backendRequestTimeout + 1);
+      serverPort.postMessage({ id: 1, type: "result", value: null }, []);
+      await expect(restored).resolves.toStrictEqual([
+        { status: "fulfilled", value: null },
+      ]);
+      expect(backend.diagnostics()).toStrictEqual({
+        disposed: false,
+        pendingRequests: 0,
+      });
+    } finally {
+      serverPort.close();
+    }
+  });
+
   it("bounds pending work and fails a stalled connection without retrying mutations", async () => {
     vi.useFakeTimers();
     const { connection, serverPort } = dormantConnection();
