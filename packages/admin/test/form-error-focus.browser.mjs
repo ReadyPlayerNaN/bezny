@@ -71,7 +71,10 @@ test("nested navigation uses compact disclosure rows in the RTL sidebar", async 
     name: "Internal reference documents",
   });
   await expect(group).toHaveAttribute("aria-expanded", "true");
+  await expect(group).toHaveAttribute("data-current-branch", "");
+  await page.emulateMedia({ forcedColors: "active" });
   await expect(group).toHaveCSS("text-decoration-line", "underline");
+  await page.emulateMedia({ forcedColors: "none" });
   await expect(sidebar.getByRole("list").first()).toHaveCSS(
     "border-top-width",
     "0px"
