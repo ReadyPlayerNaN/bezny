@@ -2,7 +2,7 @@
 
 React UI primitives, built as an ESM library with Vite and SCSS modules.
 
-[Component reference by export name](COMPONENT-REFERENCE.md) — intended use, interaction and alternatives for every component and compound part.
+[Component reference by export name](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/base/COMPONENT-REFERENCE.md) — intended use, interaction and alternatives for every component and compound part.
 
 ## Usage
 
@@ -257,7 +257,7 @@ To customise themes, override logical colour mappings on the relevant boundary a
 
 ## Styling
 
-Styles use locally scoped SCSS module classes and the project's four-layer [SCSS token architecture](../../README.md#scss-token-architecture). Shared defaults and theme boundaries are included in `@bezny/base/style.css`; control aliases are bound on each component. Text color inherits from the surrounding interface.
+Styles use locally scoped SCSS module classes and the project's four-layer [SCSS token architecture](https://github.com/ReadyPlayerNaN/bezny/blob/master/README.md#scss-token-architecture). Shared defaults and theme boundaries are included in `@bezny/base/style.css`; control aliases are bound on each component. Text color inherits from the surrounding interface.
 
 - `src/tokens/_css-properties.scss` — pure CSS-name/reference functions and declaration mixins, inspired by [Bulma](https://github.com/jgthms/bulma/blob/main/sass/utilities/css-variables.scss).
 - `src/tokens/_foundational.scss` — absolute sizes in `rem`, font family, and weight.

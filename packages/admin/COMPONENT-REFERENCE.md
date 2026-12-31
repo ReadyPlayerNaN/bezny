@@ -16,9 +16,9 @@ Import from `@bezny/admin/header`.
 Import from `@bezny/admin/application`.
 
 - **Brief summary:** Dialog host for requested admin actions.
-- **Intentions and usage:** Mount within the action runtime when composing custom chrome. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/src/admin-entity-routing.tsx#L75).
+- **Intentions and usage:** `AdminEntityScreen` already mounts the dialog, even with a custom shell. Mount one yourself only if you replace that screen integration and still handle registered actions. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/src/admin-entity-routing.tsx#L75).
 - **Interaction:** Pending requests can prompt for input or confirmation before running.
-- **Use something else when:** Use [`AlertDialog`](../base/COMPONENT-REFERENCE.md#alertdialog) for a standalone confirmation unrelated to admin actions.
+- **Use something else when:** Use [`AlertDialog`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/base/COMPONENT-REFERENCE.md#alertdialog) for a standalone confirmation unrelated to admin actions.
 
 ## AdminApplicationProvider
 
@@ -54,7 +54,7 @@ Import from `@bezny/admin/list`.
 - **Brief summary:** Registered collection filters.
 - **Intentions and usage:** Mount in a custom collection screen to use registered filter metadata. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/src/admin-default-pages.tsx#L241).
 - **Interaction:** Choosing a filter updates the list query.
-- **Use something else when:** Use [`Filters`](../base/COMPONENT-REFERENCE.md#filters) for application-owned filtering outside registered collections.
+- **Use something else when:** Use [`Filters`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/base/COMPONENT-REFERENCE.md#filters) for application-owned filtering outside registered collections.
 
 ## AdminCollectionPagination
 
@@ -108,7 +108,7 @@ Import from `@bezny/admin/application`.
 - **Brief summary:** Registered collection screen.
 - **Intentions and usage:** Use under an entity list route; configure columns and filters in metadata. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/test/native-action-return-focus-browser.tsx#L41).
 - **Interaction:** Browse records and use supported selection, filtering and paging actions.
-- **Use something else when:** Use [`Table`](../base/COMPONENT-REFERENCE.md#table) for a standalone analytical comparison.
+- **Use something else when:** Use [`Table`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/base/COMPONENT-REFERENCE.md#table) for a standalone analytical comparison.
 
 ## AdminDefaultLoadingPage
 
@@ -125,7 +125,7 @@ Import from `@bezny/admin/application`.
 
 - **Brief summary:** Fallback for unavailable entity content.
 - **Intentions and usage:** Show when the requested view or record cannot be presented. Example: `NotFound: AdminDefaultUnavailablePage`.
-- **Interaction:** Does not provide editable record fields.
+- **Interaction:** When the return-to-collection command is available, activate it to go back to the list. Otherwise the page shows only the unavailable heading.
 - **Use something else when:** Use [`AdminDefaultLoadingPage`](#admindefaultloadingpage) for a pending request.
 
 ## AdminEntityNavigation
@@ -135,14 +135,14 @@ Import from `@bezny/admin/layout`.
 - **Brief summary:** Navigation derived from the entity registry.
 - **Intentions and usage:** Place in a custom registered admin layout. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/test/entity-navigation-browser.tsx#L26).
 - **Interaction:** Activating a link navigates to the entity collection.
-- **Use something else when:** Use [`Breadcrumbs`](../base/COMPONENT-REFERENCE.md#breadcrumbs) for a trail within one hierarchy.
+- **Use something else when:** Use [`Breadcrumbs`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/base/COMPONENT-REFERENCE.md#breadcrumbs) for a trail within one hierarchy.
 
 ## AdminEntityRegistryProvider
 
 Import from `@bezny/admin/context`.
 
 - **Brief summary:** Context for a registry and data session.
-- **Intentions and usage:** Supply registry and session around entity-aware children. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/src/admin-entity-routing.tsx#L218).
+- **Intentions and usage:** Wrap entity-aware children with `<AdminEntityRegistryProvider registry={registry} session={session} NotFound={NotFound}>`. Pass the fallback component itself, not a rendered element. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/src/admin-entity-routing.tsx#L218).
 - **Interaction:** Consumers observe data; the provider adds no visible controls.
 - **Use something else when:** Use [`AdminApplicationProvider`](#adminapplicationprovider) to assemble the normal application.
 

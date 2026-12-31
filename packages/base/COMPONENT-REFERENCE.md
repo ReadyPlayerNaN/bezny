@@ -439,7 +439,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 ## DropdownMenuItemIndicator
 
 - **Brief summary:** Checked-state marker.
-- **Intentions and usage:** Inside `DropdownMenu`, place in a checkbox or radio item. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/dropdown-menu.test.tsx#L199).
+- **Intentions and usage:** `DropdownMenuCheckboxItem` and `DropdownMenuRadioItem` render their own marker by default. When using `asChild` to supply custom item markup, place the indicator inside that child instead. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/dropdown-menu.test.tsx#L199).
 - **Interaction:** Reflects selection; it is not a separate control.
 - **Use something else when:** Use [`ContextMenu`](#contextmenu) for actions on a targeted surface.
 
@@ -833,7 +833,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Brief summary:** Responsive application frame.
 - **Intentions and usage:** Supply header, navigation and route children. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/admin/test/entity-navigation-browser.tsx#L26).
 - **Interaction:** Persistent wide sidebar becomes toggleable on smaller viewports.
-- **Use something else when:** Use [`AdminApplicationShell`](../admin/COMPONENT-REFERENCE.md#adminapplicationshell) for registered admin routes.
+- **Use something else when:** Use [`AdminApplicationShell`](https://github.com/ReadyPlayerNaN/bezny/blob/master/packages/admin/COMPONENT-REFERENCE.md#adminapplicationshell) for registered admin routes.
 
 ## Skeleton
 
@@ -1015,7 +1015,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Brief summary:** Notification context.
 - **Intentions and usage:** Wrap toasts and their viewport. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/toast.test.tsx#L32).
 - **Interaction:** Coordinates notifications; not itself focusable.
-- **Use something else when:** Use [`Toast`](#toast) to render one message.
+- **Use something else when:** For a status that must remain visible beside a record, use an inline [`Badge`](#badge) instead of a transient notification.
 
 ## ToastTitle
 
@@ -1078,7 +1078,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Brief summary:** Shared timing for hints.
 - **Intentions and usage:** Wrap the region containing Tooltip instances. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/tooltip-browser.tsx#L24).
 - **Interaction:** Controls timing across hints; no visible trigger.
-- **Use something else when:** Use [`Tooltip`](#tooltip) for an individual hint.
+- **Use something else when:** For instructions needed to complete a field, use visible [`FieldFeedback`](#fieldfeedback) help text instead of making users hover or focus to discover it.
 
 ## TooltipTrigger
 
