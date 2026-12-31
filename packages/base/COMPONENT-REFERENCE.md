@@ -991,7 +991,7 @@ Enter a local date and time: `<DateTimeInput aria-label="Starts at" defaultValue
 
 ## DurationInput
 
-Type an ISO 8601 designator duration: `<DurationInput aria-label="Retention period" defaultValue="P1M" />`. The native input preserves the typed string and validates it on form submission; `P1M` denotes one month, `PT1M` one minute. No provider is required. Use `TimeInput` for a clock time rather than an interval.
+Edit a duration with labeled numeric inputs: `<DurationInput aria-label="Retention period" name="retention" defaultValue="PT30M" />`. Enter days, hours, minutes or seconds; expand the calendar section for years, months and weeks. `onValueChange` and form submission return ISO 8601 strings (`PT1H30M` for 1 hour 30 minutes), or an empty string when cleared. Only seconds accept fractions. Mixed weeks convert to days. Use `labels` to localize units and `calendar`. The ref targets hours. No provider is required. Use `TimeInput` for a clock time rather than an interval.
 
 ## TimezoneInput
 

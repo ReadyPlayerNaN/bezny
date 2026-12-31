@@ -74,21 +74,33 @@ describe("temporal inputs", () => {
     });
   });
 
-  it.each([
-    ["P1M", true],
-    ["PT1M", true],
-    ["P2W", true],
-    ["PT0.5S", true],
-    ["P", false],
-    ["P1DT", false],
-    ["P1W2D", false],
-    ["PT1.5H30M", false],
-  ])("validates %s", (value, valid) => {
+  it("submits one ISO value from labeled units", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
     render(
-      <DurationInput aria-label="Duration" defaultValue={String(value)} />
+      <form aria-label="Job">
+        <DurationInput
+          name="duration"
+          aria-label="Duration"
+          defaultValue="P1MT30M"
+          onValueChange={change}
+        />
+      </form>
     );
-    expect(screen.getByRole<HTMLInputElement>("textbox").checkValidity()).toBe(
-      valid
-    );
+    await user.type(screen.getByLabelText("Hours"), "1");
+    expect(change).toHaveBeenLastCalledWith("P1MT1H30M");
+    expect(
+      new FormData(screen.getByRole<HTMLFormElement>("form")).get("duration")
+    ).toBe("P1MT1H30M");
+  });
+
+  it("keeps controlled values and distinguishes empty from zero", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
+    render(<DurationInput value="PT0S" onValueChange={change} />);
+    const seconds = screen.getByLabelText<HTMLInputElement>("Seconds");
+    await user.clear(seconds);
+    expect(change).toHaveBeenCalledWith("");
+    expect(seconds.value).toBe("0");
   });
 });

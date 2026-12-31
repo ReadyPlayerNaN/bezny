@@ -23,21 +23,7 @@ export const DateTimeInput = (props: DateTimeInputProps) => (
   <TextInput {...props} type="datetime-local" />
 );
 
-// A fraction is permitted only on the smallest specified unit. Weeks stand alone.
-const amount = String.raw`\d+(?:[.,]\d+)?`;
-const durationPattern = `P(?=\\d|T\\d)(?!.*[.,]\\d+[YMDHMS].)(?:${amount}W|(?:${amount}Y)?(?:${amount}M)?(?:${amount}D)?(?:T(?=\\d)(?:${amount}H)?(?:${amount}M)?(?:${amount}S)?)?)`;
-export type DurationInputProps = Omit<TextInputProps, "type" | "pattern">;
-export const DurationInput = (props: DurationInputProps) => (
-  <TextInput
-    data-duration=""
-    dir="ltr"
-    spellCheck={false}
-    placeholder="PT1H30M…"
-    {...props}
-    type="text"
-    pattern={durationPattern}
-  />
-);
+export { DurationInput, type DurationInputProps } from "./duration-input.js";
 
 const defaultZones = ["UTC", ...(Intl.supportedValuesOf?.("timeZone") ?? [])];
 export type TimezoneInputProps = Pick<

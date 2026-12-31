@@ -62,8 +62,13 @@ createRoot(root).render(
         <TimeInput id="print-time" defaultValue="09:30" />
         <label htmlFor="print-start">First run</label>
         <DateTimeInput id="print-start" defaultValue="2026-08-15T09:30" />
-        <label htmlFor="print-duration">Run duration (ISO 8601)</label>
-        <DurationInput id="print-duration" defaultValue="PT30M" />
+        <span id="duration-label">Run duration</span>
+        <DurationInput
+          aria-labelledby="duration-label"
+          name="duration"
+          id="print-duration"
+          defaultValue="PT30M"
+        />
         <label htmlFor="print-zone">Time zone</label>
         <TimezoneInput id="print-zone" defaultValue="Europe/Prague" />
         <label htmlFor="print-week">

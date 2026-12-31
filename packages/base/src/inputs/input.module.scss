@@ -102,6 +102,35 @@
   cursor: pointer;
 }
 
+.duration {
+  @include input-appearance.declarations;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: input-appearance.$text;
+  font: inherit;
+  summary {
+    cursor: pointer;
+    padding-block: input-appearance.$padding-block;
+    min-block-size: input-appearance.$checkable-size;
+    @media (pointer: coarse) {
+      min-block-size: input-appearance.$touch-height;
+    }
+  }
+}
+.segments {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, calc(input-appearance.$height * 3)), 1fr)
+  );
+  gap: input-appearance.$padding-inline;
+  label {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
 .timezone {
   @include input-appearance.declarations;
   @media (pointer: coarse) {
