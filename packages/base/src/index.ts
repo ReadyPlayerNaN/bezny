@@ -81,6 +81,16 @@ export {
   type DateFieldProps,
   type MonthFieldProps,
 } from "./fields/calendar-field.js";
+export {
+  TimeInput,
+  type TimeInputProps,
+  DateTimeInput,
+  type DateTimeInputProps,
+  DurationInput,
+  type DurationInputProps,
+  TimezoneInput,
+  type TimezoneInputProps,
+} from "./inputs/temporal-inputs.js";
 export { TextInput, type TextInputProps } from "./inputs/text-input.js";
 export { ToggleInput, type ToggleInputProps } from "./inputs/toggle-input.js";
 export {
