@@ -1,0 +1,58 @@
+// C is the new live selection. A and B were the captured command targets.
+struct State {
+    a: Nat,
+    b: Nat,
+    c: Nat,
+    live_c: Bool,
+    retry: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { a: 0, b: 0, c: 0, live_c: true, retry: false }
+    }
+
+    action partial(self) -> State {
+        require self.a == 0;
+        Self {
+            ..self,
+            a: 1,
+            b: 1,
+            retry: true,
+        }
+    }
+
+    action retry_failed(self) -> State {
+        require self.retry;
+        Self {
+            ..self,
+            b: self.b + 1,
+        }
+    }
+
+    action retry_ok(self) -> State {
+        require self.retry;
+        Self {
+            ..self,
+            b: self.b + 1,
+            retry: false,
+        }
+    }
+
+    action next(self) -> State {
+        require self.b < 4;
+        any { self.partial(), self.retry_failed(), self.retry_ok() }
+    }
+
+    fn scoped(self) -> Bool {
+        self.live_c && self.a <= 1 && self.c == 0
+    }
+}
+
+model changed_selection {
+    init = State::init;
+    next = State::next;
+    invariants = [State::scoped];
+    deadlock = false;
+    expect = ok;
+}

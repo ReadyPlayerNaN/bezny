@@ -47,6 +47,32 @@ for (const theme of ["light", "dark"]) {
           exact: true,
           name: "Pause queues",
         });
+        const partialState = () =>
+          page.evaluate(() => {
+            const stream = window.authoritativeStream;
+            const ids = stream.writes().flatMap((write) => write.ids);
+            const live = stream.selection();
+            return {
+              a: ids.filter((id) => id === "a").length,
+              b: ids.filter((id) => id === "b").length,
+              c: ids.filter((id) => id === "other").length,
+              live_c: live?.length === 1 && live[0] === "other",
+              retry: /Beta (?:still )?needs retry/u.test(
+                document.body.textContent
+              ),
+            };
+          });
+        const partialTrace = [];
+        const partialStep = async (action) =>
+          partialTrace.push(
+            JSON.stringify({
+              ...(action ? { action, args: [] } : {}),
+              state: await partialState(),
+            })
+          );
+        if (outcome === "partial") {
+          await partialStep();
+        }
         if (outcome === "idle") {
           await page.evaluate(() => window.authoritativeStream.fail());
           await expect(submit).toBeDisabled();
@@ -108,6 +134,7 @@ for (const theme of ["light", "dark"]) {
         );
         if (outcome === "partial") {
           await expect(dialog).toHaveCSS("opacity", "1");
+          await partialStep("partial");
           await page.screenshot({
             path: `${fixture.artifacts}/authority-${theme}-${direction}.png`,
           });
@@ -166,6 +193,13 @@ for (const theme of ["light", "dark"]) {
           await expect(submit).toBeEnabled();
           await expect(submit).toBeFocused();
           await page.keyboard.press("Enter");
+          if (outcome === "partial") {
+            await expect(
+              dialog.getByText("Beta still needs retry", { exact: true })
+            ).toBeVisible();
+            await partialStep("retry_failed");
+            await submit.press("Enter");
+          }
           await expect(
             dialog.getByText("Completed", { exact: true })
           ).toBeVisible();
@@ -175,8 +209,30 @@ for (const theme of ["light", "dark"]) {
               ? [
                   { ids: ["a", "b"], values: { reason: "Retained draft" } },
                   { ids: ["b"], values: { reason: "Retained draft" } },
+                  { ids: ["b"], values: { reason: "Retained draft" } },
                 ]
               : [{ ids: ["a", "b"], values: { reason: "Retained draft" } }]
+          );
+        }
+        if (outcome === "partial") {
+          await partialStep("retry_ok");
+          execFileSync(
+            "pnpm",
+            [
+              "exec",
+              "spock",
+              "trace",
+              "spec/partial-action-retry.spock",
+              "-",
+              "--max-hidden",
+              "0",
+              "--require-all-fields-every-state",
+              "--require-all-actions",
+            ],
+            {
+              cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+              input: partialTrace.join("\n"),
+            }
           );
         }
         await page.keyboard.press("Escape");

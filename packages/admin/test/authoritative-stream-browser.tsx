@@ -58,6 +58,12 @@ const entity = defineAdminEntity({
                 : { failedIds: ["b"], message: "Beta needs retry" }
             );
           }
+          if (mode === "partial" && writes.length === 2) {
+            return Promise.resolve({
+              failedIds: ["b"],
+              message: "Beta still needs retry",
+            });
+          }
           return Promise.resolve({ message: "Completed" });
         },
         input: { fields: [{ key: "reason", label: "Reason", required: true }] },
