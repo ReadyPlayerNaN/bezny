@@ -63,8 +63,22 @@ export const durationCodec = ({
   const allowed = new Set(
     units.slice(units.indexOf(maxUnit), units.indexOf(minUnit) + 1)
   );
-  const display = (iso: string) => {
+  const readIso = (iso: string) => {
     const fields = isoPattern.exec(iso)?.groups;
+    if (!fields || iso === "P" || iso.endsWith("T")) {
+      return null;
+    }
+    const present = units.filter((unit) => fields[unit] !== undefined);
+    if (
+      (fields.week && present.length > 1) ||
+      present.some((unit) => !allowed.has(unit))
+    ) {
+      return null;
+    }
+    return fields;
+  };
+  const display = (iso: string) => {
+    const fields = readIso(iso);
     if (!fields) {
       return iso;
     }
@@ -83,6 +97,9 @@ export const durationCodec = ({
     let rest = input.trim();
     if (!rest) {
       return "";
+    }
+    if (rest.startsWith("P")) {
+      return readIso(rest) ? rest.replace(",", ".") : null;
     }
     const values = new Map<Unit, string>();
     if (clock.test(rest)) {

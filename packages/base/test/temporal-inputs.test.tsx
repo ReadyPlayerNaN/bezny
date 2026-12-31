@@ -85,6 +85,34 @@ describe("temporal inputs", () => {
     expect(change).toHaveBeenLastCalledWith(iso);
   });
 
+  it("accepts typed and pasted ISO durations and expands them on blur", async () => {
+    const user = userEvent.setup();
+    const change = vi.fn<(value: string) => void>();
+    render(<DurationInput aria-label="Duration" onValueChange={change} />);
+    const input = screen.getByRole<HTMLInputElement>("textbox");
+    await user.type(input, "PT1H30M");
+    expect(change).toHaveBeenLastCalledWith("PT1H30M");
+    await user.tab();
+    expect(input.value).toBe("1 hour 30 minutes");
+    await user.clear(input);
+    await user.paste("P1MT2.5S");
+    expect(change).toHaveBeenLastCalledWith("P1MT2.5S");
+    await user.tab();
+    expect(input.value).toBe("1 month 2.5 seconds");
+  });
+
+  it.each(["P", "PT", "P1DT", "P1W2D", "PT2S"])(
+    "rejects malformed or out-of-range ISO %s",
+    async (text) => {
+      const user = userEvent.setup();
+      render(<DurationInput minUnit="minute" />);
+      const input = screen.getByRole<HTMLInputElement>("textbox");
+      await user.click(input);
+      await user.paste(text);
+      expect(input.checkValidity()).toBeFalsy();
+    }
+  );
+
   it("limits English units", async () => {
     const user = userEvent.setup();
     const change = vi.fn<(value: string) => void>();
