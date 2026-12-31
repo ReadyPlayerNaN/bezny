@@ -81,9 +81,9 @@ test("pagination retains the committed page through failure, retry and supersedi
   await expect(pageLink(3)).toHaveAttribute("aria-current", "page");
 });
 for (const [width, gutter, titleSize, axis] of [
-  [639, "12px", "28px", "column"],
+  [639, "12px", "24px", "row"],
   [640, "16px", "32px", "row"],
-  [1024, "24px", "32px", "row"],
+  [1024, "32px", "32px", "row"],
 ]) {
   test(`admin workspace hierarchy adapts at ${width}px`, async (context) => {
     const page = await fixture.browser.newPage({
@@ -101,9 +101,13 @@ for (const [width, gutter, titleSize, axis] of [
       "flex-direction",
       axis
     );
-    await expect(
-      main.getByRole("navigation", { name: "Pagination" })
-    ).toHaveCSS("flex-direction", axis);
+    const pagination = main.getByRole("navigation", { name: "Pagination" });
+    await expect(pagination).toHaveCSS("flex-direction", axis);
+    await expect(pagination).toHaveCSS("flex-wrap", "wrap");
+    await expect(pagination.locator(":scope > output")).toHaveCSS(
+      "flex-basis",
+      width < 640 ? "100%" : "auto"
+    );
   });
 }
 for (const reducedMotion of ["no-preference", "reduce"]) {

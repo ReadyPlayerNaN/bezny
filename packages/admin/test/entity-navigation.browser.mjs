@@ -137,6 +137,12 @@ for (const direction of ["ltr", "rtl"]) {
       name: direction === "rtl" ? "فتح قائمة الكيانات" : "Open navigation",
     });
     await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("link", {
+        name: direction === "rtl" ? "تخطَّ إلى المحتوى" : "Skip to content",
+      })
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(openNavigation).toBeFocused();
     await page.keyboard.press("Enter");
     const nav = page.getByRole("navigation", {
@@ -240,8 +246,10 @@ test("the default workspace separates chrome and active navigation in both theme
   await page.emulateMedia({ colorScheme: "dark" });
   const dark = await tones();
   for (const scheme of [light, dark]) {
-    assert.equal(new Set(Object.values(scheme)).size, 3);
+    assert.notEqual(scheme.active, scheme.nav);
   }
+  assert.equal(light.canvas, light.nav);
+  assert.notEqual(dark.canvas, dark.nav);
   assert.notEqual(light.canvas, dark.canvas);
   await page.emulateMedia({ forcedColors: "active" });
   await expect(active).toHaveCSS("text-decoration-line", "underline");
