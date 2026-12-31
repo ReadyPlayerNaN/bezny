@@ -1,0 +1,88 @@
+// A and B have already been selected. C is initially unselected and was
+// not a target of the pending A+B command. A separate C action may overlap.
+struct State {
+    pair: Bool,
+    third: Bool,
+    pair_pending: Bool,
+    third_pending: Bool,
+}
+
+impl State {
+    action init() -> State {
+        State { pair: true, third: false, pair_pending: false, third_pending: false }
+    }
+
+    action start_pair(self) -> State {
+        require self.pair && !self.third && !self.pair_pending;
+        Self {
+            ..self,
+            pair_pending: true,
+        }
+    }
+
+    action start_third(self) -> State {
+        require !self.third && !self.third_pending;
+        Self {
+            ..self,
+            third_pending: true,
+        }
+    }
+
+    action select_third(self) -> State {
+        require !self.third;
+        Self {
+            ..self,
+            third: true,
+        }
+    }
+
+    action finish_pair(self) -> State {
+        require self.pair_pending;
+        Self {
+            ..self,
+            pair: false,
+            pair_pending: false,
+        }
+    }
+
+    action finish_third(self) -> State {
+        require self.third_pending;
+        Self {
+            ..self,
+            third: false,
+            third_pending: false,
+        }
+    }
+
+    action reject_pair(self) -> State {
+        require self.pair_pending;
+        Self {
+            ..self,
+            pair_pending: false,
+        }
+    }
+
+    action next(self) -> State {
+        any {
+            self.start_pair(),
+            self.start_third(),
+            self.select_third(),
+            self.finish_pair(),
+            self.finish_third(),
+            self.reject_pair(),
+        }
+    }
+
+    fn only_targets_clear(self, next: State) -> Bool {
+        (!self.third || next.third || (self.third_pending && !next.third_pending))
+        && (!self.pair || next.pair || (self.pair_pending && !next.pair_pending))
+    }
+}
+
+model uncontrolled_overlap {
+    init = State::init;
+    next = State::next;
+    step_properties = [State::only_targets_clear];
+    deadlock = false;
+    expect = ok;
+}

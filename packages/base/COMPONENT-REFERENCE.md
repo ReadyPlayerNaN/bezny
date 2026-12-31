@@ -524,7 +524,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 
 - **Brief summary:** Record browser with shared selection.
 - **Intentions and usage:** Pass rows with unique ids and action keys. [Usage example](https://github.com/ReadyPlayerNaN/bezny/blob/f11fa760c6a78405ac9b2bcd6d938b05da2a51ab/packages/base/test/entity-row.test.tsx#L87).
-- **Interaction:** Select rows and invoke applicable actions; title links navigate.
+- **Interaction:** Select rows and invoke applicable actions; title links navigate. With uncontrolled selection, a successful built-in action deselects only its target rows. Rows selected separately while the action is pending stay selected; a rejected action does not change selection.
 - **Use something else when:** Use [`Table`](#table) to compare aligned metrics.
 
 ## EntityRowListSkeleton

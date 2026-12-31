@@ -180,7 +180,16 @@ export const EntityRowList = ({
                   ? selectionActions
                   : combineEntityRowActions(contexts, () => {
                       if (selectionMenu && selectionActions === undefined) {
-                        updateSelection([]);
+                        if (controlledIds === undefined) {
+                          const completed = new Set(
+                            contexts.map(({ id }) => id)
+                          );
+                          setStoredIds((current) =>
+                            current.filter((id) => !completed.has(id))
+                          );
+                        } else {
+                          updateSelection([]);
+                        }
                       }
                     })
               }
