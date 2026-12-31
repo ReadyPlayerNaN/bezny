@@ -34,6 +34,9 @@ importers:
       oxlint-plugin-react-doctor:
         specifier: ^0.9.17
         version: 0.9.17
+      spock-cli:
+        specifier: 0.21.0
+        version: 0.21.0
       turbo:
         specifier: 2.11.7
         version: 2.11.7
@@ -43,6 +46,9 @@ importers:
       ultracite:
         specifier: 7.12.4
         version: 7.12.4(oxfmt@0.72.0)(oxlint@1.87.0)(prettier@3.9.10)
+      vitest-spock:
+        specifier: 0.21.0
+        version: 0.21.0(vitest@5.0.3(@types/node@24.19.2)(jsdom@30.1.2)(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(sass@1.105.1)(yaml@2.9.1)))
 
   packages/admin:
     dependencies:
@@ -2945,6 +2951,11 @@ packages:
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
 
+  spock-cli@0.21.0:
+    resolution: {integrity: sha512-pdFz3VzzfI3lR8hAI5y7lTStteWeG5AtOCKwDB8eRT+ki3hQh1wHykLKFrWDzXQd0D903O5RnwcwLxub/u6t9Q==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
@@ -3161,6 +3172,15 @@ packages:
       tsx:
         optional: true
       yaml:
+        optional: true
+
+  vitest-spock@0.21.0:
+    resolution: {integrity: sha512-iqiKQpk2xKfzQAuoaoVYmcF2xZWYL0rg4jgR06IF5iIzhOpCF4I15F5yeDcy9d1YsTqWNVBl3WFls7tRMuIjTg==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      vitest: '>=2.0.0'
+    peerDependenciesMeta:
+      vitest:
         optional: true
 
   vitest@5.0.3:
@@ -5688,6 +5708,8 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
+  spock-cli@0.21.0: {}
+
   std-env@4.3.0: {}
 
   string-width@4.2.3:
@@ -5902,6 +5924,10 @@ snapshots:
       jiti: 2.7.0
       sass: 1.105.1
       yaml: 2.9.1
+
+  vitest-spock@0.21.0(vitest@5.0.3(@types/node@24.19.2)(jsdom@30.1.2)(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(sass@1.105.1)(yaml@2.9.1))):
+    optionalDependencies:
+      vitest: 5.0.3(@types/node@24.19.2)(jsdom@30.1.2)(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(sass@1.105.1)(yaml@2.9.1))
 
   vitest@5.0.3(@types/node@24.19.2)(jsdom@30.1.2)(vite@8.3.4(@types/node@24.19.2)(jiti@2.7.0)(sass@1.105.1)(yaml@2.9.1)):
     dependencies:

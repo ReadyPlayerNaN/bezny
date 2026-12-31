@@ -12,9 +12,11 @@
     "oxfmt": "^0.72.0",
     "oxlint": "^1.87.0",
     "oxlint-plugin-react-doctor": "^0.9.17",
+    "spock-cli": "0.21.0",
     "turbo": "2.11.7",
     "typescript": "7.0.2",
-    "ultracite": "7.12.4"
+    "ultracite": "7.12.4",
+    "vitest-spock": "0.21.0"
   },
   "engines": {
     "node": ">=24"

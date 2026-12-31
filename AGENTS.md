@@ -57,6 +57,10 @@ Project-local design skills live in `.agents/skills/`. Load the one matching the
 - [respecting-the-platform](.agents/skills/respecting-the-platform/SKILL.md) — the platform-respect philosophy for visual and interaction decisions.
 - [styling-with-scss](.agents/skills/styling-with-scss/SKILL.md) — the styling stack boundary: SCSS modules and tokens only; no Tailwind, no CSS-in-JS.
 
+## Spock verification
+
+Run `pnpm exec spock spec/` when changing a modeled protocol, state machine, or its implementation. Update instrumentation and trace tests alongside changes to modeled actions or fields. Investigate divergences: fix the implementation, or correct and re-prove the spec against the documented contract. Do not weaken an invariant to hide a failure.
+
 ## Functional slices and commits
 
 - All work must be divided into functional slices. Each slice must deliver a complete, independently usable functional improvement to the source code—not a partial implementation or an arbitrary batch of files.
