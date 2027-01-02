@@ -108,7 +108,7 @@ export const DateRangeField = <T extends FieldValues = FieldValues>(
         onBlur={handleBlur}
         aria-invalid={fieldState.invalid || inputProps["aria-invalid"]}
         aria-describedby={describedBy}
-        suppressDraftFeedback={Boolean(error)}
+        suppressDraftFeedback
       />
       <FieldFeedback
         help={help}

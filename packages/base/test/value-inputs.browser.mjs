@@ -15,6 +15,27 @@ try {
     const controls = page.locator('[id^="print-"]:not([role="slider"])');
     await controls.first().waitFor({ timeout: 5000 });
     assert.equal(await controls.count(), 7);
+    const range = page.getByRole("group", { name: "Publication dates" });
+    const from = range.getByRole("textbox", { name: "From" });
+    const applyDates = page.getByRole("button", { name: "Apply dates" });
+    await from.fill("invalid");
+    await (hasTouch ? applyDates.tap() : applyDates.click());
+    await range.getByRole("alert").waitFor({ timeout: 3000 });
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute("name") === "range.from",
+      null,
+      { timeout: 3000 }
+    );
+    assert.ok(
+      await from.evaluate((el) =>
+        el
+          .getAttribute("aria-describedby")
+          .split(" ")
+          .some((id) => document.querySelector(`#${id}`)?.role === "alert")
+      )
+    );
+    await range.getByRole("button", { name: "Clear range" }).click();
+    await range.getByRole("alert").waitFor({ state: "hidden", timeout: 3000 });
     const event = page.getByRole("link", { name: /Proofreading/u }).first();
     await event.press("Tab");
     await page.keyboard.press("Shift+Tab");
