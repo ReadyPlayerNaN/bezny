@@ -22,12 +22,14 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  DateRangeInput,
   MarkdownEditor,
   DiffViewer,
   EmptyState,
   InlineAlert,
 } from "@bezny/base";
 import type { DrawerSide } from "@bezny/base";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useForm } from "react-hook-form";
 
@@ -47,6 +49,16 @@ const markdownExample = [
 ].join("\n");
 
 const drawerSides: DrawerSide[] = ["left", "right", "top", "bottom"];
+
+const PrintRange = () => {
+  const [range, setRange] = useState({ from: "", through: "" });
+  return (
+    <section id="date-example">
+      <Heading>Print window</Heading>
+      <DateRangeInput value={range} onValueChange={setRange} />
+    </section>
+  );
+};
 
 const ReviewPassword = () => {
   const { control, handleSubmit, reset } = useForm({
@@ -140,6 +152,7 @@ createRoot(root).render(
         <Heading>Editorial notes</Heading>
         <MarkdownEditor aria-label="Notes" defaultValue="Proofread" />
       </section>
+      <PrintRange />
       <ReviewPassword />
       <section id="copy-example">
         <Heading>Review link</Heading>

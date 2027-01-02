@@ -110,6 +110,16 @@ export {
   PasswordField,
   type PasswordFieldProps,
 } from "./fields/password-field.js";
+export {
+  DateRangeInput,
+  type DateRangeInputProps,
+} from "./inputs/date-range-input.js";
+export {
+  calendarPeriod,
+  type DateRange,
+  type CalendarPeriod,
+  type WeekStart,
+} from "./inputs/calendar-period.js";
 export { TextInput, type TextInputProps } from "./inputs/text-input.js";
 export { ToggleInput, type ToggleInputProps } from "./inputs/toggle-input.js";
 export {

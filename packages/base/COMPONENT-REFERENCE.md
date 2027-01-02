@@ -317,6 +317,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Type or pick a day; the committed value is canonical. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`DateInput`](#dateinput) outside RHF; use entity field metadata on a generated admin form.
 
+## DateRangeInput
+
+- **Brief summary:** Controlled pair of inclusive calendar dates with localized pickers and one-click presets.
+- **Intentions and usage:** Render `<DateRangeInput value={range} onValueChange={setRange} today="2026-03-01" />` without a provider. Supply `from` and `through` as `YYYY-MM-DD` strings or empty strings for open ends. `today` defaults to the local date. Use `rangeLabels` for presets and `labels` for picker text.
+- **Interaction:** Type or pick either endpoint. Crossing the other end clears it. Today, this week (Monday by default), next month and clear replace both endpoints together. Presets outside `min` or `max` are unavailable.
+- **Use something else when:** Use `DateInput` to select a single day.
+
 ## DateInput
 
 - **Brief summary:** Unbound calendar date control.
