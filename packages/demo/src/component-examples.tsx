@@ -3,6 +3,7 @@ import {
   Breadcrumbs,
   Button,
   ColorInput,
+  CopyButton,
   DateTimeInput,
   DurationInput,
   TimeInput,
@@ -56,6 +57,20 @@ createRoot(root).render(
     <Heading>Component examples</Heading>
     <HeadingLevelProvider>
       <Markdown content={markdownExample} />
+      <section id="copy-example">
+        <Heading>Review link</Heading>
+        <p>
+          https://
+          <wbr />
+          example.org/
+          <wbr />
+          review
+        </p>
+        <CopyButton text="https://example.org/review">
+          Copy review link
+        </CopyButton>
+        <CopyButton text="">Copy unavailable link</CopyButton>
+      </section>
       <section>
         <Heading>Print settings</Heading>
         <label htmlFor="print-time">Daily cutoff</label>

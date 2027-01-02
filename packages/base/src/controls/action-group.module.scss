@@ -1,0 +1,18 @@
+@use "./action-group-appearance" as actions;
+
+.actions {
+  @include actions.declarations;
+  display: inline-flex;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: actions.token("gap");
+  overflow-wrap: anywhere;
+
+  @media (pointer: coarse) {
+    & > button {
+      min-block-size: actions.token("touch-height");
+    }
+  }
+}

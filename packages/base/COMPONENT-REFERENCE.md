@@ -289,6 +289,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Open the contextual menu on its target (for example by right-click).
 - **Use something else when:** Use [`DropdownMenu`](#dropdownmenu) for an always-discoverable menu button.
 
+## CopyButton
+
+- **Brief summary:** Copies plain text and announces success or failure beside the button.
+- **Intentions and usage:** Place `<CopyButton text={url}>Copy link</CopyButton>` next to selectable text. Clipboard access requires a secure context. Localize `copiedLabel` and `failedLabel`.
+- **Interaction:** Click, Enter or Space requests a write. Empty values disable copying. Changing the text clears feedback. Override `--bezny-control-action-group-gap` and `--bezny-control-action-group-touch-height` on the action group to adjust spacing and coarse-pointer target height.
+- **Use something else when:** Use `Button` for actions other than copying text.
+
 ## CronField
 
 - **Brief summary:** React Hook Form cron schedule field.

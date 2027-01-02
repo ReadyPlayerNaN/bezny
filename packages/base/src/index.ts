@@ -18,6 +18,7 @@ export {
   type LucideProps,
 } from "./content/icon.js";
 
+export { CopyButton, type CopyButtonProps } from "./controls/copy-button.js";
 export { IconButton, type IconButtonProps } from "./controls/icon-button.js";
 
 export {

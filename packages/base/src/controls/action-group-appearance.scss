@@ -1,0 +1,18 @@
+@use "../tokens/css-properties";
+@use "../tokens/structural";
+@use "../tokens/surfaces";
+
+$-definitions: (
+  "gap": surfaces.token("gap"),
+  "touch-height": structural.token("input-touch-height"),
+);
+@function token($name) {
+  @return css-properties.reference(
+    $-definitions,
+    $name,
+    "control-action-group"
+  );
+}
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-action-group");
+}
