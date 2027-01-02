@@ -1,0 +1,16 @@
+@use "./diff-viewer-appearance" as diff;
+.changes {
+  @include diff.declarations;
+  display: grid;
+  gap: diff.token("gap");
+  overflow-wrap: anywhere;
+  dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+  mark {
+    background: diff.token("highlight");
+    color: diff.token("text");
+    text-decoration: underline;
+  }
+}

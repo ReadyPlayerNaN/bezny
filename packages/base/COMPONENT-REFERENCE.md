@@ -366,6 +366,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Opening moves focus inside; Tab stays inside and Escape dismisses.
 - **Use something else when:** Use [`AlertDialog`](#alertdialog) for a decision that must be explicitly confirmed.
 
+## DiffViewer
+
+- **Brief summary:** Read-only comparison of labeled text fields. Highlights the changed span between a common prefix and suffix.
+- **Intentions and usage:** Pass `<DiffViewer fields={[{id: 'title', label: 'Title', before: 'Draft', after: 'Final'}]} />`. Format domain values first. Use `null` for missing values and `''` for empty text. Override `--bezny-control-diff-viewer-highlight`, `-text` and `-gap` on the list for contrast and spacing.
+- **Interaction:** No editing or merge actions. Equal fields are omitted. Before and after labels distinguish the versions without color.
+- **Use something else when:** Use `JsonViewer` to explore a single structured value.
+
 ## Drawer
 
 - **Brief summary:** Edge-mounted dialog.

@@ -22,6 +22,7 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  DiffViewer,
   EmptyState,
   InlineAlert,
 } from "@bezny/base";
@@ -114,6 +115,25 @@ createRoot(root).render(
         >
           Invite a colleague to read your draft.
         </EmptyState>
+      </section>
+      <section id="diff-example">
+        <Heading>Revision</Heading>
+        <DiffViewer
+          fields={[
+            {
+              after: "The July edition",
+              before: "The June edition",
+              id: "title",
+              label: "Title",
+            },
+            {
+              after: "Check dates before printing.",
+              before: null,
+              id: "note",
+              label: "Note",
+            },
+          ]}
+        />
       </section>
       <ReviewPassword />
       <section id="copy-example">

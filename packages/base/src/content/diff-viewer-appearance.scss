@@ -1,0 +1,13 @@
+@use "../tokens/css-properties";
+@use "../tokens/surfaces";
+$-definitions: (
+  "gap": surfaces.token("gap"),
+  "highlight": surfaces.token("accent-tint"),
+  "text": surfaces.token("text"),
+);
+@function token($name) {
+  @return css-properties.reference($-definitions, $name, "control-diff-viewer");
+}
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-diff-viewer");
+}
