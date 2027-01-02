@@ -11,6 +11,13 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   min-height: button-appearance.$height;
+  @media (pointer: coarse) {
+    min-block-size: max(
+      button-appearance.$height,
+      button-appearance.$touch-height
+    );
+    min-inline-size: button-appearance.$touch-height;
+  }
   align-items: center;
   justify-content: center;
   gap: button-appearance.$gap;

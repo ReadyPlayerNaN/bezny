@@ -244,18 +244,20 @@ export const CalendarPanel = ({
           {dir === "rtl" ? "‹" : "›"}
         </Button>
       </div>
-      <CalendarGrid
-        label={heading}
-        cells={cells}
-        columns={mode === "values" && kind === "date" ? DAYS_PER_WEEK : 3}
-        weekdays={mode === "values" && kind === "date" ? weekdays : undefined}
-        focusKey={focusKey}
-        entryKey={focusKey ?? calendarCellKey(view, kind, mode)}
-        disabled={disabled}
-        dir={dir}
-        onSelect={select}
-        onNavigate={navigate}
-      />
+      <div className={styles.gridViewport}>
+        <CalendarGrid
+          label={heading}
+          cells={cells}
+          columns={mode === "values" && kind === "date" ? DAYS_PER_WEEK : 3}
+          weekdays={mode === "values" && kind === "date" ? weekdays : undefined}
+          focusKey={focusKey}
+          entryKey={focusKey ?? calendarCellKey(view, kind, mode)}
+          disabled={disabled}
+          dir={dir}
+          onSelect={select}
+          onNavigate={navigate}
+        />
+      </div>
       <div className={styles.footer}>
         <Button
           variant="secondary"

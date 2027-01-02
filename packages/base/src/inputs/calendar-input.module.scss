@@ -26,6 +26,23 @@
   inline-size: appearance.token(width);
   max-block-size: var(--radix-popover-content-available-height);
   overflow: auto;
+  overscroll-behavior: contain;
+  @media (pointer: coarse) {
+    &.panel {
+      inline-size: calc(
+        7 * appearance.token(touch-height) + 2 *
+          (appearance.token(compact) + appearance.token(border-width))
+      );
+      padding-inline: appearance.token(compact);
+    }
+  }
+}
+.gridViewport {
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  padding: appearance.token(compact);
+  margin: calc(-1 * appearance.token(compact));
 }
 .header {
   display: grid;
@@ -50,6 +67,11 @@
 .grid {
   inline-size: 100%;
   table-layout: fixed;
+  @media (pointer: coarse) {
+    &:has(thead) {
+      min-inline-size: calc(7 * appearance.token(touch-height));
+    }
+  }
   border-collapse: collapse;
   font-family: appearance.token(font-family);
   font-size: appearance.token(font-size);
@@ -68,6 +90,10 @@
 .cell {
   inline-size: 100%;
   min-block-size: appearance.token(height);
+  touch-action: manipulation;
+  @media (pointer: coarse) {
+    min-block-size: appearance.token(touch-height);
+  }
   padding: appearance.token(compact);
   border: appearance.token(border-width) solid transparent;
   border-radius: appearance.token(radius);

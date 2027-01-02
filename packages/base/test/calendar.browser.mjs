@@ -9,6 +9,68 @@ import { startComponentBrowser } from "./component-browser-server.mjs";
 
 const fixture = await startComponentBrowser("calendar-browser");
 test.after(fixture.close);
+
+test("touch dates keep a full hit area and scroll only the grid at narrow widths", async (context) => {
+  const page = await fixture.browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { height: 800, width: 350 },
+  });
+  context.after(() => page.close());
+  await page.goto(fixture.url);
+  const trigger = page.getByRole("button", { name: "Open calendar" });
+  const date = page.getByRole("textbox", { exact: true, name: "Date" });
+  await expect(date).toBeVisible();
+  await Promise.all(
+    [
+      date,
+      trigger,
+      page.getByRole("button", { exact: true, name: "Save" }),
+    ].map(async (control) => {
+      assert.ok(
+        await control.evaluate(
+          (el) => el.offsetHeight >= 48 && el.offsetWidth >= 48
+        )
+      );
+    })
+  );
+  await trigger.tap();
+  const panel = page.getByRole("dialog");
+  await expect(panel).toBeVisible();
+  const checkScale = async (size) => {
+    await page.evaluate((value) => {
+      document.documentElement.style.fontSize = value;
+    }, size);
+    await expect
+      .poll(() =>
+        panel.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth &&
+            document.documentElement.scrollWidth <= innerWidth
+        )
+      )
+      .toBe(true);
+    assert.deepEqual(
+      await panel
+        .getByRole("button")
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((el) => el.offsetHeight < 48 || el.offsetWidth < 48)
+            .map((el) => el.textContent)
+        ),
+      []
+    );
+  };
+  await checkScale("100%");
+  await checkScale("200%");
+  await page.keyboard.press("End");
+  const last = panel.getByRole("button", { name: "March 3, 2024" });
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 0.95 });
+  await last.tap();
+  await expect(date).toHaveValue("03/03/2024");
+  await expect(trigger).toBeFocused();
+});
 for (const theme of ["light", "dark"]) {
   for (const direction of ["ltr", "rtl"]) {
     test(`calendar ${theme} ${direction}`, async (context) => {

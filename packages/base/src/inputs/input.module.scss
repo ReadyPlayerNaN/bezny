@@ -52,6 +52,11 @@
   font-size: input-appearance.$font-size;
   line-height: input-appearance.$line-height;
 
+  @media (pointer: coarse) {
+    min-block-size: input-appearance.$touch-height;
+    touch-action: manipulation;
+  }
+
   &::placeholder {
     color: input-appearance.$placeholder;
   }
@@ -73,11 +78,6 @@
   )
 ) {
   min-inline-size: 0;
-  @media (pointer: coarse) {
-    > .input {
-      min-block-size: input-appearance.$touch-height;
-    }
-  }
   @media (hover: hover) {
     &:hover:not(.invalid, [data-disabled]) {
       border-color: input-appearance.$border-focus;

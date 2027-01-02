@@ -8,6 +8,7 @@ $-definitions: (
   "border": structural.token("button-primary-border"),
   "text": structural.token("button-primary-text"),
   "height": structural.token("button-height-normal"),
+  "touch-height": structural.token("input-touch-height"),
   "padding": structural.token("button-padding-normal"),
   "font-size": structural.token("button-font-size-normal"),
   "line-height": structural.token("button-line-height-normal"),
@@ -44,6 +45,11 @@ $background-active: css-properties.reference(
 );
 $border: css-properties.reference($-definitions, "border", "control-button");
 $text: css-properties.reference($-definitions, "text", "control-button");
+$touch-height: css-properties.reference(
+  $-definitions,
+  "touch-height",
+  "control-button"
+);
 $height: css-properties.reference($-definitions, "height", "control-button");
 $padding: css-properties.reference($-definitions, "padding", "control-button");
 $font-size: css-properties.reference(

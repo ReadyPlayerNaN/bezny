@@ -4,6 +4,7 @@
 @use "../tokens/structural";
 $-definitions: (
   "width": structural.token("calendar-width"),
+  "touch-height": structural.token("input-touch-height"),
   "icon-size": structural.token("calendar-icon-size"),
 );
 @each $name

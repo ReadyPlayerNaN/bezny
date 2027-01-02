@@ -15,6 +15,15 @@ try {
     const controls = page.locator('[id^="print-"]:not([role="slider"])');
     await controls.first().waitFor({ timeout: 5000 });
     assert.equal(await controls.count(), 7);
+    const secret = page.locator('#password-example input[name="secret"]');
+    const reveal = page.getByRole("switch", { exact: true, name: "Show key" });
+    for (const type of ["password", "text"]) {
+      assert.equal(await secret.getAttribute("type"), type);
+      assert.ok(
+        (await secret.evaluate((el) => el.offsetHeight)) >= (hasTouch ? 48 : 24)
+      );
+      await reveal.press("Space");
+    }
     const slider = page.getByRole("slider", { name: "Ink intensity" });
     const backgrounds = new Set();
     for (const colorScheme of ["light", "dark"]) {

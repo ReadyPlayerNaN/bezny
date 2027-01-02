@@ -67,6 +67,20 @@ const resolveToken = (name, tokens, seen = new Set()) => {
   );
 };
 
+test("touch hit areas use the structural target size", () => {
+  assert.equal(
+    resolveToken("--bezny-structural-input-touch-height", rootTokens),
+    "3rem"
+  );
+  for (const component of ["button", "calendar", "input"]) {
+    const token = `--bezny-control-${component}-touch-height`;
+    assert.ok(
+      css.includes(`${token}:var(--bezny-structural-input-touch-height)`)
+    );
+    assert.ok(css.includes(`var(${token})`));
+  }
+});
+
 const headingTokens = (level, overrides = {}) => {
   const [base, variant] = classNames(level);
   return {
