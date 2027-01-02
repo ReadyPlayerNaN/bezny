@@ -321,6 +321,11 @@ export {
   type DiffViewerProps,
   type DiffField,
 } from "./content/diff-viewer.js";
+export {
+  CalendarView,
+  type CalendarEvent,
+  type CalendarViewProps,
+} from "./content/calendar-view.js";
 export { Badge, type BadgeProps, type BadgeType } from "./content/badge.js";
 export {
   JsonViewer,

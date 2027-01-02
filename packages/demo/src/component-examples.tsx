@@ -22,13 +22,14 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  CalendarView,
   DateRangeInput,
   MarkdownEditor,
   DiffViewer,
   EmptyState,
   InlineAlert,
 } from "@bezny/base";
-import type { DrawerSide } from "@bezny/base";
+import type { CalendarPeriod, DrawerSide } from "@bezny/base";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useForm } from "react-hook-form";
@@ -49,6 +50,33 @@ const markdownExample = [
 ].join("\n");
 
 const drawerSides: DrawerSide[] = ["left", "right", "top", "bottom"];
+
+const PrintCalendar = () => {
+  const [date, setDate] = useState("2026-08-15");
+  const [period, setPeriod] = useState<CalendarPeriod>("week");
+  return (
+    <section id="calendar-example">
+      <Heading>Publication calendar</Heading>
+      <CalendarView
+        date={date}
+        period={period}
+        events={[
+          {
+            content: "Proofreading",
+            date: "2026-08-14",
+            id: "proof",
+            through: "2026-08-15",
+          },
+          { content: "09:30 · Print issue", date: "2026-08-15", id: "issue" },
+        ]}
+        onNavigate={(target, view) => {
+          setDate(target);
+          setPeriod(view);
+        }}
+      />
+    </section>
+  );
+};
 
 const PrintRange = () => {
   const [range, setRange] = useState({ from: "", through: "" });
@@ -153,6 +181,7 @@ createRoot(root).render(
         <MarkdownEditor aria-label="Notes" defaultValue="Proofread" />
       </section>
       <PrintRange />
+      <PrintCalendar />
       <ReviewPassword />
       <section id="copy-example">
         <Heading>Review link</Heading>

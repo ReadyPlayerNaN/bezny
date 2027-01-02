@@ -1,0 +1,29 @@
+@use "sass:map";
+@use "../tokens/css-properties";
+@use "../tokens/surfaces";
+$-definitions: ();
+@each $key
+    in (
+      gap,
+      padding-small,
+      border,
+      border-width,
+      radius,
+      accent-text,
+      accent-tint,
+      text,
+      background
+    )
+{
+  $-definitions: map.set($-definitions, $key, surfaces.token($key));
+}
+@function token($name) {
+  @return css-properties.reference(
+    $-definitions,
+    $name,
+    "control-calendar-view"
+  );
+}
+@mixin declarations {
+  @include css-properties.declarations($-definitions, "control-calendar-view");
+}

@@ -1,0 +1,41 @@
+@use "../tokens/viewports";
+@use "./calendar-view-appearance" as calendar;
+
+.calendar {
+  @include calendar.declarations;
+  display: flex;
+  flex-direction: column;
+  gap: calendar.token("gap");
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  @include viewports.at-least(wide) {
+    &:not([data-period="day"]) {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+  }
+}
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: calendar.token("gap");
+  min-inline-size: 0;
+  padding: calendar.token("padding-small");
+  color: calendar.token("text");
+  background: calendar.token("background");
+  border: calendar.token("border-width") solid calendar.token("border");
+  border-radius: calendar.token("radius");
+  time[aria-current] {
+    color: calendar.token("accent-text");
+    text-decoration: underline;
+  }
+}
+.event {
+  padding: calendar.token("padding-small");
+  border-radius: calendar.token("radius");
+  background: calendar.token("accent-tint");
+  @media (forced-colors: active) {
+    border: calendar.token("border-width") solid CanvasText;
+  }
+}
