@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { parseSync } from "vite";
+
 const entry = new URL(import.meta.resolve("@bezny/base"));
 const javascript = readFileSync(entry, "utf-8");
 const css = readFileSync(
@@ -24,13 +26,38 @@ test("published scroll locking and Select viewport rules are in the external sty
   assert.ok(javascript.includes("data-bezny-scroll-locked"));
 });
 
-test("every emitted external package import is declared, including shared Radix contexts", () => {
-  const imports = [
-    ...javascript.matchAll(/(?:from|import)\s*["'](?<id>[^"']+)["']/gu),
+const importedModules = (source) => {
+  const { module, errors } = parseSync("index.js", source);
+  assert.deepEqual(errors, []);
+  return [
+    ...module.staticImports.map(({ moduleRequest }) => moduleRequest.value),
+    ...module.staticExports.flatMap(({ entries }) =>
+      entries.flatMap(({ moduleRequest }) =>
+        moduleRequest ? [moduleRequest.value] : []
+      )
+    ),
+    ...module.dynamicImports.map(({ moduleRequest }) => {
+      const specifier = source.slice(moduleRequest.start, moduleRequest.end);
+      const parsed = parseSync("specifier.js", `import ${specifier}`);
+      assert.deepEqual(parsed.errors, [], "Expected a literal dynamic import");
+      return parsed.module.staticImports[0].moduleRequest.value;
+    }),
   ];
+};
+
+test("distinguishes range properties from imports and re-exports", () => {
+  assert.deepEqual(
+    importedModules(
+      `import 'one'; import { value } from 'two'; export * from 'three'; if ('from' in value && typeof value.from === 'string') import('four');`
+    ),
+    ["one", "two", "three", "four"]
+  );
+});
+
+test("every emitted external package import is declared, including shared Radix contexts", () => {
+  const imports = importedModules(javascript);
   assert.ok(imports.length > 0);
-  for (const match of imports) {
-    const { id } = match.groups;
+  for (const id of imports) {
     if (!id.startsWith(".")) {
       const name = id.startsWith("@")
         ? id.split("/").slice(0, 2).join("/")
