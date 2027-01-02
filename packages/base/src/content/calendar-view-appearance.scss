@@ -1,7 +1,11 @@
 @use "sass:map";
 @use "../tokens/css-properties";
 @use "../tokens/surfaces";
-$-definitions: ();
+@use "../tokens/structural";
+$-definitions: (
+  "touch-height": structural.token("input-touch-height"),
+  "target-minimum": structural.token("input-checkable-size"),
+);
 @each $key
     in (
       gap,
@@ -9,6 +13,7 @@ $-definitions: ();
       border,
       border-width,
       radius,
+      focus-ring,
       accent-text,
       accent-tint,
       text,

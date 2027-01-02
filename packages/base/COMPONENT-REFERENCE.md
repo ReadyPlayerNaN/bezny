@@ -153,7 +153,7 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 
 - **Brief summary:** An event calendar with day, week and month views. Days stack on narrow screens.
 - **Intentions and usage:** Render `<CalendarView date={date} period={period} events={events} onNavigate={navigate} />`. Pass ordered events with unique `id`, `content`, civil `date` and optional inclusive `through` (both `YYYY-MM-DD`). Choose the display timezone in your app. `calendarPeriod(date, period, weekStartsOn)` returns the inclusive dates to load. Override `--bezny-control-calendar-view-gap` or `--bezny-control-calendar-view-accent-tint` on the list for spacing and event backgrounds.
-- **Interaction:** Use arrows and Space in the view selector. Previous, Today and Next request a new date. Supply links or buttons in event content for application actions.
+- **Interaction:** Use arrows and Space in the view selector. Previous, Today and Next request a new date. Supply links or buttons in event content for application actions. To distinguish a multi-day event, use `content: ({ date, label }) => <a href={url} aria-label={title + ' · ' + label}>{title}</a>` with the cell’s ISO `date` and localized full date `label`. A direct link fills the event tile. Override `--bezny-control-calendar-view-touch-height` or `--bezny-control-calendar-view-target-minimum` on the list for coarse or fine pointers.
 - **Use something else when:** Use `DateRangeInput` to pick dates without events.
 
 ## Card

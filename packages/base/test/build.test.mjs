@@ -72,7 +72,7 @@ test("touch hit areas use the structural target size", () => {
     resolveToken("--bezny-structural-input-touch-height", rootTokens),
     "3rem"
   );
-  for (const component of ["button", "calendar", "input"]) {
+  for (const component of ["button", "calendar", "calendar-view", "input"]) {
     const token = `--bezny-control-${component}-touch-height`;
     assert.ok(
       css.includes(`${token}:var(--bezny-structural-input-touch-height)`)

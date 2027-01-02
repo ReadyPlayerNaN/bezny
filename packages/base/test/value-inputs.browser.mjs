@@ -15,6 +15,19 @@ try {
     const controls = page.locator('[id^="print-"]:not([role="slider"])');
     await controls.first().waitFor({ timeout: 5000 });
     assert.equal(await controls.count(), 7);
+    const event = page.getByRole("link", { name: /Proofreading/u }).first();
+    await event.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    assert.ok(
+      await event.evaluate(
+        (el) =>
+          document.activeElement === el &&
+          getComputedStyle(el).boxShadow !== "none"
+      )
+    );
+    assert.ok(
+      (await event.evaluate((el) => el.offsetHeight)) >= (hasTouch ? 48 : 24)
+    );
     const secret = page.locator('#password-example input[name="secret"]');
     const reveal = page.getByRole("switch", { exact: true, name: "Show key" });
     for (const type of ["password", "text"]) {

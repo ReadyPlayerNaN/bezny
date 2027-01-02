@@ -22,7 +22,7 @@ export interface CalendarEvent {
   id: string;
   date: string;
   through?: string;
-  content: ReactNode;
+  content: ReactNode | ((day: { date: string; label: string }) => ReactNode);
 }
 const captions = {
   day: "Day",
@@ -176,7 +176,12 @@ export const CalendarView = ({
                 event.date <= day &&
                 (event.through ?? event.date) >= day && (
                   <div key={event.id} className={styles.event}>
-                    {event.content}
+                    {typeof event.content === "function"
+                      ? event.content({
+                          date: day,
+                          label: format.format(instant),
+                        })
+                      : event.content}
                   </div>
                 )
             )}

@@ -1,4 +1,5 @@
 @use "../tokens/viewports";
+@use "../tokens/forced-colors-focus";
 @use "./calendar-view-appearance" as calendar;
 
 .calendar {
@@ -35,6 +36,35 @@
   padding: calendar.token("padding-small");
   border-radius: calendar.token("radius");
   background: calendar.token("accent-tint");
+  overflow-wrap: anywhere;
+  &:has(> a:only-child) {
+    padding: 0;
+  }
+  > a {
+    display: block;
+    box-sizing: border-box;
+    min-block-size: calendar.token("target-minimum");
+    padding: calendar.token("padding-small");
+    color: calendar.token("text");
+    border-radius: inherit;
+    touch-action: manipulation;
+    @media (pointer: coarse) {
+      min-block-size: calendar.token("touch-height");
+    }
+    @media (hover: hover) {
+      &:hover {
+        text-decoration-thickness: calc(2 * calendar.token("border-width"));
+      }
+    }
+    &:active {
+      text-decoration-style: double;
+    }
+    &:focus-visible {
+      outline: none;
+      box-shadow: calendar.token("focus-ring");
+      @include forced-colors-focus.visible;
+    }
+  }
   @media (forced-colors: active) {
     border: calendar.token("border-width") solid CanvasText;
   }

@@ -51,6 +51,12 @@ const markdownExample = [
 
 const drawerSides: DrawerSide[] = ["left", "right", "top", "bottom"];
 
+const proofLink = ({ label }: { label: string }) => (
+  <a href="#markdown-example" aria-label={`Proofreading · ${label}`}>
+    Proofreading
+  </a>
+);
+
 const PrintCalendar = () => {
   const [date, setDate] = useState("2026-08-15");
   const [period, setPeriod] = useState<CalendarPeriod>("week");
@@ -62,7 +68,7 @@ const PrintCalendar = () => {
         period={period}
         events={[
           {
-            content: "Proofreading",
+            content: proofLink,
             date: "2026-08-14",
             id: "proof",
             through: "2026-08-15",

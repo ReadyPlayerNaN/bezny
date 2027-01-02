@@ -31,6 +31,39 @@ describe(CalendarView, () => {
     expect(screen.queryByText("Delivery")).toBeNull();
   });
 
+  it("names each link for the day it occupies, including the clipped first day", () => {
+    render(
+      <CalendarView
+        period="month"
+        date="2024-02-01"
+        locale="en-US"
+        onNavigate={vi.fn<(date: string, period: CalendarPeriod) => void>()}
+        events={[
+          {
+            content: ({ date, label }) => (
+              <a href={`/visit/${date}`} aria-label={`Visit ${label}`}>
+                Visit
+              </a>
+            ),
+            date: "2024-01-30",
+            id: "one",
+            through: "2024-02-02",
+          },
+        ]}
+      />
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "Visit February 1, 2024" })
+        .getAttribute("href")
+    ).toBe("/visit/2024-02-01");
+    expect(
+      screen
+        .getByRole("link", { name: "Visit February 2, 2024" })
+        .getAttribute("href")
+    ).toBe("/visit/2024-02-02");
+  });
+
   it("clamps the day at month boundaries and accepts a controlled change of period", async () => {
     const user = userEvent.setup();
     const navigate = vi.fn<(date: string, period: CalendarPeriod) => void>();
