@@ -23,7 +23,7 @@ import {
   HeadingLevelProvider,
   Markdown,
   CalendarView,
-  DateRangeInput,
+  DateRangeField,
   MarkdownEditor,
   DiffViewer,
   EmptyState,
@@ -85,11 +85,30 @@ const PrintCalendar = () => {
 };
 
 const PrintRange = () => {
-  const [range, setRange] = useState({ from: "", through: "" });
+  const { control, handleSubmit } = useForm({
+    defaultValues: { range: { from: "", through: "" } },
+  });
+  const [saved, setSaved] = useState("");
   return (
     <section id="date-example">
       <Heading>Print window</Heading>
-      <DateRangeInput value={range} onValueChange={setRange} />
+      <form
+        noValidate
+        onSubmit={handleSubmit(({ range }) =>
+          setSaved(
+            `${range.from || "Any start"} – ${range.through || "Any end"}`
+          )
+        )}
+      >
+        <DateRangeField
+          control={control}
+          name="range"
+          label="Publication dates"
+          help="Leave an end blank for an open range."
+        />
+        <Button type="submit">Apply dates</Button>
+        <output>{saved}</output>
+      </form>
     </section>
   );
 };

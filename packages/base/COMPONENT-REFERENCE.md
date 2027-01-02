@@ -324,12 +324,19 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Type or pick a day; the committed value is canonical. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`DateInput`](#dateinput) outside RHF; use entity field metadata on a generated admin form.
 
+## DateRangeField
+
+- **Brief summary:** React Hook Form field for an inclusive date range.
+- **Intentions and usage:** Render `<DateRangeField name="window" label="Publication dates" control={control} />` or omit `control` under `FormProvider`. Initialize `window` to `{ from: "", through: "" }`. Each end accepts a `YYYY-MM-DD` date or an empty string. Set `rules.required` to require both ends.
+- **Interaction:** Type dates, use the pickers or choose a preset. The field validates drafts, bounds and order before custom rules. On failed submission it associates feedback with both inputs and focuses the first invalid end.
+- **Use something else when:** Use `DateRangeInput` for a controlled range without form registration.
+
 ## DateRangeInput
 
 - **Brief summary:** Controlled pair of inclusive calendar dates with localized pickers and one-click presets.
 - **Intentions and usage:** Render `<DateRangeInput value={range} onValueChange={setRange} today="2026-03-01" />` without a provider. Supply `from` and `through` as `YYYY-MM-DD` strings or empty strings for open ends. `today` defaults to the local date. Use `rangeLabels` for presets and `labels` for picker text.
 - **Interaction:** Type or pick either endpoint. Crossing the other end clears it. Today, this week (Monday by default), next month and clear replace both endpoints together. Presets outside `min` or `max` are unavailable.
-- **Use something else when:** Use `DateInput` to select a single day.
+- **Use something else when:** Use `DateRangeField` for React Hook Form validation and `DateInput` for a single day.
 
 ## DateInput
 

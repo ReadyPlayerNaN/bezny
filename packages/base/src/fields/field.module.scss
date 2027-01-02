@@ -7,6 +7,15 @@
   min-inline-size: 0;
   gap: field-appearance.$gap;
 }
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  > legend {
+    padding: 0;
+    margin-block-end: field-appearance.$gap;
+  }
+}
 .label {
   @include field-appearance.declarations;
   display: inline-flex;

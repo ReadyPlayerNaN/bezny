@@ -13,11 +13,10 @@ type ValidationOptions = Pick<
   DateInputProps,
   "min" | "max" | "minYear" | "labels"
 >;
-export const calendarFieldRules = <T extends FieldValues>(
-  rules: UseControllerProps<T>["rules"],
+export const calendarValidator = (
   kind: CalendarKind,
   options: ValidationOptions
-): NonNullable<UseControllerProps<T>["rules"]> => {
+) => {
   const bounds = calendarBounds(
     kind,
     options.min,
@@ -25,7 +24,7 @@ export const calendarFieldRules = <T extends FieldValues>(
     options.minYear
   );
   const labels = calendarInputLabels(kind, options.labels);
-  const validate = (value: unknown): string | true => {
+  return (value: unknown): string | true => {
     if (value === "" || value === null || value === undefined) {
       return true;
     }
@@ -38,6 +37,12 @@ export const calendarFieldRules = <T extends FieldValues>(
     }
     return inCalendarBounds(parsed, bounds) || labels.outOfRange;
   };
+};
+
+export const withCalendarValidation = <T extends FieldValues>(
+  rules: UseControllerProps<T>["rules"],
+  validate: (value: unknown) => string | true
+): NonNullable<UseControllerProps<T>["rules"]> => {
   const supplied = rules?.validate;
   const validators =
     typeof supplied === "function" ? { validate: supplied } : { ...supplied };
@@ -47,3 +52,9 @@ export const calendarFieldRules = <T extends FieldValues>(
   }
   return { ...rules, validate: { [key]: validate, ...validators } };
 };
+
+export const calendarFieldRules = <T extends FieldValues>(
+  rules: UseControllerProps<T>["rules"],
+  kind: CalendarKind,
+  options: ValidationOptions
+) => withCalendarValidation<T>(rules, calendarValidator(kind, options));

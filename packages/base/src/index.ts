@@ -115,6 +115,10 @@ export {
   type DateRangeInputProps,
 } from "./inputs/date-range-input.js";
 export {
+  DateRangeField,
+  type DateRangeFieldProps,
+} from "./fields/date-range-field.js";
+export {
   calendarPeriod,
   type DateRange,
   type CalendarPeriod,

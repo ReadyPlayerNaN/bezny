@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 
 import { Button } from "../controls/button.js";
-import { DateInput } from "./calendar-input.js";
+import { CalendarInput } from "./calendar-input.js";
 import type { DateInputProps } from "./calendar-input.js";
 import { calendarPeriod } from "./calendar-period.js";
 import type { DateRange } from "./calendar-period.js";
@@ -38,10 +38,19 @@ export type DateRangeInputProps = Pick<
   | "max"
   | "id"
   | "aria-describedby"
+  | "aria-invalid"
+  | "required"
+  | "readOnly"
+  | "ref"
+  | "name"
+  | "focusCalendarOnOpen"
 > & {
   value: DateRange;
   onValueChange: (range: DateRange) => void;
   rangeLabels?: Partial<typeof captions>;
+  throughRef?: DateInputProps["ref"];
+  onDraftChange?: (draft: DateRange) => void;
+  suppressDraftFeedback?: boolean;
 };
 
 export const DateRangeInput = ({
@@ -49,6 +58,11 @@ export const DateRangeInput = ({
   onValueChange,
   rangeLabels,
   disabled = false,
+  ref,
+  throughRef,
+  name,
+  onDraftChange,
+  readOnly = false,
   today = localCalendarToday("date"),
   weekStartsOn = 1,
   labels,
@@ -63,7 +77,14 @@ export const DateRangeInput = ({
     onValueChange(range);
   };
   const text = { ...captions, ...rangeLabels };
-  const common = { ...other, disabled, today, weekStartsOn };
+  const common = {
+    ...other,
+    disabled,
+    kind: "date" as const,
+    readOnly,
+    today,
+    weekStartsOn,
+  };
   const date = parseCalendarValue(today, "date");
   if (!date) {
     throw new RangeError("Invalid calendar date for today");
@@ -89,6 +110,7 @@ export const DateRangeInput = ({
             key={label}
             disabled={
               disabled ||
+              readOnly ||
               Boolean(
                 (other.min && range.from < other.min) ||
                 (other.max && range.through > other.max)
@@ -102,15 +124,18 @@ export const DateRangeInput = ({
         <Button
           type="button"
           variant="secondary"
-          disabled={disabled}
+          disabled={disabled || readOnly}
           onClick={() => replaceRange({ from: "", through: "" })}
         >
           {text.clear}
         </Button>
       </div>
       <label htmlFor={`${uid}-start`}>{text.from}</label>
-      <DateInput
+      <CalendarInput
         {...common}
+        ref={ref}
+        name={name && `${name}.from`}
+        onDraftChange={(from) => onDraftChange?.({ ...value, from })}
         key={`from-${reset}`}
         id={`${uid}-start`}
         labels={{ ...labels, open: text.openFrom }}
@@ -118,20 +143,31 @@ export const DateRangeInput = ({
         onValueChange={(from) =>
           onValueChange({
             from,
-            through: from > value.through ? "" : value.through,
+            through:
+              parseCalendarValue(value.through, "date") && from > value.through
+                ? ""
+                : value.through,
           })
         }
       />
       <label htmlFor={`${uid}-end`}>{text.through}</label>
-      <DateInput
+      <CalendarInput
         {...common}
+        ref={throughRef}
+        name={name && `${name}.through`}
+        onDraftChange={(through) => onDraftChange?.({ ...value, through })}
         key={`through-${reset}`}
         id={`${uid}-end`}
         labels={{ ...labels, open: text.openThrough }}
         value={value.through}
         onValueChange={(through) =>
           onValueChange({
-            from: through && through < value.from ? "" : value.from,
+            from:
+              through &&
+              parseCalendarValue(value.from, "date") &&
+              through < value.from
+                ? ""
+                : value.from,
             through,
           })
         }
