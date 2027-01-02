@@ -695,12 +695,19 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Non-interactive; does not increment heading depth.
 - **Use something else when:** Use [`Section`](#section) for nested content groups.
 
+## MarkdownField
+
+- **Brief summary:** React Hook Form field for writing Markdown with a label, help and validation feedback.
+- **Intentions and usage:** Render `<MarkdownField name="body" label="Notes" rules={{ required: "Enter notes" }} />` under `FormProvider`, or pass `control` from `useForm`.
+- **Interaction:** Typing and formatting update the form’s source string. Preview leaves the value intact. Validation errors describe the textarea, which receives focus on failed submission.
+- **Use something else when:** Use `MarkdownEditor` for editing outside React Hook Form.
+
 ## MarkdownEditor
 
 - **Brief summary:** Plain Markdown source with selection formatting and an optional rendered preview.
 - **Intentions and usage:** Render `<MarkdownEditor aria-label="Body" name="body" value={body} onValueChange={setBody} />` or provide `defaultValue`. No form provider is required. Translate the controls with `labels`.
 - **Interaction:** Select text and activate Bold, Italic or Code to add or remove delimiters and restore focus. Preview leaves the source editable and available for submission.
-- **Use something else when:** Use `Markdown` for read-only rendering.
+- **Use something else when:** Use `MarkdownField` for React Hook Form or `Markdown` for read-only rendering.
 
 ## Markdown
 

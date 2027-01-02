@@ -134,7 +134,7 @@ Enabled filter buttons use the neutral hover surface, or the primary hover colou
 
 On coarse pointers, text inputs, buttons and calendar pickers use the `--bezny-structural-input-touch-height` target (3rem by default). Override `--bezny-control-input-touch-height`, `--bezny-control-button-touch-height` or `--bezny-control-calendar-touch-height` on the corresponding control to customize it. When a full week cannot fit, the date grid scrolls independently of the dialog.
 
-**Inputs** are reusable RHF-unbound controls: `TextInput`, `TextareaInput`, `CheckboxInput`, `RadioGroupInput`, `RadioInput`, and `ToggleInput`. They work without a form provider and accept native/Radix control props and React 19 refs. Checkbox, radio, and toggle behavior comes from Radix; text entry uses native HTML controls.
+**Inputs** are reusable RHF-unbound controls: `TextInput`, `TextareaInput`, `PasswordInput`, `DateRangeInput`, `MarkdownEditor`, `CheckboxInput`, `RadioGroupInput`, `RadioInput`, and `ToggleInput`. They work without a form provider and accept native/Radix control props and React 19 refs. Checkbox, radio, and toggle behavior comes from Radix; text entry uses native HTML controls.
 
 `TextInput` adapts the source `InputField`'s control/prefix behavior without its label or feedback. It retains `minValue`/`maxValue` aliases and supports native `type` values. `TextareaInput` defaults to three rows. `CheckboxInput` supports controlled/uncontrolled and indeterminate states; `RadioInput` is used inside `RadioGroupInput` for roving focus, selection, and form values.
 
@@ -152,7 +152,7 @@ On coarse pointers, text inputs, buttons and calendar pickers use the `--bezny-s
 
 All input and field presentation styles use scoped SCSS modules and the same four-layer token system. The source's typography is converted to `rem`.
 
-**Fields** are RHF-ready compositions: `TextField`, `EmailField`, `CheckboxField`, `RadioField`, `TextareaField`, and `ToggleField`. They include `FieldLabel` and `FieldFeedback`, bind through `useController`, and accept a typed `name`, optional `control`, `rules`, `defaultValue`, `disabled`, and normal input presentation props. They work under a `FormProvider` or with explicit `control`.
+**Fields** are RHF-ready compositions: `TextField`, `EmailField`, `PasswordField`, `DateRangeField`, `MarkdownField`, `CheckboxField`, `RadioField`, `TextareaField`, and `ToggleField`. They include `FieldLabel` and `FieldFeedback`, bind through `useController`, and accept a typed `name`, optional `control`, `rules`, `defaultValue`, `disabled`, and normal input presentation props. They work under a `FormProvider` or with explicit `control`.
 
 ```tsx
 import {

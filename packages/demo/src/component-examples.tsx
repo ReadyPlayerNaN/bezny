@@ -24,7 +24,7 @@ import {
   Markdown,
   CalendarView,
   DateRangeField,
-  MarkdownEditor,
+  MarkdownField,
   DiffViewer,
   EmptyState,
   InlineAlert,
@@ -110,6 +110,25 @@ const PrintRange = () => {
         <output>{saved}</output>
       </form>
     </section>
+  );
+};
+
+const EditorialNotes = () => {
+  const { control, handleSubmit } = useForm({
+    defaultValues: { body: "Proofread" },
+  });
+  const [submitted, setSubmitted] = useState("");
+  return (
+    <form noValidate onSubmit={handleSubmit(({ body }) => setSubmitted(body))}>
+      <MarkdownField
+        name="body"
+        control={control}
+        label="Notes"
+        rules={{ required: "Enter notes" }}
+      />
+      <Button type="submit">Review source</Button>
+      <output>{submitted}</output>
+    </form>
   );
 };
 
@@ -203,7 +222,7 @@ createRoot(root).render(
       </section>
       <section id="markdown-example">
         <Heading>Editorial notes</Heading>
-        <MarkdownEditor aria-label="Notes" defaultValue="Proofread" />
+        <EditorialNotes />
       </section>
       <PrintRange />
       <PrintCalendar />
