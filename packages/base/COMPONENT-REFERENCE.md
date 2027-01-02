@@ -674,6 +674,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Non-interactive; does not increment heading depth.
 - **Use something else when:** Use [`Section`](#section) for nested content groups.
 
+## MarkdownEditor
+
+- **Brief summary:** Plain Markdown source with selection formatting and an optional rendered preview.
+- **Intentions and usage:** Render `<MarkdownEditor aria-label="Body" name="body" value={body} onValueChange={setBody} />` or provide `defaultValue`. No form provider is required. Translate the controls with `labels`.
+- **Interaction:** Select text and activate Bold, Italic or Code to add or remove delimiters and restore focus. Preview leaves the source editable and available for submission.
+- **Use something else when:** Use `Markdown` for read-only rendering.
+
 ## Markdown
 
 - **Brief summary:** Renderer for markdown text.

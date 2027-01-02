@@ -299,6 +299,10 @@ export {
   type TabsContentProps,
 } from "./content/tabs.js";
 export { Prose, type ProseProps } from "./content/prose.js";
+export {
+  MarkdownEditor,
+  type MarkdownEditorProps,
+} from "./inputs/markdown-editor.js";
 export { Markdown, type MarkdownProps } from "./content/markdown.js";
 export { InlineAlert, type InlineAlertProps } from "./content/inline-alert.js";
 export { EmptyState, type EmptyStateProps } from "./content/empty-state.js";

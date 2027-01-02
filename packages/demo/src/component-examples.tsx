@@ -22,6 +22,7 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  MarkdownEditor,
   DiffViewer,
   EmptyState,
   InlineAlert,
@@ -134,6 +135,10 @@ createRoot(root).render(
             },
           ]}
         />
+      </section>
+      <section id="markdown-example">
+        <Heading>Editorial notes</Heading>
+        <MarkdownEditor aria-label="Notes" defaultValue="Proofread" />
       </section>
       <ReviewPassword />
       <section id="copy-example">
