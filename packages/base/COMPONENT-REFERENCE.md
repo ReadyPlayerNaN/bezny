@@ -513,6 +513,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Typing edits the address; native email semantics apply. Edits feed form state and validation feedback.
 - **Use something else when:** Use [`TextInput`](#textinput) outside RHF; use entity field metadata on a generated admin form.
 
+## EmptyState
+
+- **Brief summary:** Named panel for a successfully loaded but empty collection.
+- **Intentions and usage:** Render `<EmptyState title="No drafts" actions={createButton}>Start a story.</EmptyState>` in place of the collection. No data provider is needed.
+- **Interaction:** Static by default. Supplied actions stay keyboard accessible after the explanation.
+- **Use something else when:** Use `LoadingSkeleton` while the first result is still pending.
+
 ## EntityCard
 
 - **Brief summary:** Card presentation of a linked record.

@@ -22,6 +22,7 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  EmptyState,
   InlineAlert,
 } from "@bezny/base";
 import type { DrawerSide } from "@bezny/base";
@@ -100,6 +101,19 @@ createRoot(root).render(
         >
           Review access expires today.
         </InlineAlert>
+      </section>
+      <section id="empty-example">
+        <Heading>Reviewers</Heading>
+        <EmptyState
+          title="No reviewers"
+          actions={
+            <Button asComponent="a" href="#copy-example">
+              Share review link
+            </Button>
+          }
+        >
+          Invite a colleague to read your draft.
+        </EmptyState>
       </section>
       <ReviewPassword />
       <section id="copy-example">
