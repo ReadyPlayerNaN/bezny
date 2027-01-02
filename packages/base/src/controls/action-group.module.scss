@@ -1,5 +1,22 @@
 @use "./action-group-appearance" as actions;
 
+.stack {
+  @include actions.declarations;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: actions.token("gap");
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.visibility {
+  display: flex;
+  align-items: center;
+  gap: actions.token("gap");
+  justify-self: start;
+  @media (pointer: coarse) {
+    min-block-size: actions.token("touch-height");
+  }
+}
 .actions {
   @include actions.declarations;
   display: inline-flex;

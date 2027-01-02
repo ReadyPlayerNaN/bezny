@@ -695,6 +695,20 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Add suggestions and remove selected items independently.
 - **Use something else when:** Use [`AutocompleteInput`](#autocompleteinput) for one selection.
 
+## PasswordInput
+
+- **Brief summary:** Masked text input with a separate visibility switch.
+- **Intentions and usage:** Use `<PasswordInput aria-label="Access key" visibilityLabel="Show key" autoComplete="new-password" />` without a form provider. Use an external label, not a wrapping label.
+- **Interaction:** Type or paste, then use Space on the switch to reveal or mask the same input without changing its value.
+- **Use something else when:** Use `TextInput` with `type="password"` when revealing is not appropriate.
+
+## PasswordField
+
+- **Brief summary:** Password input with React Hook Form binding and field feedback.
+- **Intentions and usage:** Inside `FormProvider`, use `<PasswordField name="secret" label="Token" visibilityLabel="Show token" />` or pass `control` explicitly.
+- **Interaction:** The visibility switch does not submit the form. Validation focuses the text input.
+- **Use something else when:** Use `PasswordInput` outside React Hook Form.
+
 ## Popover
 
 - **Brief summary:** Panel anchored to a control.

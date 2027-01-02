@@ -4,6 +4,8 @@ import {
   Button,
   ColorInput,
   CopyButton,
+  PasswordInput,
+  PasswordField,
   DateTimeInput,
   DurationInput,
   TimeInput,
@@ -23,6 +25,7 @@ import {
 } from "@bezny/base";
 import type { DrawerSide } from "@bezny/base";
 import { createRoot } from "react-dom/client";
+import { useForm } from "react-hook-form";
 
 import "@bezny/base/style.css";
 
@@ -41,6 +44,33 @@ const markdownExample = [
 
 const drawerSides: DrawerSide[] = ["left", "right", "top", "bottom"];
 
+const ReviewPassword = () => {
+  const { control, handleSubmit, reset } = useForm({
+    defaultValues: { secret: "" },
+  });
+  return (
+    <section id="password-example">
+      <Heading>Review access</Heading>
+      <form noValidate onSubmit={handleSubmit(() => reset())}>
+        <PasswordField
+          name="secret"
+          control={control}
+          label="Review key"
+          visibilityLabel="Show key"
+          rules={{ required: "Enter a key" }}
+          autoComplete="new-password"
+        />
+        <Button type="submit">Check key</Button>
+      </form>
+      <PasswordInput
+        disabled
+        aria-label="Previous key"
+        visibilityLabel="Show previous key"
+      />
+    </section>
+  );
+};
+
 const root = document.querySelector("#root");
 if (!root) {
   throw new Error("Component examples require a root element.");
@@ -57,6 +87,7 @@ createRoot(root).render(
     <Heading>Component examples</Heading>
     <HeadingLevelProvider>
       <Markdown content={markdownExample} />
+      <ReviewPassword />
       <section id="copy-example">
         <Heading>Review link</Heading>
         <p>

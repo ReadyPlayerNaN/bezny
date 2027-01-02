@@ -102,6 +102,14 @@ export {
   ColorInput,
   type ColorInputProps,
 } from "./inputs/native-value-inputs.js";
+export {
+  PasswordInput,
+  type PasswordInputProps,
+} from "./inputs/password-input.js";
+export {
+  PasswordField,
+  type PasswordFieldProps,
+} from "./fields/password-field.js";
 export { TextInput, type TextInputProps } from "./inputs/text-input.js";
 export { ToggleInput, type ToggleInputProps } from "./inputs/toggle-input.js";
 export {
