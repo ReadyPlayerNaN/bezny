@@ -28,7 +28,7 @@
   overflow-wrap: anywhere;
 
   @media (pointer: coarse) {
-    & > button {
+    & > :is(button, a) {
       min-block-size: actions.token("touch-height");
     }
   }

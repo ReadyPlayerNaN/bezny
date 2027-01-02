@@ -625,6 +625,13 @@ Import these names from `@bezny/base` and load `@bezny/base/style.css` once. See
 - **Interaction:** Native button activation by keyboard or pointer.
 - **Use something else when:** Use [`Button`](#button) when a visible text label fits.
 
+## InlineAlert
+
+- **Brief summary:** Persistent, labeled feedback with optional actions outside the live region.
+- **Intentions and usage:** Render `<InlineAlert tone="critical" label="Error" actions={retryButton}>Save failed.</InlineAlert>` beside the affected content. No provider is needed.
+- **Interaction:** Critical errors use an alert; informational, warning and success updates use a polite status. Only supplied actions take focus.
+- **Use something else when:** Use `Toast` for transient app-wide notifications.
+
 ## JsonViewer
 
 - **Brief summary:** Inspector for structured values.

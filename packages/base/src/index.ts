@@ -300,6 +300,7 @@ export {
 } from "./content/tabs.js";
 export { Prose, type ProseProps } from "./content/prose.js";
 export { Markdown, type MarkdownProps } from "./content/markdown.js";
+export { InlineAlert, type InlineAlertProps } from "./content/inline-alert.js";
 export { Badge, type BadgeProps, type BadgeType } from "./content/badge.js";
 export {
   JsonViewer,

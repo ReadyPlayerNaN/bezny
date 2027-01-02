@@ -22,6 +22,7 @@ import {
   Heading,
   HeadingLevelProvider,
   Markdown,
+  InlineAlert,
 } from "@bezny/base";
 import type { DrawerSide } from "@bezny/base";
 import { createRoot } from "react-dom/client";
@@ -87,6 +88,19 @@ createRoot(root).render(
     <Heading>Component examples</Heading>
     <HeadingLevelProvider>
       <Markdown content={markdownExample} />
+      <section id="inline-example">
+        <Heading>Proof status</Heading>
+        <InlineAlert
+          tone="warning"
+          actions={
+            <Button asComponent="a" href="#password-example">
+              Check access
+            </Button>
+          }
+        >
+          Review access expires today.
+        </InlineAlert>
+      </section>
       <ReviewPassword />
       <section id="copy-example">
         <Heading>Review link</Heading>
